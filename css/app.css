@@ -732,7 +732,7 @@ legend .hint{font-weight:500;margin-left:4px}
 .move.sub{--k:var(--broke)}.move.ctl{--k:var(--g-ctl)}.move.def{--k:var(--g-def)}
 .move.defend{border-width:2.5px;border-color:var(--k)}
 .move.picked{border-color:var(--k);border-width:2.5px}
-.move .tag{font-size:.75rem;padding:1px 8px}
+.move .tag{font-size:.75rem;padding:1px 8px;background:var(--mat-soft);border-color:transparent}
 .tap-pad{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .tap-label{font-weight:700}
 .tap-bar{position:relative;width:100%;height:40px;border-radius:var(--r);background:var(--surface-2);border:1.5px solid var(--line-strong);overflow:hidden}
