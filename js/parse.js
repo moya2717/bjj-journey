@@ -408,7 +408,7 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
     // "I swept him", "he rolled me over", "ended up on top": the same spot, the other way up.
     const said = textOf(c), rolled = mode === 'landed' && (ws.includes('swept') || ws.includes('reversed') || / (hit|got|get|landed|had) .*(sweep|reversal) /.test(said) || / (rolled|flipped|bucked|bumped) (me|him|her|them) (over|off) /.test(said))
     const on = / on (top|bottom) /.exec(said)?.[1]
-    if (!c.items.some(x => x.k !== 'w') && (rolled || on)) events.push({ t: 'side', role: rel(actor, on === 'bottom' && !rolled ? 'Bottom' : 'Top') })
+    if (!c.items.some((x, i) => x.k === 'move' || x.k === 'pos' && c.items[i - 1]?.w !== 'from') && (rolled || on)) events.push({ t: 'side', role: rel(actor, on === 'bottom' && !rolled ? 'Bottom' : 'Top') })
     const tap = ws.includes('nobody') || mode === 'tried' || has(c, UNDO) ? '' : tapIn(said, subject, actor)
     if (tap) taps.push(tap)
     if (rolled) flips.push(actor)

@@ -39,6 +39,8 @@ check('the one you tapped isn’t the one who did it', hear('Tapped Jess with a 
 check('tapping with no move named', hear('he tapped me twice').result === 'broke' && hear('I choked him out').result === 'worked')
 check('nobody tapped is nobody’s win', !hear('nobody tapped').result)
 check('no finish: whose passes and sweeps landed', hear('I swept him with a flower sweep and time ran out').result === 'worked' && hear('he passed with a knee cut').result === 'broke')
+r = hear('i passed with a knee cut then he swept me from half guard and took my back')
+check('"swept me from half guard" turns you over there', r.steps.some(s => s.pos === 'Half guard' && s.role === 'Bottom') && r.result === 'partial')
 check('"off guard" isn’t a guard', !hear('he caught me off guard').position)
 check('"defended the choke" isn’t your choke', !names(hear('he took my back and I defended the choke')).some(n => /choke/i.test(n)))
 check('a loose word in class notes isn’t a move you drilled', !parseClass('worked on finishing the choke', { techs: CATALOG }).moves.length)
