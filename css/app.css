@@ -1587,6 +1587,9 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .back{margin-bottom:12px;min-height:44px}
 #journal-body+.dojo-row{margin-top:14px}
 .race-row{grid-template-columns:72px minmax(0,1fr) auto}
+.race-week{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:40px;font-variant-numeric:tabular-nums}
+.race-week.light,.race-week.taper{color:var(--muted)}
+.race-week.race{font-weight:700}
 .bottombar .plus{justify-content:center}
 .bottombar .plus span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--mat);color:var(--mat-ink);font-size:1.9rem;font-weight:500;line-height:1;box-shadow:var(--glow)}
 #app>.callout,#app>.panel{margin-bottom:12px}

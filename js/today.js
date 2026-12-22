@@ -2,14 +2,14 @@
 // last four weeks, never a textbook number, so a heavy week reads as normal when it's your normal.
 // Classes and runs compete evenly: your habit for that weekday, plus how far behind your usual you are.
 import { S, cached } from './store.js'
-import { isoDate, parseD, plural, sum, today } from './util.js'
+import { cap, isoDate, parseD, plural, sum, today } from './util.js'
 import { activeInjuries, injuryName } from './body.js'
 import { distIn, distUnit, fmtDist, isRun, loadOf, paceOf } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { readiness, todaysFocus } from './loop.js'
 import { focusBlock, focusGoal } from './focus.js'
+import { nextRace, raceWeek, raceWord, races } from './races.js'
 
-export const RACES = ['5K', '10K', 'Half marathon', 'Marathon', 'Other race']
 const EASY_DAYS = { '5K': 4, '10K': 6, 'Half marathon': 9, Marathon: 14 } // how early the taper starts
 const GENTLE = ['Recovery', 'Mobility / stretching', 'Yoga'] // these don't break a rest day
 
@@ -20,9 +20,6 @@ const dayName = date => parseD(date).toLocaleDateString(undefined, { weekday: 'l
 const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const soonest = (list, day) => [...list].filter(e => e.date >= day).sort((a, b) => a.date.localeCompare(b.date))[0]
-
-export const races = () => S.settings.races || []
-export const nextRace = (day = today()) => soonest(races(), day)
 
 // What the 28 days before `day` look like: your usual week, your weekday habits, and the last six days.
 export function habits(day) {
@@ -55,7 +52,6 @@ export function habits(day) {
   }
 }
 
-const raceWord = r => r.distance === 'Other race' ? 'Your race' : `Your ${r.distance.toLowerCase()}`
 const usually = day => `You usually train on ${dayName(day)}s.`
 const EASE_TRY = 'Drill it, and keep the rounds light.'
 
@@ -68,7 +64,7 @@ export function pick(day, { body = {}, done = [] } = {}) {
 
   if (!inDays(race)) return { kind: 'race', title: `Race day: ${race.name || race.distance}`, why: 'The training is done. Enjoy it.', tryThis: 'Start a little slower than feels right, and pass people later.' }
   if (!inDays(event)) return { kind: 'race', title: `Competition day: ${event.name}`, why: 'The training is done. Trust your A-game.', tryThis: 'Get the first grip, and breathe out when it gets hard.' }
-  if (inDays(race) === 1 || inDays(event) === 1) return rest(`${inDays(race) === 1 ? raceWord(race) : event.name} is tomorrow.`, 'Lay out your kit, then get to bed early.')
+  if (inDays(race) === 1 || inDays(event) === 1) return rest(`${inDays(race) === 1 ? cap(raceWord(race)) : event.name} is tomorrow.`, 'Lay out your kit, then get to bed early.')
   if (body.severe) return rest(`Your ${body.severe} is marked severe. Give it time, and ask a doctor before you train on it.`)
   if (body.drained) return rest('You checked in with poor sleep and low energy. One day off costs you nothing.')
 
@@ -80,9 +76,10 @@ export function pick(day, { body = {}, done = [] } = {}) {
   if (over && !h.did.off) return rest(`The last week was well above your usual, with no day off.`)
 
   // The week's load range: past it means rest, and a lighter week means easy days until it's full.
-  const plan = loadPlan(day, done.length ? day : yesterday), light = plan.mode === 'light'
+  const plan = loadPlan(day, done.length ? day : yesterday), light = ['light', 'after'].includes(plan.mode), week = raceWeek(day)
   if (!done.length && plan.state === 'over') return rest('This week is already well past your usual load.')
   if (!done.length && light && plan.now >= plan.high) return rest('This is your lighter week, and you’ve done enough of it.')
+  if (!done.length && ['taper', 'race'].includes(plan.mode) && plan.now >= plan.high) return rest(`You’ve done enough this week. Save your legs for ${raceWord(week.race)}.`)
 
   // Class only on weekdays that have had one lately; you can run any day.
   const share = (did, usual) => usual ? clamp(1 - did / usual, -1, 1) : 0
@@ -99,18 +96,22 @@ export function pick(day, { body = {}, done = [] } = {}) {
   // Reasons to go easy, most important first.
   const raced = races().find(r => { const n = daysTo(r.date, day); return n > 0 && n <= 3 })
   const taper = near(race, EASY_DAYS[race?.distance] || 4) ? race : near(event, 3) ? event : null
-  const ease = taper ? `${taper === race ? raceWord(race) : event.name} is ${plural(inDays(taper), 'day')} away, so keep it short and easy.`
+  const ease = taper ? `${taper === race ? cap(raceWord(race)) : event.name} is ${plural(inDays(taper), 'day')} away, so keep it short and easy.`
     : raced ? 'You raced this week, so let your legs come back.'
     : body.light ? `Going easy today: ${body.light}.`
     : h.did.off === 6 ? 'Nothing is logged for the last week. If you had time off, ease back in.'
+    : plan.mode === 'after' ? 'This is your lighter week, to recover from the race, so keep it easy.'
     : light ? 'This is your lighter week, after a few steady ones, so keep it easy.'
     : plan.state === 'high' ? 'This week is past the top of your load range, so keep today easy.'
     : over ? 'The last week was above your usual, so keep today easy.'
     : done.length ? 'You’ve already trained today, so keep this one easy.'
     : h.hard(yesterday) ? 'Yesterday was a hard one, so keep today easy.' : ''
 
+  // In a race's lighter and taper weeks the long run stays, only shorter, unless something else says go easy.
+  const planned = ['light', 'taper'].includes(week?.phase) && week.long > 0 && (!taper || taper.id === week.race.id)
+    && !(raced || body.light || over || done.length || plan.state === 'high' || h.hard(yesterday))
   if (score.class < 0 && score.run < 0) return rest(`There’s usually no class on ${dayName(day)}s.`)
-  return score.run > score.class ? runDay(day, h, { race, ease, taper, both: habit.class >= .5 && !done.length }) : classDay(day, h, { ease, habit, both: habit.run >= .5 && !done.length })
+  return score.run > score.class ? runDay(day, h, { race, week, planned, ease, taper, both: habit.class >= .5 && !done.length }) : classDay(day, h, { ease, habit, both: habit.run >= .5 && !done.length })
 }
 
 function classFocus() {
@@ -122,7 +123,7 @@ const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
 function classDay(day, h, { ease, habit, both }) {
   const count = `Today would make ${h.did.classes + 1} in 7 days, and ${Math.round(h.classes)} is your usual.`
   return { kind: 'class', title: ease ? 'Go to class, and keep it light' : 'Go to class', why: ease || (habit.class >= .5 ? `${usually(day)} ` : '') + count,
-    tryThis: classFocus() + (ease ? `. ${EASE_TRY}` : ''), also: both ? `You often run on ${dayName(day)}s too. Keep that one easy.` : '' }
+    tryThis: ease ? `${classFocus().replace(/\.$/, '')}. ${EASE_TRY}` : classFocus(), also: both ? `You often run on ${dayName(day)}s too. Keep that one easy.` : '' }
 }
 
 // One long run and one faster run a week, on days that suit them; the rest easy.
@@ -132,19 +133,21 @@ function runKind(day, h) {
   return h.runs >= 2.5 && !h.ranFast(6) && !h.ranLong(1) && !onLongDay(shift(day, 1)) ? 'fast' : 'easy'
 }
 
-function runDay(day, h, { race, ease, taper, both }) {
-  const u = h.unit, left = h.miles * 1.1 - h.did.miles, kind = ease ? 'easy' : runKind(day, h), long = kind === 'long', fast = kind === 'fast'
+function runDay(day, h, { race, week, planned, ease, taper, both }) {
+  const u = h.unit, left = h.miles * 1.1 - h.did.miles, own = runKind(day, h), kind = !ease || (planned && own === 'long') ? own : 'easy', long = kind === 'long', fast = kind === 'fast'
   const length = d => Math.max(u === 'km' ? 3 : 2, Math.round(d)), about = d => `about ${length(d)} ${u}`
   const easy = taper ? h.easy * .7 : clamp(left, h.easy * .6, h.easy)
-  const count = d => `That would make ${Math.round(h.did.miles + length(d))} ${u} in 7 days, and ${Math.round(h.miles)} is your usual.`, far = clamp(left, h.long * .8, h.long * (race ? 1.05 : 1))
+  const count = d => `That would make ${Math.round(h.did.miles + length(d))} ${u} in 7 days, and ${Math.round(h.miles)} is your usual.`, aim = !week?.long ? h.long : planned ? week.long : Math.max(week.long, h.long), far = clamp(left, aim * .8, aim)
   const also = both ? fast || long ? 'There’s usually class today too. Go light there, so the run is the hard part.' : 'There’s usually class today too, so save your legs for it.' : ''
-  if (long) return { kind: 'run', title: `Long run, ${about(far)}`, why: `It’s time for this week’s long one. ${count(far)}`, also,
-    tryThis: race && daysTo(day, race.date) <= 56 ? 'Run the last mile or two at race effort.' : 'Start slower than you want to, and finish feeling you could go on.' }
+  if (long) return { kind: 'run', title: `Long run, ${about(far)}`, why: `${week ? raceNote(week) : 'It’s time for this week’s long one.'} ${count(far)}`, also,
+    tryThis: week?.phase === 'build' && daysTo(day, week.race.date) <= 56 ? 'Run the last mile or two at race effort.' : 'Start slower than you want to, and finish feeling you could go on.' }
   const reps = ['5K', '10K'].includes(race?.distance), minutes = reps ? 45 : 40
   if (fast) return { kind: 'run', title: `Faster run, about ${minutes} minutes`, why: `You haven’t run fast in the last week. ${h.pace ? count(minutes / h.pace) : ''}`.trim(), also,
     tryThis: reps ? '10 minutes easy, 5 times 3 minutes hard with 2 easy between, then 10 easy.' : '10 minutes easy, 20 at a pace you could hold for an hour, then 10 easy.' }
   return { kind: 'run', title: `Easy run, ${about(easy)}`, why: ease || count(easy), tryThis: 'Keep it slow enough to talk in full sentences.', also }
 }
+
+const raceNote = w => `It’s week ${w.of - w.left} of ${w.of} to ${raceWord(w.race)}${{ light: ', a lighter one', taper: ', so shorter than last week' }[w.phase] || ''}.`
 
 const listed = x => x.kind === 'session' ? `${x.type}${x.minutes ? `, ${x.minutes} min` : ''}` : isRun(x) && x.distance ? `${fmtDist(+x.distance)} ${x.unit || 'mi'} run` : x.type
 

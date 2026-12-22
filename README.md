@@ -48,7 +48,7 @@ Tap a section twice to go back to its first screen. On the calendar, **+** logs 
 
 Home opens on one suggestion: class, run or rest, with the reason and one thing to try. It looks at your last 28 days and compares you only with yourself: which weekdays you usually train and run, your usual number of classes and miles, your usual long run. Classes and runs compete evenly, by habit and by how far behind your usual you are. It suggests one long run and one faster run a week, an easy day after an unusually hard one, and rest on your usual days off, after more days in a row than you usually do, or when you check in with poor sleep and low energy. A heavy week that's normal for you counts as normal.
 
-Add a race on Home or in **You → Profile → Running**. Runs get a little more weight in the 8 weeks before it, the last days are short and easy, and the day before is rest. Before two weeks of entries there's no pattern to read, so it says so. The rules live in `js/today.js`.
+Add a race on Home or in **You → Profile → Running**. You get the weeks up to it: 12 for a half marathon, 8 for a 10K. The long run starts from your longest of the last 4 weeks and climbs evenly, never more than a mile a week, to 11 miles two weeks before a half (8 before a 10K). Every fourth week is lighter, then you taper, and the week after a half is for recovering. It's worked out again every Monday from what you really ran. The daily suggestion and the load range follow it, the last days are short and easy, and the day before is rest. When two races overlap, the longer one leads. The weeks live in `js/races.js`. Before two weeks of entries there's no pattern to read, so it says so. The rules live in `js/today.js`.
 
 ## One focus
 
@@ -201,6 +201,7 @@ js/today.js           the day's suggestion: class, run or rest
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats
+js/races.js           your races, and the weeks that lead up to one
 js/loadplan.js        how much to train this week, from your own last weeks
 js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources

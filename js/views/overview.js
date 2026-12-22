@@ -63,6 +63,8 @@ function gameTiles() {
     + tile('improve', 'Improving?', pct(cur), esc(v[1]), { spark: sparkBars(monthlySeries(6).map(s => ({ label: s.label, v: s.rate, text: s.rate == null ? 'no rolls' : pct(s.rate) }))) })
 }
 
+const MODES = { light: ', lighter week', taper: ', taper', race: ', race week', after: ', recovery week' }
+
 // The hero: this week's sessions against your target, mat hours, run distance and load.
 function thisWeek() {
   const from = isoDate(weekStart(new Date())), week = S.session.filter(s => s.date >= from)
@@ -78,7 +80,7 @@ function thisWeek() {
         ${r.n ? `<span><b>${fmtDist(r.week.dist)}</b> ${r.unit} run</span>` : ''}
       </span>
     </span>
-    <span class="hero-load">${p.known ? `<span class="w-lbl">${p.mode === 'light' ? 'Training load, lighter week' : 'Training load'}</span>${rangeBar(p)}` : ''}<span class="small">${planLine(p)}</span></span>
+    <span class="hero-load">${p.known ? `<span class="w-lbl">Training load${MODES[p.mode] || ''}</span>${rangeBar(p)}` : ''}<span class="small">${planLine(p)}</span></span>
   </button>`
 }
 

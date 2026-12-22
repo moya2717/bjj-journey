@@ -23,6 +23,9 @@ const WHY = {
   light: 'This is a lighter week. After a few steady ones, this is where your body catches up.',
   back: 'Last week was light, so come back to your usual before going past it.',
   hurt: 'You have an active injury, so the range stays under your usual.',
+  taper: 'You’re tapering for your race. Doing less now is what makes you fresh.',
+  race: 'It’s race week. The range counts the race itself, so there’s little else to do.',
+  after: 'You raced last week, so this one is for recovering.',
 }
 
 export function planPanel() {

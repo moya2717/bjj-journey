@@ -9,6 +9,7 @@ import { todaysFocus } from '../js/loop.js'
 import { thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
 import { loadPlan } from '../js/loadplan.js'
+import { goalRace, raceWeek, raceWeeks } from '../js/races.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
 
@@ -207,6 +208,36 @@ await fresh(); const beat = (id, avgHr, maxHr) => run(id, '2026-12-01', { rpe: '
 await saveMany([beat('a', 120, 190), beat('b', 152, 190), beat('c', 171, 190), beat('d', 152, 240)]); const [ha, hb, hc] = S.activity.map(loadOf)
 check('without an effort tap, heart rate sets a run’s effort, and one wild reading is ignored', ha === 30 && hb === 60 && hc === 80)
 check('your own tap always wins', loadOf({ ...S.activity[0], rpe: 9 }) === 90)
+
+// ---------- The weeks up to a race ----------
+// A race on Saturday of this week, watched from the weeks before it.
+const half = (id = 'half', distance = 'Half marathon', weeks = 0) => ({ id, date: dayOf(weeks, 5), distance, name: '' })
+const longs = (from, miles) => [1, 2, 3, 4].map(i => run(`long${from}_${i}`, dayOf(from + i, 6), { distance: miles, minutes: miles * 9.5 }))
+await fresh(); await saveMany(longs(12, 8)); await save({ ...S.settings, races: [half()] })
+let road = raceWeeks(half(), dayOf(12, 0))
+check('a half builds for 12 weeks, lighter every fourth, then tapers', road.map(w => w.phase[0]).join('') === 'bbblbbblbbbtr')
+check('the long run climbs to 11 miles two weeks out', road.filter(w => w.phase === 'build').every((w, i, l) => !i || (w.long >= l[i - 1].long && w.long <= l[i - 1].long + 1)) && road[10].long === 11 && road[11].long === 7 && !road[12].long)
+check('13 weeks out it hasn’t started', !goalRace(dayOf(13, 0)) && raceWeeks(half(), dayOf(13, 0))[0].phase === 'base')
+const said = JSON.stringify(road.map(w => w.long)); let kept = true
+for (let i = 12; i > 0; i--) { const w = raceWeek(dayOf(i, 0)); kept &&= w.long === road[12 - i].long; await save(run('did' + i, dayOf(i, 6), { distance: w.long, minutes: w.long * 9.5 })) }
+check('run what it says, and the plan never changes under you', kept)
+check('its week is counted', raceWeek(dayOf(12, 3)).of - raceWeek(dayOf(12, 3)).left === 1 && raceWeek().left === 0)
+await fresh(); await saveMany(longs(5, 3)); road = raceWeeks(half(), dayOf(5, 0)); check('started late: never more than a mile a week', road.map(w => w.long).join() === '2,4,5,6,4,0')
+await fresh(); await saveMany(longs(12, 14)); check('already past the peak: it holds', raceWeeks(half(), dayOf(12, 0))[0].long === 11)
+await fresh(); road = raceWeeks(half(), dayOf(12, 0)); check('no runs yet: weeks, but no made-up distances', road.length === 13 && road.every(w => !w.long))
+await save({ ...S.settings, races: [half(), half('tune', '10K', 3)] }); check('a 10K on the way doesn’t take over', goalRace(dayOf(4, 0)).id === 'half' && goalRace(dayOf(3, 0)).id === 'half')
+await saveMany([...longs(12, 13.1)]); await save({ ...S.settings, races: [half(), { id: 'old', date: dayOf(13, 6), distance: 'Half marathon', name: '' }, { id: 'old2', date: dayOf(14, 6), distance: 'Half marathon' }, { id: 'old3', date: dayOf(15, 6), distance: 'Half marathon' }, { id: 'old4', date: dayOf(16, 6), distance: 'Half marathon' }] }); check('a race isn’t your usual long run', raceWeeks(half(), dayOf(12, 0))[0].long === 0)
+
+// Someone who trains most days, all the way through a build.
+const all = Array.from({ length: 140 }, (_, i) => train(i + 1)).flat()
+await fresh(); await saveMany(all); await save({ ...S.settings, races: [half()] })
+days = Array.from({ length: 84 + (new Date().getDay() + 6) % 7 }, (_, i) => daysAgo(i)).map(d => [d, pick(d), raceWeek(d), loadPlan(d)])
+const sundays = days.filter(([d]) => parseD(d).getDay() === 0)
+check('the load range follows the race’s weeks', days.every(([, , w, l]) => ['build', 'back'].includes(l.mode) ? w.phase === 'build' : l.mode === w.phase))
+check('the long run stays in lighter and taper weeks, only shorter', sundays.filter(([, , w]) => w.phase !== 'build').every(([, p, w]) => p.kind === 'rest' || p.title === `Long run, about ${w.long} mi`))
+check('and says which week it is', sundays.some(([, p]) => /^It’s week \d+ of 13 to your half marathon\./.test(p.why)))
+check('the last long run is the week before race week', days.filter(([, , w]) => !w.left).every(([, p]) => !p.title.startsWith('Long run')))
+await save({ ...S.settings, races: [half('done', 'Half marathon', 1)] }); check('the week after is for recovering', loadPlan().mode === 'after')
 
 // The new settings travel in a backup.
 await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file
