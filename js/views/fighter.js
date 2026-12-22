@@ -42,7 +42,7 @@ const KIT = {
 const kitNow = f => f.kit === KITS[1] ? {} : KIT[wearing()]
 
 // A theme color as #RRGGBB, which is what the drawing works with.
-function themed(token) {
+export function themed(token) {
   const probe = document.body.appendChild(document.createElement('i'))
   probe.style.color = `var(${token})`
   const rgb = getComputedStyle(probe).color.match(/\d+/g) || [200, 40, 140]

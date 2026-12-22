@@ -4,7 +4,7 @@
 // a class you logged keeps your words and gains its heart rate, anything you didn't log becomes an entry.
 // An activity is known by the second it started, so the same file can come in as often as you like. The two
 // files can round that second differently, so a near miss with the same length is the same activity too.
-import { S, keepMany, removeMany, save, saveMany } from './store.js'
+import { S, cached, keepMany, removeMany, save, saveMany } from './store.js'
 import { parseCSV, parseDate, parseTime, parseType } from './importer.js'
 import { byDateDesc } from './util.js'
 
@@ -168,13 +168,20 @@ export async function importGarmin(plan, { unit: fileUnit = 'mi', classType = us
 const made = x => x.garmin && x.id.includes('_garmin_')
 const untouched = x => made(x) && x.createdAt === x.updatedAt && !S.roll.some(r => r.sessionId === x.id) && !S.round.some(r => r.sessionId === x.id)
 
+// Entries Garmin made, paired with the ones you logged for the same thing.
+function pairsLeft(copies = []) {
+  const loose = everything().filter(x => made(x) && !copies.includes(x) && !x.garmin.apart)
+  return pairUp(loose.map(x => ({ ...x.garmin, entry: x, date: x.date, time: x.garmin.key.slice(11, 16), sport: sportOfEntry(x), distance: x.distance, minutes: +x.minutes || 0 })), everything().filter(x => !x.garmin))
+}
+// The few that stayed two entries because you wrote in both. A total counts yours and leaves these out.
+export const countedTwice = () => cached('countedTwice', () => new Set(pairsLeft().filter(p => p.sure).map(p => p.g.entry.id)))
+
 // After a restore: a class you logged may come back beside the entry Garmin made for it. The two become
 // one, unless you've written in Garmin's entry too. Those stay, and their dates come back in `check`.
 export async function tidyGarmin() {
   const mine = seenBefore(everything().filter(x => x.garmin && !untouched(x)).map(x => x.garmin))
   const copies = everything().filter(x => untouched(x) && (mine.has(x.garmin) || !mine.add(x.garmin)))
-  const loose = everything().filter(x => made(x) && !copies.includes(x) && !x.garmin.apart)
-  const pairs = pairUp(loose.map(x => ({ ...x.garmin, entry: x, date: x.date, time: x.garmin.key.slice(11, 16), sport: sportOfEntry(x), distance: x.distance, minutes: +x.minutes || 0 })), everything().filter(x => !x.garmin))
+  const pairs = pairsLeft(copies)
   const joined = pairs.filter(p => untouched(p.g.entry))
   if (joined.length) await keepMany(joined.map(({ x, g }) => {
     const { filled, ...details } = g.entry.garmin

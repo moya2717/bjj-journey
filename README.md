@@ -96,6 +96,12 @@ The rules live in `js/gear.js`. Nothing is bought or random, and nothing is ever
 
 The same drawing, `js/fighter.js`, is your fighter here and in Live roll.
 
+## Year in the dojo
+
+Your year as a few full pages you tap through: time on the mat, the moves you landed most, miles, your biggest week, and the competitions, races and belts. The last page is a picture you can save, and it shows exactly what you'd be sharing, with no names on it. The card is on **Home** from December 15 to January 15, and the recap is under **You → Fighter → Records** all year. This year's keeps counting until December 31, and every year in your log has its own.
+
+It counts each session once and says so when your log, or your classes or runs, start partway through the year. Months before that are blank, not zero, and it never compares one stretch of time with another. Injuries, how you felt, your thoughts and your partners are left out. The rules live in `js/recap.js`, and `node tests/run-recap.js` checks them.
+
 ## Logging
 
 A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Fighter → Settings**.

@@ -36,6 +36,7 @@ import * as focus from './views/focus.js'
 import * as daily from './views/today.js'
 import * as loadplan from './views/loadplan.js'
 import * as samurai from './views/samurai.js'
+import * as recap from './views/recap.js'
 
 const VIEWS = {
   overview: ['Home', overview],
@@ -101,6 +102,7 @@ const actions = Object.assign(
   fighter.actions,
   growth.actions,
   samurai.actions,
+  recap.actions,
 )
 
 let shownView

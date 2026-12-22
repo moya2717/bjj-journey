@@ -20,6 +20,7 @@ import { addPhotos, hydratePhotos, photoURL, removePhotos } from '../photos.js'
 import { activeInjuries } from '../body.js'
 import { goalsPanel } from './goals.js'
 import { goalStatus } from '../goals.js'
+import { latest } from '../recap.js'
 import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
 import { pickTheme, samurai, wearing } from '../samurai.js'
@@ -34,7 +35,7 @@ export function view() {
 
 // One line per record, each opening its own screen.
 function records() {
-  const P = S.profile, rank = currentRank(), hurt = activeInjuries().length, last = S.settings.lastBackup, tree = skillTree()
+  const P = S.profile, rank = currentRank(), year = latest(), hurt = activeInjuries().length, last = S.settings.lastBackup, tree = skillTree()
   const row = (label, value, data, cls = '') => `<li><button class="${cls}" ${data}><span>${label}</span><span class="muted">${value}</span><span aria-hidden="true">›</span></button></li>`
   const sub = k => `data-act="open-sub" data-sub="${k}"`, go = v => `data-act="goto" data-view="${v}" data-anchor=""`
   return `<section class="panel records" aria-labelledby="rec-h"><h2 id="rec-h">Records</h2><ul>
@@ -42,6 +43,7 @@ function records() {
     ${row('Belt history', P.promotions.length ? `${esc(rankName(rank))}${rank.since ? `, ${span(rank.since)}` : ''}` : 'Add your belt', sub('belts'))}
     ${row('Competitions', P.tournaments.length ? `${sum(P.tournaments, 'wins')} won, ${sum(P.tournaments, 'losses')} lost` : 'Add one', go('compete'))}
     ${row('Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length} of ${S.goal.length} done` : 'Set one', sub('goals'))}
+    ${year ? row('Year in the dojo', year, `data-act="recap" data-year="${year}"`) : ''}
     ${row('Injuries', hurt ? `${hurt} active` : 'None active', go('injuries'))}
     ${row('About you', P.createdAt ? esc(P.gym || 'Tale of the tape') : 'Set up your profile', sub('about'))}
     ${row('Settings and backups', last ? `Backed up ${fmtDate(last)}` : 'No backup yet', sub('settings'), last ? '' : 'warn')}
