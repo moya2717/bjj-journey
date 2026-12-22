@@ -42,6 +42,8 @@ check('no finish: whose passes and sweeps landed', hear('I swept him with a flow
 r = hear('i passed with a knee cut then he swept me from half guard took my back')
 check('"swept me from half guard" turns you over there', r.steps.some(s => s.pos === 'Half guard' && s.role === 'Bottom') && r.result === 'partial')
 check('a plain armbar isn’t a flying one', !names(hear('he went to turtle and i tried an armbar')).some(n => /Flying|Inverted|Spinning/.test(n)))
+r = hear('I was in bottom half guard, got flattened by the crossface, then they passed to mount')
+check('"bottom half guard" is one place, not two', r.position === 'Half guard' && r.role === 'Bottom' && !r.steps.some(s => s.pos === 'Closed guard'))
 check('"off guard" isn’t a guard', !hear('he caught me off guard').position)
 check('"defended the choke" isn’t your choke', !names(hear('he took my back and I defended the choke')).some(n => /choke/i.test(n)))
 check('a loose word in class notes isn’t a move you drilled', !parseClass('worked on finishing the choke', { techs: CATALOG }).moves.length)

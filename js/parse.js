@@ -62,7 +62,7 @@ const TAKEN = new Set(['took down', 'take down', 'taken down', 'takedown'])
 // Where you are. A position named without a side gets one from the words around it.
 const POS_WORDS = {
   'standing': 'Standing', 'on the feet': 'Standing', 'on our feet': 'Standing', 'on my feet': 'Standing', 'from the feet': 'Standing', 'from our feet': 'Standing', 'front headlock': 'Front headlock', 'front head lock': 'Front headlock',
-  'closed guard': 'Closed guard', 'full guard': 'Closed guard', 'guard': 'Closed guard', 'half guard': 'Half guard', 'half': 'Half guard', 'top half': 'Half guard', 'bottom half': 'Half guard',
+  'closed guard': 'Closed guard', 'full guard': 'Closed guard', 'guard': 'Closed guard', 'half guard': 'Half guard', 'half': 'Half guard', 'top half': 'Half guard', 'bottom half': 'Half guard', 'top half guard': 'Half guard', 'bottom half guard': 'Half guard',
   'butterfly': 'Butterfly guard', 'butterfly guard': 'Butterfly guard', 'butterfly hooks': 'Butterfly guard', 'de la riva': 'De La Riva', 'de la riva guard': 'De La Riva',
   'reverse de la riva': 'Reverse De La Riva', 'x guard': 'X-guard', 'spider': 'Spider / lasso', 'spider guard': 'Spider / lasso', 'lasso': 'Spider / lasso', 'lasso guard': 'Spider / lasso', 'leg lasso': 'Spider / lasso', 'leg lasso guard': 'Spider / lasso', 'collar sleeve': 'Open guard',
   'lapel guard': 'Lapel guards', 'open guard': 'Open guard', 'leg entanglement': 'Leg entanglement', 'leg entanglements': 'Leg entanglement', 'leg lock position': 'Leg entanglement', 'leg locks': 'Leg entanglement',
