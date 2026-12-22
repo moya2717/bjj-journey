@@ -24,6 +24,7 @@ import * as athlete from './views/athlete.js'
 import * as review from './views/review.js'
 import * as goals from './views/goals.js'
 import * as garmin from './views/garmin.js'
+import * as thoughts from './views/thoughts.js'
 import * as rounds from './views/rounds.js'
 import * as hub from './views/hub.js'
 import * as opponents from './views/opponents.js'
@@ -36,6 +37,7 @@ const VIEWS = {
   rolls: ['Rolls', rolls],
   matchups: ['Matchups', matchups],
   review: ['Week', review],
+  thoughts: ['Thoughts', thoughts],
   sequences: ['Sequences', sequences],
   gameplan: ['Game plan', gameplan],
   skills: ['Skill tree', skills],
@@ -54,7 +56,7 @@ const VIEWS = {
 // Icons are simple 24px line drawings, so they follow the theme's text color.
 const SECTIONS = {
   home: { label: 'Home', views: ['overview'], icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
-  journal: { label: 'Journal', views: ['journal', 'rolls', 'matchups', 'review'], icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
+  journal: { label: 'Journal', views: ['journal', 'rolls', 'matchups', 'review', 'thoughts'], icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
   // Your game plan and what you study, together: sequences, the game plan they add up to, the skill tree, Live roll to rehearse them, moves, scenarios and resources.
   learn: { label: 'Learn', views: ['sequences', 'gameplan', 'skills', 'sim', 'library', 'study', 'resources'], icon: '<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M9 7h7"/>' },
   // Your character: it levels from time on the mat and the moves you've learned.
@@ -98,6 +100,11 @@ function render() {
     app.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' })
   shownView = UI.view
   // The log button would cover the answer buttons while you're quizzing or reviewing.
+  // The round button writes on Thoughts and logs training everywhere else.
+  const writing = UI.view === 'thoughts'
+  $('.fab').dataset.act = writing ? 'new-thought' : 'new-session'
+  $('.fab').ariaLabel = writing ? 'Write' : 'Log training'
+  $('.fab-label').textContent = writing ? ' Write' : ' Log training'
   $('.fab').hidden = (UI.view === 'sequences' && !!UI.quiz) || (UI.view === 'study' && !!UI.scenario) || (UI.view === 'sim' && !!UI.sim)
 }
 

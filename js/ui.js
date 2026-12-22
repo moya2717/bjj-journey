@@ -6,6 +6,7 @@ export const UI = {
   calMonth: ym(new Date()),
   calDay: today(),
   journalQ: '',
+  thoughtQ: '',
   rollPos: '',
   rollRes: '',
   seqSel: null,

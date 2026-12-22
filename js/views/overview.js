@@ -131,7 +131,7 @@ function focusCard() {
 }
 
 // Back up every week. "Not now" hides the reminder for a week.
-const backupDue = () => (S.session.length + S.roll.length + S.round.length + S.activity.length + S.seq.length > 0)
+const backupDue = () => (S.session.length + S.roll.length + S.round.length + S.activity.length + S.seq.length + S.thought.length > 0)
   && (!S.settings.lastBackup || S.settings.lastBackup < daysAgo(7)) && !(S.settings.backupSnooze >= daysAgo(6))
 
 function nudges() {

@@ -1569,3 +1569,8 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .vid-section .row-actions{margin-top:8px}
 [data-fold^="pm-"]>summary>b{white-space:nowrap}
 [data-fold^="pm-"] .tech-stats{flex-wrap:wrap;row-gap:4px}
+
+/* Daily thoughts */
+.thought{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:inherit;cursor:pointer}
+.thought-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-width:70ch}
+.thought-input{line-height:1.6;min-height:38vh}

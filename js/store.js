@@ -2,13 +2,13 @@
 // The whole journal is loaded into memory at launch; every change writes through.
 
 const DB_NAME = 'bjj-journey'
-const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner']
+export const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'thought']
 
 export const S = emptyState()
 
 export function emptyState() {
   return {
-    session: [], roll: [], round: [], tech: [], seq: [], goal: [], link: [], activity: [], study: [], injury: [], partner: [],
+    ...Object.fromEntries(KINDS.map(k => [k, []])),
     settings: { id: 'settings_main', kind: 'settings', weeklyTarget: 3 },
     profile: emptyProfile(),
   }

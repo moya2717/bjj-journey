@@ -38,7 +38,7 @@ The bar at the bottom has five sections. Each one holds a few screens, shown as 
 | Section | Screens |
 |---|---|
 | **Home** | Your overview: what keeps going wrong, what to work on next, whether you’re improving |
-| **Journal** | Calendar · Rolls (roll notes and opponents) · Matchups |
+| **Journal** | Calendar · Rolls (roll notes and opponents) · Matchups · Week · Thoughts |
 | **Learn** | Sequences (with the quiz) · Game plan · Skill tree · Live roll · Moves · Study (scenario review, video study, fixes) · Resources |
 | **Dojo** | Your character: it wears your belt and shows your BJJ level, the same one as the Skill tree and Profile |
 | **You** | Profile (fighter card, training load, running, challenges, settings) · Stats · Injuries · Compete |
@@ -81,6 +81,12 @@ Importing the same file again fills in mat time and rolls that an earlier import
 **Training load** (You → Profile → Training load, and Home's "this week") counts BJJ only: mat sessions, drilling and competition. Runs and other training stay tracked, with their own Running tile, distance and pace. Tap **All training (incl. runs & other)** on the load chart to see everything stacked by type; the choice is remembered, and the week-over-week spike warning follows it. Readiness on Home always counts runs and other training, since fatigue is fatigue, and says so in its reason ("big run yesterday", "runs included").
 
 **Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up on Home under "What should I work on next?".
+
+## Daily thoughts
+
+**Journal → Thoughts** is a personal journal, separate from training. Write as often as you like, search it, and tap an entry to edit it. Entries live on your phone and in your backups. They aren't on the calendar and are never part of **Copy for Claude**.
+
+**Make a booklet** turns a month or a year into a PDF with a cover, half-letter pages and every entry in order. Save it to Files or print it. For a folded booklet, print it from a computer and pick Booklet in the print options. It's made on the phone; nothing is uploaded.
 
 ## Garmin
 

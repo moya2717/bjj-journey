@@ -1,4 +1,4 @@
-import { S, allPhotos, allRecords, keepMany, putPhotos, save } from './store.js'
+import { KINDS, S, allPhotos, allRecords, keepMany, putPhotos, save } from './store.js'
 import { tidyGarmin } from './garmin.js'
 import { today } from './util.js'
 import { isZip, makeZip, readZip } from './zip.js'
@@ -9,7 +9,7 @@ import { isZip, makeZip, readZip } from './zip.js'
 // It also reads older backups (one JSON file with photos inside) and exports from the
 // earlier claude.ai version of the journal.
 
-const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'settings', 'profile']
+const RESTORED = [...KINDS, 'settings', 'profile']
 const extension = blob => ({ 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp', 'image/gif': 'gif' }[blob.type] || 'jpg')
 const MIME = { png: 'image/png', heic: 'image/heic', webp: 'image/webp', gif: 'image/gif', jpg: 'image/jpeg' }
 
@@ -22,17 +22,21 @@ export async function exportBackup() {
     ...photos.map((p, i) => ({ name: index[i].file, blob: p.blob })),
   ])
   const file = new File([zip], `bjj-journey-backup-${today()}.zip`, { type: 'application/zip' })
+  if (!await shareFile(file, 'BJJ Journey backup')) return false
+  await save({ ...S.settings, lastBackup: today() })
+  return true
+}
 
-  // On iPhone the share sheet lets you "Save to Files", AirDrop or email the backup.
+// On iPhone the share sheet lets you "Save to Files", print, AirDrop or email a file. False means you closed it.
+export async function shareFile(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'BJJ Journey backup' }) }
+    try { await navigator.share({ files: [file], title }) }
     catch (e) { if (e.name === 'AbortError') return false; throw e }
   } else {
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
-  await save({ ...S.settings, lastBackup: today() })
   return true
 }
 
@@ -74,7 +78,7 @@ export function newest(mine, theirs) {
 
 export async function importBackup(file) {
   const { data, photos } = await readBackup(file)
-  const records = (Array.isArray(data) ? data : data.records || []).filter(r => r?.id && KINDS.includes(r.kind))
+  const records = (Array.isArray(data) ? data : data.records || []).filter(r => r?.id && RESTORED.includes(r.kind))
   if (photos.length) await putPhotos(photos)
   const mine = new Map(allRecords().map(r => [r.id, r])), now = Date.now()
   const kept = records.map(r => newest(mine.get(r.id), r)).filter(r => r !== mine.get(r.id))
