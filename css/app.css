@@ -1856,12 +1856,13 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .recap-card .icon-btn{position:absolute;top:50%;right:4px;transform:translateY(-50%);width:44px;height:44px}
 #recap{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0;background:var(--paper);color:var(--ink);box-shadow:none;animation:none;overflow:hidden}
 #recap::backdrop{background:var(--paper)}
+html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the page under it */
 .rc{position:relative;cursor:pointer;height:100%;max-width:520px;margin-inline:auto;display:flex;flex-direction:column;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .rc-bars{display:flex;gap:5px;padding:0 16px}
 .rc-bars i{flex:1;height:4px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
 .rc-bars i.on{background:var(--mat)}
 .rc-close{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));right:8px;z-index:1;width:44px;height:44px;color:var(--ink)}
-.rc-page{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:24px 20px 16px;font-size:1.2rem;line-height:1.4}
+.rc-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:24px 20px 16px;font-size:1.2rem;line-height:1.4}
 .rc-page>*{flex:none}
 .rc-page::before{content:"";flex:1 1 0}
 .rc-page::after{content:"";flex:1.4 1 0}
