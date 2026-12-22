@@ -1,4 +1,4 @@
-// LosMoya BJJ Journey: boot, navigation and the one click handler that drives every button.
+// ElMoyaFitnessApp: boot, navigation and the one click handler that drives every button.
 import { S, load, onChange, onSaveFailed } from './store.js'
 import { UI } from './ui.js'
 import { BELT_LOOK, PALETTES, paletteOf } from './vocab.js'

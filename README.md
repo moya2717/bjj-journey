@@ -1,4 +1,4 @@
-# LosMoya BJJ Journey
+# ElMoyaFitnessApp
 
 A private jiu-jitsu training journal that installs on your iPhone like an app, works offline, and needs no account.
 
@@ -23,7 +23,7 @@ Public here only means people can download the app's code. Your journal never le
 
 1. On your iPhone, open that address in **Safari**.
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
-3. Open **BJJ Journey** from your Home Screen. It opens full screen like any app.
+3. Open **ElMoyaFit** (the short name that fits under an icon) from your Home Screen. It opens full screen like any app.
 
 Always open it from the Home Screen icon. On iPhone, the Home Screen app keeps its own storage, separate from Safari tabs.
 

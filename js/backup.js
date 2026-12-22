@@ -16,13 +16,14 @@ const MIME = { png: 'image/png', heic: 'image/heic', webp: 'image/webp', gif: 'i
 export async function exportBackup() {
   const photos = await allPhotos()
   const index = photos.map(p => ({ id: p.id, addedAt: p.addedAt, file: `photos/${p.id}.${extension(p.blob)}` }))
+  // The name inside the file, like the database's, is from before the app was renamed. Keep both: they hold your entries.
   const json = JSON.stringify({ app: 'losmoya-bjj-journey', version: 3, exportedAt: new Date().toISOString(), records: allRecords(), photos: index })
   const zip = await makeZip([
     { name: 'backup.json', blob: new Blob([json], { type: 'application/json' }) },
     ...photos.map((p, i) => ({ name: index[i].file, blob: p.blob })),
   ])
-  const file = new File([zip], `bjj-journey-backup-${today()}.zip`, { type: 'application/zip' })
-  if (!await shareFile(file, 'BJJ Journey backup')) return false
+  const file = new File([zip], `ElMoyaFitnessApp-backup-${today()}.zip`, { type: 'application/zip' })
+  if (!await shareFile(file, 'ElMoyaFitnessApp backup')) return false
   await save({ ...S.settings, lastBackup: today() })
   return true
 }

@@ -1,6 +1,6 @@
 {
-  "name": "LosMoya BJJ Journey",
-  "short_name": "BJJ Journey",
+  "name": "ElMoyaFitnessApp",
+  "short_name": "ElMoyaFit",
   "description": "A private jiu-jitsu training journal that works offline.",
   "start_url": "./",
   "scope": "./",
