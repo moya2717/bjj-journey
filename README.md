@@ -76,9 +76,27 @@ Importing the same file again fills in mat time and rolls that an earlier import
 
 **Journal → Log other activity** records running, strength training, yoga, mobility, recovery and other sports, with time, duration, distance and intensity. They appear on the calendar as hollow dots and in Stats, but never toward mat hours.
 
+**Effort.** Every class and run asks how hard it was, from 1 to 10. It's one tap and optional. Load is minutes × effort; a class without a tap counts as a typical one for its kind.
+
 **Training load** (You → Profile → Training load, and Home's "this week") counts BJJ only: mat sessions, drilling and competition. Runs and other training stay tracked, with their own Running tile, distance and pace. Tap **All training (incl. runs & other)** on the load chart to see everything stacked by type; the choice is remembered, and the week-over-week spike warning follows it. Readiness on Home always counts runs and other training, since fatigue is fatigue, and says so in its reason ("big run yesterday", "runs included").
 
 **Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up on Home under "What should I work on next?".
+
+## Garmin
+
+Runs, classes, lifts, ski days and heart rate come in from one file:
+
+1. On the Garmin Connect website, open your list of activities and choose **Export CSV**.
+2. In the app, open **You → Profile → Settings** (or the weekly review) and tap **Bring in Garmin**. Pick the file.
+3. Check the preview, answer anything it isn't sure about, and tap **Import**.
+
+- A class or run you already logged keeps your notes and numbers and gains Garmin's heart rate. Only blanks are filled in.
+- Anything you hadn't logged becomes a new entry. Two different classes on one day stay two.
+- The same file, or one that overlaps, adds nothing twice. Entries you delete stay deleted.
+- Restoring a backup and importing Garmin work in either order.
+- **Undo last Garmin import**, next to the import button, takes the newest import back out.
+
+The file is read on your phone and goes nowhere else.
 
 ## Study
 
@@ -117,10 +135,11 @@ Every position and role the game can reach has its own menu in `js/sim.js`. To c
 
 ## Backups
 
-Because everything lives on your phone, a lost or wiped phone means a lost journal. Back up once in a while. A backup is a `.zip` with your journal and every photo as a normal image file:
+Because everything lives on your phone, a lost or wiped phone means a lost journal. The app reminds you every week. A backup is a `.zip` with your journal and every photo as a normal image file:
 
-- **Stats → Back up now**, then choose **Save to Files** and put it in iCloud Drive.
-- To restore on a new phone, install the app, then use **Stats → Restore from a backup**.
+- **Back up now** (You → Profile → Settings), then choose **Save to Files** and put it in iCloud Drive.
+- To restore on a new phone, install the app, then use **Restore from a backup** in **You → Profile → Settings**.
+- Restoring adds what's missing and never replaces a newer entry with an older one.
 
 Backups include your photos.
 

@@ -5,6 +5,7 @@ import { field, openSheet } from '../sheet.js'
 import { fmtDist } from '../load.js'
 import { logMode } from '../model.js'
 import { fold } from './hub.js'
+import { garminButton, wireGarmin } from './garmin.js'
 import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
 
 const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
@@ -16,7 +17,7 @@ export function view() {
   const w = weekReview(), done = S.settings.reviewedWeek === w.from, detailed = logMode() === 'detailed'
   const part = (key, title, peek, body) => body ? fold('week-' + key, `<b>${title}</b><span class="small muted">${peek}</span>`, body) : ''
   const notes = notesPanel(w, detailed), qs = openCoachQs().length
-  return `<div class="page-head"><div><h1>Week in review</h1><p class="lede">${fmtDate(w.from)} – ${fmtDate(w.to)}${w.back ? '' : ', so far'}. Filled in from your log; finish by picking one focus for next week.</p></div></div>
+  return `<div class="page-head"><div><h1>Week in review</h1><p class="lede">${fmtDate(w.from)} – ${fmtDate(w.to)}${w.back ? '' : ', so far'}. Filled in from your log; finish by picking one focus for next week.</p></div><div class="head-actions">${garminButton()}</div></div>
   <div class="stat-grid">
     <section class="panel"><h2>Training</h2><div class="figures tight">
       ${figure(`${w.sessions}<small>/${w.target}</small>`, 'sessions vs target')}
@@ -71,10 +72,12 @@ function focusPanel(done) {
     ${ideas.length ? `<div class="focus-pick">${ideas.map((f, i) => `<label class="focus-opt"><input type="radio" name="wf" value="${i}" ${i === 0 && !done ? 'checked' : ''}><span><b>${esc(f.text)}</b><small>${esc(f.why)}</small></span></label>`).join('')}</div>` : ''}
     <label class="field" style="margin-top:10px"><span class="field-label">${ideas.length ? 'Or in your own words' : 'One thing to work on'}</span><input type="text" id="wf-own" placeholder="Win the grip fight before engaging"></label>
     <div class="row-actions"><button class="btn" data-act="set-week-focus">${done ? 'Change focus' : 'Save focus and finish review'}</button></div>
+    ${done && S.settings.lastBackup !== today() ? `<div class="callout"><p><strong>Review done.</strong> Back up while you’re here, so a lost phone costs you a week at most.</p><div class="row-actions"><button class="btn sm" data-act="export">Back up now</button></div></div>` : ''}
   </section>`
 }
 
 export function mount(root) {
+  wireGarmin(root)
   // Typing your own focus clears the picked idea, so it's clear which one gets saved.
   $('#wf-own', root)?.addEventListener('input', e => { if (e.target.value.trim()) root.querySelectorAll('[name=wf]').forEach(r => r.checked = false) })
 }

@@ -36,7 +36,7 @@ const norm = s => String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().re
 
 // ---------- Reading files into rows ----------
 
-function parseCSV(text) {
+export function parseCSV(text) {
   const firstLine = text.split(/\r?\n/)[0]
   const delimiter = [',', ';', '\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0]
   const rows = []
@@ -185,7 +185,7 @@ function matTime(row, c) {
   return 0
 }
 
-function parseType(raw) {
+export function parseType(raw) {
   const s = norm(raw)
   if (/no ?gi|nogi/.test(s)) return 'No-gi'
   if (s.includes('open')) return 'Open mat'

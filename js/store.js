@@ -83,12 +83,35 @@ function stamp(rec) {
 }
 
 export const save = rec => saveMany([rec])
+export const saveMany = recs => write(recs.map(stamp))
+// Writes records as they are, keeping their own dates: for restores and for details filled in
+// from Garmin, so neither one ever looks newer than something you typed.
+export const keepMany = recs => write(recs)
 
-export async function saveMany(recs) {
-  const records = table('records', 'readwrite')
-  recs.forEach(rec => { apply(stamp(rec)); records.put(structuredClone(rec)) })
-  changed()
-  await finished(records.transaction)
+const find = rec => rec.kind === 'settings' ? S.settings : rec.kind === 'profile' ? S.profile : S[rec.kind]?.find(x => x.id === rec.id)
+const failures = []
+export const onSaveFailed = fn => failures.push(fn)
+let lastWrite = Promise.resolve()
+// Resolves once the newest save is really on the phone, and rejects if it didn't make it.
+export const written = () => lastWrite
+
+// Memory changes first, so the screen never waits. If the phone refuses the write (it's full, say),
+// memory goes back to what is really stored and the app says so.
+function write(recs) {
+  const before = recs.map(rec => [rec, find(rec)])
+  return lastWrite = (async () => {
+    try {
+      const records = table('records', 'readwrite')
+      recs.forEach(rec => { apply(rec); records.put(structuredClone(rec)) })
+      changed()
+      await finished(records.transaction)
+    } catch (e) {
+      before.forEach(([rec, old]) => old ? rec.kind === 'settings' ? S.settings = old : apply(old) : unapply(rec))
+      changed()
+      failures.forEach(fn => fn(e))
+      throw e
+    }
+  })()
 }
 
 export const remove = rec => removeMany([rec])

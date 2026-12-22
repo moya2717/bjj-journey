@@ -1,6 +1,6 @@
 // Training load and runs. Load uses the session-RPE idea: minutes × effort on a 1–10 scale.
-// Runs and other activities use the RPE you logged, or else their intensity; BJJ sessions use a
-// typical effort for the kind of class. Runs are ordinary "Running" activities, nothing separate.
+// Everything uses the effort you tapped. Without one, activities use their intensity and BJJ sessions
+// a typical effort for the kind of class. Runs are ordinary "Running" activities, nothing separate.
 // The load score is BJJ only unless you pick "All training": runs and other training are still
 // tracked, and readiness always counts them, since tired legs are tired legs.
 import { S, cached } from './store.js'

@@ -1,3 +1,8 @@
+[data-garmin]{display:flex;flex-direction:column;gap:12px}
+[data-garmin] p{margin:0}
+/* The font ships with the app, so opening it never contacts anyone. License: fonts/OFL.txt */
+@font-face{font-family:'Archivo';src:url('../fonts/archivo.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+
 :root{
   --paper:#ECEFF1; --surface:#FFFFFF; --surface-2:#F5F7F8; --ink:#15202A; --muted:#56636F; --line:#D2D9DF; --line-strong:#AEB8C1;
   --mat:#1E5A76; --mat-ink:#FFFFFF; --mat-soft:#DAE7ED;

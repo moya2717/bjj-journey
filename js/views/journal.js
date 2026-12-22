@@ -15,6 +15,7 @@ import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } fr
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
 import { distUnit, fmtClock, isRun, paceOf, rpeIntensity } from '../load.js'
 import { latestTags, nextPlan } from '../loop.js'
+import { forgetGarmin, garminFacts } from '../garmin.js'
 
 // ---------- Calendar ----------
 
@@ -118,12 +119,14 @@ function rollSummary(rolls) {
 const PLAN_LOOK = { 'Stuck to it': 'good', 'Partly': 'mid', 'Went another way': 'bad' }
 
 // A training day as one card: the photos up top, the facts at a glance, each roll as a flow of moves.
+const garminLine = x => x.garmin ? `<p class="small muted">Garmin${garminFacts(x) ? ': ' + esc(garminFacts(x)) : ''}</p>` : ''
+
 function entryCard(s) {
   const d = parseD(s.date), rolls = S.roll.filter(r => r.sessionId === s.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
   const games = S.round.filter(g => g.sessionId === s.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
   const drilled = (s.drilled || []).map(techById).filter(Boolean), photos = s.photos || []
   const reps = (s.reps || []).filter(r => r.count && techById(r.techId))
-  const facts = [s.minutes && s.minutes + ' min', +s.rounds && plural(+s.rounds, 'round'), s.feel && 'felt ' + s.feel.toLowerCase()].filter(Boolean)
+  const facts = [s.minutes && s.minutes + ' min', +s.rounds && plural(+s.rounds, 'round'), s.rpe && `effort ${s.rpe}/10`, s.feel && 'felt ' + s.feel.toLowerCase()].filter(Boolean)
   const body = [s.energy && `Energy ${ENERGY[s.energy].toLowerCase()}`, s.sleep && `Sleep ${SLEEP[s.sleep].toLowerCase()}`].filter(Boolean)
   const notes = [['Worked', s.worked], ['Went wrong', s.struggled], ['Lesson', s.lesson], ['Notes', s.notes]].filter(x => x[1])
   return `<article class="entry log-card">
@@ -131,7 +134,7 @@ function entryCard(s) {
       ${photos.length > 1 ? `<div class="log-strip">${photos.slice(1).map((id, i) => `<button data-act="view-photo" data-session="${s.id}" data-i="${i + 1}" aria-label="Open photo ${i + 2}"><img data-photo="${id}" alt=""></button>`).join('')}</div>` : ''}` : ''}
     <div class="log-body">
       <div class="log-head"><div class="date-block"><span class="d">${d.getDate()}</span><span class="m">${d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}</span></div>
-        <div style="min-width:0"><h3>${esc(s.type)}${s.time ? ` <span class="entry-time">${fmtTime(s.time)}</span>` : ''}</h3><p class="entry-meta">${esc(cap(facts.join(' · ')))}</p></div></div>
+        <div style="min-width:0"><h3>${esc(s.type)}${s.time ? ` <span class="entry-time">${fmtTime(s.time)}</span>` : ''}</h3><p class="entry-meta">${esc(cap(facts.join(' · ')))}</p>${garminLine(s)}</div></div>
       ${body.length || injuriesOf(s).length ? `<div class="tags">${body.map(b => `<span class="tag">${esc(b)}</span>`).join('')}${injuriesOf(s).map(i => `<span class="tag bad">Around ${esc(injuryName(i).toLowerCase())}</span>`).join('')}</div>` : ''}
       ${s.plan ? `<p class="log-plan"><span class="tag pos">Plan</span> ${esc(s.plan)}${s.planHit ? ` <span class="tag ${PLAN_LOOK[s.planHit] || ''}">${esc(s.planHit)}</span>` : ''}${techById(s.planTechId) && PLAN_RESULT[s.planResult] ? ` <span class="tag ${s.planResult === 'landed' ? 'good' : ''}">${esc(techById(s.planTechId).name)}: ${PLAN_RESULT[s.planResult].toLowerCase()}</span>` : ''}</p>` : ''}
       ${games.length ? `<div class="log-rolls">${games.map(g => roundMini(g)).join('')}</div>` : ''}
@@ -251,6 +254,8 @@ function rollRow(i, preset) {
   </div>`
 }
 
+const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
+
 function sessionForm(id, date) {
   const last = [...S.session].sort(byDateDesc)[0] || { type: 'Gi', minutes: 90, rounds: 5 }
   // A new log picks up the plan you chose on Home, and today's check-in when it's for today.
@@ -280,7 +285,8 @@ function sessionForm(id, date) {
       <div class="grid2">
         ${field('Minutes on the mat', `<input type="number" name="minutes" id="s-min" min="0" max="600" step="5" inputmode="numeric" value="${esc(s.minutes)}">`)}
         ${field(simple ? 'Rounds of sparring' : 'Rounds rolled', `<input type="number" name="rounds" id="s-rounds" min="0" max="40" inputmode="numeric" value="${esc(s.rounds)}">`)}
-      </div>`)}
+      </div>
+      ${effortPicker(s.rpe)}`)}
     ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple))}
     <details class="more" ${(s.photos || []).length ? 'open' : ''}><summary>Add a photo</summary><div>
       <div class="photos" id="s-photos"></div>
@@ -309,7 +315,7 @@ function sessionForm(id, date) {
     ${partnerDatalist()}</div>
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save',
-    onDelete: id ? () => { remove(s); removePhotos(s.photos || []); saveMany([...existingRolls, ...existingRounds].map(r => ({ ...r, sessionId: '' }))) } : null,
+    onDelete: id ? () => { remove(s); forgetGarmin(s); removePhotos(s.photos || []); saveMany([...existingRolls, ...existingRounds].map(r => ({ ...r, sessionId: '' }))) } : null,
     onMount: form => {
       const rollBox = $('#s-rolls', form), repBox = $('#s-reps', form), photoBox = $('#s-photos', form)
       const renumber = () => $$('[data-row-title]', rollBox).forEach((h, j) => h.textContent = 'Roll ' + (j + 1))
@@ -404,7 +410,7 @@ function sessionForm(id, date) {
       const sessionId = id || newId('session'), fromNote = readNoteMoves(fd)
       const session = {
         ...(id ? s : {}), id: sessionId, kind: 'session', date, type: fd.get('type'),
-        time: fd.get('time') || '', minutes: +fd.get('minutes') || 0, rounds: +fd.get('rounds') || 0,
+        time: fd.get('time') || '', minutes: +fd.get('minutes') || 0, rounds: +fd.get('rounds') || 0, rpe: +fd.get('rpe') || '',
         // Moves and positions named in the note count as drilled and covered, alongside the picker's.
         focus: [...new Set([...fd.getAll('focus'), ...fromNote.noteFocus])], drilled: [...new Set([...fd.getAll('drilled'), ...fromNote.noteMoves])], ...fromNote,
         reps: $$('[data-rep]', form).map(r => ({ techId: fd.get(`rep${r.dataset.rep}_tech`), count: +fd.get(`rep${r.dataset.rep}_count`) || 0 })).filter(r => r.techId && r.count),
@@ -457,6 +463,7 @@ function activityCard(a) {
     <div style="min-width:0">
       <div class="entry-top"><h3>${esc(a.type)}${a.time ? ` <span class="entry-time">${fmtTime(a.time)}</span>` : ''}</h3>
         <span class="entry-meta">${[a.minutes && (isRun(a) ? fmtClock(+a.minutes) : a.minutes + ' min'), a.distance && `${a.distance} ${a.unit || 'mi'}`, isRun(a) && paceOf(+a.minutes, +a.distance) && fmtClock(paceOf(+a.minutes, +a.distance)) + ' /' + (a.unit || 'mi'), a.rpe ? 'RPE ' + a.rpe : a.intensity].filter(Boolean).map(esc).join(', ')}</span></div>
+      ${garminLine(a)}
       ${a.notes ? `<p class="small" style="margin-top:6px;max-width:70ch">${esc(a.notes)}</p>` : ''}
       <div class="row-actions"><button class="btn sm ghost" data-act="edit-activity" data-id="${a.id}">Edit</button></div>
     </div></article>`
@@ -490,7 +497,7 @@ function activityForm(id, date) {
     ${field('Notes', `<textarea name="notes" id="a-notes" rows="3" placeholder="What you did, how you felt, how it carried over to the mat">${esc(a.notes)}</textarea>`)}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save activity',
-    onDelete: id ? () => remove(a) : null,
+    onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
     onMount: form => form.addEventListener('change', e => {
       if (e.target.name === 'type') $('[data-distance]', form).hidden = !DISTANCE_TYPES.includes(e.target.value)
     }),
@@ -529,7 +536,7 @@ export function runForm(id, date) {
       ${field('Seconds', `<input type="number" name="s" id="r-s" min="0" max="59" inputmode="numeric" value="${secs % 60 || ''}" placeholder="30">`)}
     </div>
     <p class="pace-live" id="r-pace" aria-live="polite"></p>
-    <fieldset><legend>How hard, 1 to 10 <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(a.rpe || ''))}</fieldset>
+    ${effortPicker(a.rpe)}
     <div class="grid2">
       ${field('Date', `<input type="date" name="date" id="r-date" value="${esc(a.date)}" required>`)}
       ${field('Time', `<input type="time" name="time" id="r-time" value="${esc(a.time)}">`)}
@@ -537,7 +544,7 @@ export function runForm(id, date) {
     ${field('Notes', `<textarea name="notes" id="r-notes" rows="2" placeholder="Route, how your legs felt, intervals">${esc(a.notes)}</textarea>`)}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save run',
-    onDelete: id ? () => remove(a) : null,
+    onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
     onMount: form => {
       const show = () => {
         const fd = new FormData(form), p = paceOf(runMinutes(fd), +fd.get('distance'))

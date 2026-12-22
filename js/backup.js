@@ -1,10 +1,12 @@
-import { S, allPhotos, allRecords, putPhotos, save, saveMany } from './store.js'
+import { S, allPhotos, allRecords, keepMany, putPhotos, save } from './store.js'
+import { tidyGarmin } from './garmin.js'
 import { today } from './util.js'
 import { isZip, makeZip, readZip } from './zip.js'
 
 // A backup is a .zip: backup.json with every record, plus each photo as a real image file.
 // Settings travel as a record too, so the words you taught the roll describer (settings.moveWords) come along.
-// Restoring also reads older backups (one JSON file with photos inside) and exports from the
+// Restoring adds what's missing and never puts an older version over a newer one.
+// It also reads older backups (one JSON file with photos inside) and exports from the
 // earlier claude.ai version of the journal.
 
 const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'settings', 'profile']
@@ -55,10 +57,29 @@ async function readBackup(file) {
   return { data, photos }
 }
 
+// The version of a record to keep when the phone and the backup both have it: the one changed last.
+// Garmin's details are filled in from either side, so neither order of restoring and importing loses them.
+// Settings and profile keep whatever only one side has, and a phone set up after the backup was
+// made is a new phone, so there the backup's choices win.
+export function newest(mine, theirs) {
+  if (!mine) return theirs
+  const theirsWin = (theirs.updatedAt || 0) > (mine.updatedAt || 0)
+  if (['settings', 'profile'].includes(mine.kind)) {
+    const won = theirsWin || (mine.createdAt || 0) > (theirs.updatedAt || 0)
+    return won ? { ...mine, ...theirs } : { ...theirs, ...mine }
+  }
+  const [winner, other] = theirsWin ? [theirs, mine] : [mine, theirs]
+  return other.garmin && !winner.garmin ? { ...winner, garmin: other.garmin } : winner
+}
+
 export async function importBackup(file) {
   const { data, photos } = await readBackup(file)
   const records = (Array.isArray(data) ? data : data.records || []).filter(r => r?.id && KINDS.includes(r.kind))
   if (photos.length) await putPhotos(photos)
-  await saveMany(records)
-  return { records: records.length, photos: photos.length }
+  const mine = new Map(allRecords().map(r => [r.id, r])), now = Date.now()
+  const kept = records.map(r => newest(mine.get(r.id), r)).filter(r => r !== mine.get(r.id))
+  // The earliest exports carry no dates, so those entries are dated now.
+  await keepMany(kept.map(r => r.updatedAt ? r : { ...r, createdAt: r.createdAt || now, updatedAt: now }))
+  const { merged, check } = await tidyGarmin()
+  return { found: records.length, records: kept.filter(r => !['settings', 'profile'].includes(r.kind)).length, photos: photos.length, merged, check }
 }

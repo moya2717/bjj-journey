@@ -15,6 +15,7 @@ import { statTile } from './stats.js'
 import { exportBackup, importBackup } from '../backup.js'
 import { exampleRecords } from '../examples.js'
 import { previewImport } from './importing.js'
+import { garminButton, undoButton, wireGarmin } from './garmin.js'
 import { addPhotos, hydratePhotos, photoURL, removePhotos } from '../photos.js'
 import { activeInjuries, injuryName } from '../body.js'
 import { goalsPanel } from './goals.js'
@@ -75,7 +76,7 @@ function loadPanel() {
     ${stackedBars(periods.map(p => ({ label: p.label, counts: p.load.slice(0, types.length) })), types, { what: all ? 'Training load' : 'BJJ training load', by, classes: ['l0', 'l1', 'l2'] })}
     ${all ? `<p class="key" aria-hidden="true">${LOAD_TYPES.map((g, i) => `<span><i class="l${i}"></i>${g}</span>`).join('')}</p>` : ''}
     <p class="small muted" style="margin-top:8px">This ${by}: ${hrs(mat)} hrs on the mat, ${hrs(run)} hrs running, ${hrs(other)} hrs other${all ? '' : '. Runs and other training are tracked but not counted in this load'}.</p>
-    <details class="explain"><summary>How load is counted</summary><p class="small muted">Load is minutes × effort on a 1–10 scale. BJJ classes count as 6, open mats 7, privates 5, drilling 4 and competition 9. Runs and activities use the effort you logged (easy 3, moderate 5, hard 7) and count only with “All training”. Readiness on Home always includes them.</p></details>
+    <details class="explain"><summary>How load is counted</summary><p class="small muted">Load is minutes × effort on a 1–10 scale. Your classes use the effort you tapped. Without one, a class counts as 6, an open mat 7, a private 5, drilling 4 and competition 9. Runs and activities use the effort you logged (easy 3, moderate 5, hard 7) and count only with “All training”. Readiness on Home always includes them.</p></details>
   </section>`
 }
 
@@ -162,9 +163,14 @@ export function mount(root) {
     if (!file) return
     try {
       const n = await importBackup(file)
-      toast(n.records ? `Restored ${plural(n.records, 'entry', 'entries')}${n.photos ? ` and ${plural(n.photos, 'photo')}` : ''}` : 'That file has no journal entries.')
-    } catch { toast('That file isn’t a journal backup.') }
+      if (!n.found) { toast('That file has no journal entries.'); return }
+      openSheet('Backup restored', `
+        <p>${n.records ? `<strong>${plural(n.records, 'entry', 'entries')}</strong> came from the backup.` : 'Your phone already had everything in that backup.'} Anything newer on this phone was kept.</p>
+        ${n.merged ? `<p>${plural(n.merged, 'Garmin entry', 'Garmin entries')} matched something you had logged, so each pair is now one entry.</p>` : ''}
+        ${n.check.length ? `<p>These days have a class you logged and a Garmin one you wrote in. Both were kept, so take a look: <strong>${n.check.map(fmtDate).join(', ')}</strong>.</p>` : ''}`)
+    } catch { toast('Couldn’t restore that file. Nothing you had was removed.') }
   })
+  wireGarmin(root)
   $('#other-app-file')?.addEventListener('change', async e => {
     const files = [...e.target.files]
     e.target.value = ''
@@ -358,6 +364,8 @@ function dataPanel() {
     <div class="data-actions">
       <button class="btn sm" data-act="export">Back up now</button>
       <label class="btn ghost sm file-btn">Restore from a backup<input type="file" id="import-file" accept="application/json,.json,.zip,application/zip"></label>
+      ${garminButton()}
+      ${undoButton()}
       <label class="btn ghost sm file-btn">Import from another app<input type="file" id="other-app-file" multiple accept=".csv,.tsv,.txt,.json,text/csv,application/json"></label>
       ${hasExamples ? '<button class="btn ghost sm" data-act="remove-examples">Remove example entries</button>' : '<button class="btn ghost sm" data-act="load-examples">Load example entries</button>'}
       <button class="btn danger sm" data-act="clear-all">Delete everything</button>

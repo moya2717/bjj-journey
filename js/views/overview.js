@@ -130,9 +130,9 @@ function focusCard() {
   </section>`
 }
 
-// Back up every 30 days. "Not now" hides the reminder for a week.
+// Back up every week. "Not now" hides the reminder for a week.
 const backupDue = () => (S.session.length + S.roll.length + S.round.length + S.activity.length + S.seq.length > 0)
-  && (!S.settings.lastBackup || S.settings.lastBackup < daysAgo(30)) && !(S.settings.backupSnooze >= daysAgo(6))
+  && (!S.settings.lastBackup || S.settings.lastBackup < daysAgo(7)) && !(S.settings.backupSnooze >= daysAgo(6))
 
 function nudges() {
   const due = scenarioWeek().left.length

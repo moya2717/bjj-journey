@@ -15,7 +15,7 @@ export const RESULTS = {
   partial: { label: 'Partly worked', score: 0.5 },
   broke: { label: 'Broke down', score: 0 },
 }
-export const ACTIVITY_TYPES = ['Running', 'Strength training', 'Yoga', 'Mobility / stretching', 'Recovery', 'Conditioning', 'Cycling', 'Swimming', 'Other sport']
+export const ACTIVITY_TYPES = ['Running', 'Strength training', 'Yoga', 'Mobility / stretching', 'Recovery', 'Conditioning', 'Cycling', 'Swimming', 'Skiing', 'Other sport']
 export const INTENSITIES = ['Easy', 'Moderate', 'Hard']
 export const PLACES = ['Gold', 'Silver', 'Bronze', 'No medal']
 export const FEELS = ['Drained', 'Flat', 'Okay', 'Good', 'Sharp']

@@ -1,8 +1,8 @@
 // LosMoya BJJ Journey: boot, navigation and the one click handler that drives every button.
-import { S, load, onChange } from './store.js'
+import { S, load, onChange, onSaveFailed } from './store.js'
 import { UI } from './ui.js'
 import { BELT_LOOK, PALETTES, paletteOf } from './vocab.js'
-import { $ } from './util.js'
+import { $, toast } from './util.js'
 import { currentRank, isSimple } from './model.js'
 import { weeksOnTarget } from './analysis.js'
 import { watchTiers } from './skills.js'
@@ -23,6 +23,7 @@ import * as injuries from './views/injuries.js'
 import * as athlete from './views/athlete.js'
 import * as review from './views/review.js'
 import * as goals from './views/goals.js'
+import * as garmin from './views/garmin.js'
 import * as rounds from './views/rounds.js'
 import * as hub from './views/hub.js'
 import * as opponents from './views/opponents.js'
@@ -78,6 +79,7 @@ const actions = Object.assign(
   },
   ...Object.values(VIEWS).map(([, view]) => view.actions),
   goals.actions,
+  garmin.actions,
   rounds.actions,
   posmap.actions,
   hub.actions,
@@ -162,6 +164,7 @@ async function boot() {
   watchTiers()
   onChange(watchTiers)
   onChange(render)
+  onSaveFailed(() => toast('Not saved. Your phone may be out of space. Free some up and try again.'))
   render()
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // When an update finishes installing, reload once so it shows right away.

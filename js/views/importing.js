@@ -8,6 +8,7 @@ import { openSheet } from '../sheet.js'
 import { allTechs, rankName, techById } from '../model.js'
 import { matchMedia, readOtherApp } from '../importer.js'
 import { addPhotos } from '../photos.js'
+import { previewGarmin } from './garmin.js'
 
 const FIELD_LABELS = { date: 'Date', hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds', duration: 'Mat time', start: 'Start time', end: 'End time', type: 'Class type', rounds: 'Rolls', notes: 'Notes', techniques: 'Techniques', title: 'Title' }
 
@@ -61,6 +62,7 @@ function planProfile(found) {
 }
 
 export async function previewImport(files) {
+  if (files.every(f => /\.(csv|txt)$/i.test(f.name)) && await previewGarmin(files)) return
   let found
   try { found = await readOtherApp(files) }
   catch { toast('Couldn’t read that. Choose the CSV or JSON export, or a .zip of the folder.'); return }

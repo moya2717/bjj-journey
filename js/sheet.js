@@ -1,5 +1,6 @@
 import { POSITIONS } from './vocab.js'
 import { $, $$, esc, toast } from './util.js'
+import { written } from './store.js'
 import { allTechs, myTechs, techById } from './model.js'
 import { findMove, wireChains, wireTechFields } from './picker.js'
 import { wireDescribe } from './describe.js'
@@ -192,7 +193,11 @@ export function openSheet(title, body, { submitLabel = 'Save', onSubmit, onMount
     e.preventDefault()
     const save = $('[type=submit]', form)
     if (!onSubmit || save.disabled) return
-    if (await onSubmit(new FormData(form), form) === false) return
+    // The sheet only closes once the entry is really stored. If that fails, what you typed stays put.
+    try {
+      if (await onSubmit(new FormData(form), form) === false) return
+      await written()
+    } catch { return }
     // A saved sheet flashes its button green and the toast gets a tick before the sheet slides away.
     save.disabled = true
     save.classList.add('done')
