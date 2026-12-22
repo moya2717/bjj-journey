@@ -364,17 +364,24 @@ function mappedReactions(techId, state) {
 // Your game, from your journal: where your rolls start, the moves you use and land in each spot
 // (weighted toward landed), and the moves that caught you there, keyed by your position and role.
 export function myGame() {
+  const game = gameOf(sparred())
+  S.seq.forEach(s => s.nodes.filter(n => !n.parentId && n.who === 'me').forEach(n => bump(game.mine, spotKey(s.position, s.role), n.techId, 1)))
+  return game
+}
+
+const spotKey = (pos, role) => { const k = key(pos, pos === 'Standing' ? 'Neutral' : role); return MENU[k] ? k : null }
+const bump = (o, k, id, n) => { if (k && techById(id)) (o[k] ||= {})[id] = (o[k][id] || 0) + n }
+
+// The same for any set of rolls, like the ones with one partner.
+export function gameOf(rolls) {
   const starts = {}, mine = {}, caught = {}
-  const at = (pos, role) => { const k = key(pos, pos === 'Standing' ? 'Neutral' : role); return MENU[k] ? k : null }
-  const bump = (o, k, id, n) => { if (k && techById(id)) (o[k] ||= {})[id] = (o[k][id] || 0) + n }
-  sparred().forEach(r => {
-    const k = at(r.position, r.role)
+  rolls.forEach(r => {
+    const k = spotKey(r.position, r.role)
     if (k) starts[k] = (starts[k] || 0) + 1
-    const steps = r.chain?.length ? r.chain.map(m => ({ ...m, k: at(m.position, m.role) })) : rollMoves(r).map(m => ({ ...m, k }))
+    const steps = r.chain?.length ? r.chain.map(m => ({ ...m, k: spotKey(m.position, m.role) })) : rollMoves(r).map(m => ({ ...m, k }))
     steps.forEach(m => m.outcome === 'caughtBy' ? bump(caught, m.k, m.techId, 1) : bump(mine, m.k, m.techId, m.outcome === 'landed' ? 2 : 1))
   })
-  S.seq.forEach(s => s.nodes.filter(n => !n.parentId && n.who === 'me').forEach(n => bump(mine, at(s.position, s.role), n.techId, 1)))
-  return { starts: Object.keys(starts).sort((a, b) => starts[b] - starts[a]).slice(0, 3), mine, caught }
+  return { starts: Object.keys(starts).sort((a, b) => starts[b] - starts[a]).slice(0, 3), counts: starts, mine, caught }
 }
 
 // Your last logged roll as a start: its position, and a partner as tough as their belt and size were for you.
@@ -389,11 +396,13 @@ export function rollLike(r) {
   return { start: k, partner: ['easy', 'even', 'tough'][edge + 1], roll: r }
 }
 
-// start: a STARTS key or a 'Position|Role' key. personal: your logged moves join the menus.
+// start: a STARTS key or a 'Position|Role' key. partner: the id of one of the game's own, or a whole partner, like
+// one built from your log (js/sparring.js). personal: your logged moves join the menus.
 // rehearse: your partner favors the moves that have caught you.
 export function newRoll(start, partner, { personal = false, rehearse = false, my = null, line = null } = {}) {
   const s = MENU[start] ? { pos: start.split('|')[0], role: start.split('|')[1] } : STARTS[start] || STARTS[pick(Object.keys(STARTS))]
-  const state = { pos: s.pos, role: s.role, me: 0, them: 0, advMe: 0, advThem: 0, turn: 1, partner: PARTNERS[partner] ? partner : 'even',
+  const foe = partner?.id ? partner : PARTNERS[partner] || PARTNERS.even
+  const state = { pos: s.pos, role: s.role, me: 0, them: 0, advMe: 0, advThem: 0, turn: 1, partner: foe.id, foe,
     momentum: false, pending: null, threat: null, setups: [], log: [], used: [], over: null,
     personal, rehearse, my: personal || rehearse ? my || myGame() : null, line: line && { ...line, i: 0, hit: [] } }
   if (line?.steps[0].who === 'them') cue(state, 0)
@@ -455,6 +464,9 @@ function optionsFor(state) {
 }
 const weighted = (list, w) => { let r = Math.random() * list.reduce((n, x) => n + w(x), 0); return list.find(x => (r -= w(x)) < 0) || list[0] }
 
+// How much a move is worth against this partner: what gets them on the ladder, or how it has gone against a real one.
+const opening = (p, t) => p.edge ? p.edge[t.id] || 0 : p.weak?.test(`${t.name} ${t.type}`) ? 0.12 : 0
+
 function chance(m, t, state, option) {
   const finish = isFinish(m)
   let p = finish ? [0.08, 0.16, 0.25, 0.36, 0.48][controlOf(state)]
@@ -462,8 +474,7 @@ function chance(m, t, state, option) {
     : m.to ? (t.type === 'Escape' ? 0.42 : 0.5) : 0.75
   if (state.momentum && !finish && m.to) p += 0.15
   if (option.answer) p += 0.2
-  const partner = PARTNERS[state.partner]
-  p += masteryOf(t).level * 0.07 + partner.you + (partner.weak?.test(`${t.name} ${t.type}`) ? 0.12 : 0)
+  p += masteryOf(t).level * 0.07 + state.foe.you + opening(state.foe, t)
   return Math.max(0.05, Math.min(0.9, p))
 }
 
@@ -476,7 +487,7 @@ function blockText(m, t) {
 
 // Someone lands a move: points count once the position is stabilized, otherwise it's an advantage.
 function land(state, mine, m, t, say) {
-  const p = PARTNERS[state.partner], from = state.pos, name = t.name.toLowerCase()
+  const p = state.foe, from = state.pos, name = t.name.toLowerCase()
   const go = ({ pos, role }) => { state.pos = pos; state.role = mine ? role : flip(role); state.setups = []; state.pending = null }
   if (!m.pts) {
     go(m.to)
@@ -495,15 +506,17 @@ function land(state, mine, m, t, say) {
     : `They nearly hit the ${name}, but you scramble before they stabilize. Advantage to them. ${describe(state)}.`, mine, 'slip')
 }
 
-// What your partner does after your move fails.
-// Rehearsing your problem spots, they go for what has caught you from here more often.
+// What your partner does after your move fails. A real partner goes for what they have caught you with from
+// here, and the more often they have, the surer it is. Rehearsing your problem spots, the others go for
+// what anyone has caught you with.
 function partnerMove(state, say, extra = 0) {
-  const caught = state.rehearse && state.my.caught[key(state.pos, state.role)] || {}
+  const { foe } = state, k = key(state.pos, state.role), caught = (foe.caught ? foe.caught[k] : state.rehearse && state.my.caught[k]) || {}
   const menu = taught(menuFor({ ...state, role: flip(state.role) }, caught), caught), attacks = menu.filter(m => m.to || isFinish(m))
   const problems = menu.filter(m => caught[m.id])
-  if (Math.random() >= PARTNERS[state.partner].counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.', false, 'hold')
-  const { likes } = PARTNERS[state.partner], taste = x => { const t = techById(x.id); return likes?.test(`${t.name} ${t.type}`) ? 4 : 1 }
-  const m = problems.length && Math.random() < 0.6 ? weighted(problems, x => caught[x.id]) : weighted(attacks.length && Math.random() < 0.8 ? attacks : menu, taste), t = techById(m.id)
+  if (Math.random() >= foe.counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.', false, 'hold')
+  const taste = x => { const t = techById(x.id); return 1 + (foe.likes?.test(`${t.name} ${t.type}`) ? 3 : 0) + 3 * (foe.goesFor?.[x.id] || 0) }
+  const times = problems.reduce((n, x) => n + caught[x.id], 0), sure = foe.caught ? times / (times + 1) : 0.6
+  const m = problems.length && Math.random() < sure ? weighted(problems, x => caught[x.id]) : weighted(attacks.length && Math.random() < 0.8 ? attacks : menu, taste), t = techById(m.id)
   state.setups.push(m.id)
   if (isFinish(m)) {
     state.threat = { id: m.id, defenses: defensesFor(t, state) }
@@ -531,7 +544,7 @@ const reactionTo = (option, state) => {
 // it's wide and slow. Answering what they just did, drilling the move and their weak spot help a little.
 // Getting out is the mirror image: harder when they hold you well. Null when timing has no say.
 export function tapFor(state, index) {
-  const option = state.options[index], t = techById(option.id), p = PARTNERS[state.partner], known = masteryOf(t).level * 0.012
+  const option = state.options[index], t = techById(option.id), p = state.foe, known = masteryOf(t).level * 0.012
   if (option.defend && state.threat) {
     const held = controlOf({ pos: state.pos, role: flip(state.role) })
     return { kind: 'defend', zones: [Math.max(0.04, (0.17 - held * 0.025 + known) * p.tight)], pace: 1 }
@@ -539,20 +552,20 @@ export function tapFor(state, index) {
   const m = legal(option, state)
   if (state.threat || option.decoy || !m || !isFinish(m) || reactionTo(option, state)) return null
   const control = Math.min(4, controlOf(state) + (option.answer ? 1 : 0))
-  const wide = ([0.035, 0.07, 0.115, 0.17, 0.23][control] + known + (p.weak?.test(`${t.name} ${t.type}`) ? 0.03 : 0)) * p.tight
+  const wide = ([0.035, 0.07, 0.115, 0.17, 0.23][control] + known + opening(p, t) / 4) * p.tight
   return { kind: 'finish', control, zones: [1, 0.85, 0.72].slice(0, tapsNeeded(state)).map(k => Math.max(0.02, wide * k)), pace: [0.7, 0.8, 0.95, 1.1, 1.2][control] }
 }
 export const tapsNeeded = state => controlOf(state) >= 3 ? 2 : 3
 // The move as the game plays it from here. A step of your own sequence can be one the menu doesn't list.
 const legal = (option, state) => menuFor(state, { ...(state.personal && state.my.mine[key(state.pos, state.role)]), ...(option.step >= 0 && { [option.id]: 1 }) }).find(m => m.id === option.id)
-const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + PARTNERS[state.partner].you
+const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + state.foe.you
 
 // timing: how your taps went ('hit', 'close' or 'miss') when tapFor asked for them. Without it, luck decides.
 export function play(state, index, timing = null) {
   const option = state.options[index], t = option && techById(option.id)
   if (!t || state.over) return state
   // Each turn records where it started and how it went, for finding the chains worth saving.
-  const p = PARTNERS[state.partner], entry = { turn: state.turn, move: t.name, id: t.id, from: { pos: state.pos, role: state.role }, worked: false, text: '', beats: [] }
+  const p = state.foe, entry = { turn: state.turn, move: t.name, id: t.id, from: { pos: state.pos, role: state.role }, worked: false, text: '', beats: [] }
   // Everything that happens is said once, for the log, and kept as a beat, for the figures on the mat.
   const say = (text, mine, kind, extra) => {
     entry.text += (entry.text ? ' ' : '') + text

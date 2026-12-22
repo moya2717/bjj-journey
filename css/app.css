@@ -652,7 +652,7 @@ legend .hint{font-weight:500;margin-left:4px}
 .hud>div b{grid-row:1/3;font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
 .hud>div span{font-size:.88rem;font-weight:700}
 .hud small{font-size:.75rem;font-weight:650;min-height:1.1em}
-.hud .them{grid-template-columns:1fr auto;text-align:right}
+.hud .them{grid-template-columns:minmax(0,1fr) auto;text-align:right}
 .hud .them b{grid-column:2;grid-row:1/3}
 .hud .them small{grid-column:1;grid-row:2}
 .hud>div span,.hud>div small{grid-column:2}.hud .them span{grid-column:1;grid-row:1}
@@ -661,6 +661,9 @@ legend .hint{font-weight:500;margin-left:4px}
 .stage-says{position:absolute;right:12px;top:12px;max-width:62%;background:#fff;color:#1d1128;font-size:.92rem;font-weight:650;line-height:1.3;padding:8px 12px;border-radius:var(--r-lg)}
 .hud~.stage-says{top:56px;max-width:44%}.stage-says.left{right:auto;left:12px}
 .vs{margin-top:14px}.vs h2{font-size:1.6rem;margin:0 0 2px}.vs h2.verdict{font-size:1.7rem}
+/* Your training partners */
+.foe-facts{list-style:none;margin:8px 0;padding:0;line-height:1.45}
+.face span,.hud .them span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.go{width:100%;min-height:54px;margin-top:14px;font-size:1.08rem}
 .ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:16px 0 8px}
 .face{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;font-size:.75rem;font-weight:650;cursor:pointer;color:var(--ink)}

@@ -12,6 +12,7 @@ import { newProfile, partnerById, unprofiled } from '../partners.js'
 import { addPhotos, hydratePhotos, removePhotos } from '../photos.js'
 import { rollFlow } from '../picker.js'
 import { newRoll, rollLike } from '../sim.js'
+import { sparringWith } from '../sparring.js'
 import { roundMini } from './rounds.js'
 
 // The story's back button goes to the list of opponents, not to the roll notes.
@@ -58,10 +59,10 @@ export function opponentList() {
 const line = (o, l, k = l.k) => `<button class="brief-line" data-act="partner-rolls" data-key="${esc(o.key)}" data-k="${esc(k)}"><span>${esc(l.text)}</span><span class="brief-go" aria-label="See the ${l.ids.length === 1 ? 'roll' : plural(l.ids.length, 'roll')}">${l.ids.length} ›</span></button>`
 const lines = (o, list, title) => list.length ? `<p class="w-lbl brief-h">${title}</p>${list.map(l => line(o, l)).join('')}` : ''
 
-// Live roll from the spot the plan names (or where your rolls with them usually start), against a partner as tough as they are.
+// Live roll from the spot the plan names (or where your rolls with them usually start), against them.
 function rehearsal(o, b) {
   const from = b.plan?.from?.position ? b.plan.from : b.usual
-  return from ? rollLike({ position: from.position, role: from.role, level: o.level || 'Unknown', size: o.size || '' }) : null
+  return from ? rollLike(from) : null
 }
 
 function brief(o) {
@@ -72,7 +73,7 @@ function brief(o) {
     ${b.plan ? `<div class="brief-plan"><p class="w-lbl">Game plan</p>${line(o, b.plan, 'plan')}</div>` : ''}
     ${lines(o, b.lines.them, `What ${esc(o.name)} does to you`)}
     ${lines(o, b.lines.mine, 'What works for you')}
-    ${sim ? `<div class="brief-sim"><button class="btn sm" data-act="partner-rehearse" data-key="${esc(o.key)}">Rehearse in Live roll</button><span class="small muted">From ${esc(sim.start.split('|').join(', ').toLowerCase().replace(', neutral', ''))}, against a${sim.partner === 'even' ? 'n even' : ' ' + (sim.partner === 'tough' ? 'tougher' : 'easier')} partner</span></div>` : ''}
+    ${sim ? `<div class="brief-sim"><button class="btn sm" data-act="partner-rehearse" data-key="${esc(o.key)}">Rehearse in Live roll</button><span class="small muted">From ${esc(sim.start.split('|').join(', ').toLowerCase().replace(', neutral', ''))}, against ${esc(o.name)} as you’ve logged them</span></div>` : ''}
     ${b.notes.length ? `<p class="w-lbl brief-h">Your notes</p>${b.notes.map(n => `<p class="brief-note">${n.pinned ? '<span class="pt-pin">Pinned</span> ' : `<span class="small muted">${esc(fmtDate(n.date))}</span> `}${esc(n.text)}</p>`).join('')}` : ''}
   </section>`
 }
@@ -220,8 +221,9 @@ export const actions = {
   'partner-rehearse': el => {
     const o = opponent(el.dataset.key), like = o && rehearsal(o, scout(o))
     if (!like) return
-    UI.simSetup = { start: like.start, partner: like.partner, personal: true, rehearse: true }
-    UI.sim = newRoll(like.start, like.partner, { personal: true, rehearse: true })
+    const p = sparringWith('real:' + o.key)
+    UI.simSetup = { start: like.start, partner: p.id, personal: true }
+    UI.sim = newRoll(like.start, p, { personal: true })
     UI.simSaved = {}
     UI.view = 'sim'
     scrollTo(0, 0)

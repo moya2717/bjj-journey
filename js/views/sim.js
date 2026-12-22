@@ -7,33 +7,57 @@ import { videoSearch } from '../catalog.js'
 import { BELT_LOOK } from '../vocab.js'
 import { focusName } from '../focus.js'
 import { LADDER, PRACTICE, isOpen, nextUp } from '../ladder.js'
+import { knownOf, sparring, sparringId, sparringWith } from '../sparring.js'
 import { allLines, pickLine } from '../lines.js'
 import { CONTROL, MENU, PARTNERS, STARTS, TURNS, controlOf, describe, lastRoll, lineStep, myGame, newRoll, play, tapFor } from '../sim.js'
-import { fighter } from '../fighter.js'
 import { tapInTime } from '../tap.js'
 import * as stage from '../stage.js'
-import { myLook } from './fighter.js'
+import { openSheet } from '../sheet.js'
+import { POSE, fighter } from '../fighter.js'
+import { GIS, HAIRS, SKINS, draw, features, lookFields, myLook } from './fighter.js'
 import { aGame, samurai, wearing } from '../samurai.js'
 import { ARENAS } from '../arenas.js'
 
 const beaten = () => S.settings.simBeaten || []
-const setupNow = () => UI.simSetup ||= { start: samurai() ? 'match' : 'new', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
+const usualStart = () => samurai() ? 'match' : 'new'
+const usualPartner = () => (nextUp(beaten()) || LADDER.at(-1)).id
+const startsWith = p => !!p.real && Object.keys(p.spots).length > 0
+const foeOf = id => PARTNERS[id] || sparringWith(id)
+function setupNow() {
+  const c = UI.simSetup ||= { start: usualStart(), partner: usualPartner() }
+  c.partner = foeOf(c.partner)?.id || usualPartner() // a deleted partner leaves, and a new profile keeps their place
+  if (c.start === 'theirs' && !startsWith(foeOf(c.partner))) c.start = usualStart()
+  return c
+}
+// A real partner starts where your rolls with them do.
+function choose(id) {
+  const c = setupNow(), p = foeOf(id)
+  c.partner = p.id
+  if (startsWith(p)) c.start = 'theirs'
+  else if (c.start === 'theirs') c.start = usualStart()
+}
 // Tapping in time is on unless you turn it off, or your phone asks for less motion.
 const timed = () => S.settings.simTap ?? !matchMedia('(prefers-reduced-motion: reduce)').matches
-const recordWith = id => { const all = (S.settings.simLog || []).filter(r => r.who === id); return [all.filter(r => r.result === 'win').length, all.filter(r => r.result === 'loss').length] }
+const recordWith = p => { const all = (S.settings.simLog || []).filter(r => (p.ids || [p.id]).includes(r.who)); return [all.filter(r => r.result === 'win').length, all.filter(r => r.result === 'loss').length] }
 
 // The sequence the next roll is built around. A new one each time, or one from the start you picked.
 const flags = () => S.settings.simFlags || []
 const keyOf = k => k === 'last' ? lastRoll()?.start : k === 'match' ? 'Standing|Neutral' : STARTS[k] ? `${STARTS[k].pos}|${STARTS[k].role}` : MENU[k] ? k : ''
 function upNext() {
-  const c = setupNow(), start = keyOf(c.start)
-  if (c.start === 'open') return null
-  if (UI.simLine?.for !== c.start) {
+  const c = setupNow(), p = foeOf(c.partner), on = c.start === 'theirs' ? c.partner : c.start
+  if (UI.simLine?.for !== on) {
+    const start = c.start === 'theirs' ? spotWith(p) : keyOf(c.start)
     // Close to a competition it's your A-game, or a sequence from standing until you have one.
     const known = { seen: S.settings.simSeen, out: flags().map(f => f.id) }, game = c.start === 'match' && samurai() && aGame(samurai().t).map(g => g.seq?.id)
-    UI.simLine = { for: c.start, line: (game && pickLine({ ...known, from: game })) || pickLine({ ...known, start }) }
+    const line = c.start === 'open' ? null : (game && pickLine({ ...known, from: game })) || pickLine({ ...known, start })
+    UI.simLine = { for: on, line, start: line?.start || start }
   }
-  return UI.simLine.line
+  return UI.simLine
+}
+// One of the spots your rolls with them start from, the usual ones most often.
+function spotWith(p) {
+  const all = Object.entries(p.spots).flatMap(([k, n]) => Array(n).fill(k))
+  return all[Math.floor(Math.random() * all.length)] || ''
 }
 const placeOf = k => { const [pos, role] = k.split('|'); return where({ pos, role }) }
 
@@ -48,35 +72,57 @@ const mat = (label, inside = '') => `<div class="stage"><canvas role="img" aria-
 // ---------- Before the roll ----------
 
 function lobby() {
-  const c = setupNow(), p = PARTNERS[c.partner], rung = LADDER.indexOf(p), next = nextUp(beaten()), [won, lost] = recordWith(p.id)
+  const c = setupNow(), p = foeOf(c.partner), rung = LADDER.indexOf(p), next = nextUp(beaten()), [won, lost] = recordWith(p)
   c.personal ??= Object.keys(myGame().mine).length > 0
-  const line = upNext()
+  const { line, start } = upNext()
   return `${mat(`You and ${p.name}, about to roll`, p.says ? `<p class="stage-says">${esc(p.says.hi)}</p>` : '')}
-    <div class="vs"><p class="small muted">${rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}` : ''}</p>
-      <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}</div>
+    <div class="vs"><p class="small muted">${p.real ? 'Your training partner' : rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}${p.real ? ' in the game' : ''}` : ''}</p>
+      <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}${p.real ? whoIs(p) : ''}</div>
     <button class="btn go" data-act="sim-go">Slap hands and roll</button>
+    ${p.real ? `<div class="row-actions"><button class="btn sm ghost" data-act="goto" data-view="rolls" data-anchor="opp:${esc(p.key)}">Your log with them</button>${p.profile ? '<button class="btn sm ghost" data-act="sim-look">Change their look</button>' : `<button class="btn sm ghost" data-act="partner-edit" data-name="${esc(p.name)}">Make a profile</button>`}</div>` : ''}
     ${line ? `<div class="line-card"><p class="small muted">${c.start === 'match' && line.mine ? 'Your A-game' : 'This roll'} · ${esc(placeOf(line.start))}</p><h3>${esc(line.name)}</h3>
       <ol>${line.steps.map(x => `<li class="${x.who}">${x.who === 'me' ? esc(techById(x.id).name) : esc(x.label)}</li>`).join('')}</ol>
       <button class="link" data-act="sim-another">Give me another</button></div>`
-      : `<p class="small muted" style="margin-top:12px">${c.start === 'open' ? 'An open roll, with no sequence.' : 'No sequence starts there yet, so this one is an open roll.'}</p>`}
+      : `<p class="small muted" style="margin-top:12px">${c.start === 'open' ? 'An open roll, with no sequence.' : `No sequence starts from ${start ? esc(placeOf(start)) : 'there'} yet, so this one is an open roll.`}</p>`}
+    ${partners(c)}
+    <h3>The ladder</h3>
     <div class="ladder" role="group" aria-label="The ladder">${LADDER.map(x => face(x, c.partner === x.id)).join('')}</div>
     <p class="small muted">${next ? `Beat ${esc(next.name)} to ${LADDER.at(-1) === next ? 'clear the ladder' : 'open the next one'}.` : 'You’ve cleared the ladder. Everyone’s open for a rematch.'}</p>
     <button class="link sim-more" data-act="sim-more" aria-expanded="${!!UI.simMore}">${UI.simMore ? 'Hide the setup' : 'Change the setup'}</button>
     ${UI.simMore ? setup(c) : ''}`
 }
 
-function face(p, on) {
-  const open = isOpen(p.id, beaten()), won = beaten().includes(p.id)
-  return `<button class="face ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-act="sim-partner" data-k="${p.id}" aria-pressed="${on}" ${open ? '' : 'disabled'}>
-    <canvas width="112" height="112" data-face="${p.id}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
+// The people you've logged. Whoever you rolled with last comes first, so someone new does too.
+function partners(c) {
+  const all = sparring(), shown = UI.more.sparring || 6
+  return `<h3>Your training partners</h3>${all.length ? `<div class="ladder" role="group" aria-label="Your training partners">${all.slice(0, shown).map(p => face(p, c.partner === p.id)).join('')}</div>${all.length > shown ? `<button class="btn ghost show-more" data-act="show-more" data-k="sparring" data-n="6">Show ${Math.min(6, all.length - shown)} more</button>` : ''}`
+    : '<p class="small muted">Put a name on a roll and that person shows up here, with the game you’ve seen from them.</p><div class="row-actions"><button class="btn sm ghost" data-act="new-roll">Log a roll</button></div>'}`
 }
 
-const startName = k => k === 'new' ? 'Somewhere new each time' : k === 'match' ? 'Your A-game' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
+// Who they are and how they play, all of it from your log, and how much there is to go on.
+const SIZED = { Lighter: 'lighter than you', Similar: 'about your size', Heavier: 'heavier than you' }
+const most = count => Object.entries(count).sort((a, b) => b[1] - a[1]).map(([id, n]) => [techById(id), n]).filter(([t]) => t).slice(0, 3).map(([t, n]) => esc(t.name.toLowerCase()) + (n > 1 ? ` (${n})` : '')).join(', ')
+function whoIs(p) {
+  const bits = [p.belt && `${p.belt} belt`, SIZED[p.size], ...p.styles.map(s => s.toLowerCase())].filter(Boolean).join(', ')
+  const missed = Object.fromEntries(Object.entries(p.missed).filter(([id]) => !p.landed[id]))
+  const facts = [['Has caught you with', most(p.goesFor)], ['You’ve landed', most(p.landed)], ['Hasn’t worked yet', most(missed)]].filter(f => f[1])
+  return `${bits ? `<p>${esc(cap(bits))}.</p>` : ''}
+    ${facts.length ? `<ul class="foe-facts">${facts.map(([label, moves]) => `<li><b>${label}:</b> ${moves}</li>`).join('')}</ul>` : ''}
+    <p class="small muted">${esc(knownOf(p))}</p>`
+}
+
+function face(p, on) {
+  const open = isOpen(p.id, beaten()), won = beaten().includes(p.id)
+  return `<button class="face ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-act="sim-partner" data-k="${esc(p.id)}" aria-pressed="${on}" ${open ? '' : 'disabled'}>
+    <canvas width="112" height="112" data-face="${esc(p.id)}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
+}
+
+const startName = k => k === 'theirs' ? `Where your rolls with ${foeOf(UI.simSetup.partner).name} start` : k === 'new' ? 'Somewhere new each time' : k === 'match' ? 'Your A-game' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
 
 function setup(c) {
   const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
-  const starts = [...new Set([...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
+  const p = foeOf(c.partner), starts = [...new Set([...(startsWith(p) ? ['theirs'] : []), ...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
   const flagged = flags().map(f => ({ ...f, line: allLines().find(l => l.id === f.id) })).filter(f => f.line)
   return `<div class="sim-setup">
     <p class="field-label">Where it starts</p>
@@ -84,14 +130,16 @@ function setup(c) {
     <p class="field-label">Practice partners</p>
     <div class="choice-grid">${PRACTICE.map(p => pick('sim-partner', p.id, esc(p.name), c.partner === p.id)).join('')}</div>
     <p class="field-label">How you play</p>
-    <div class="choice-grid">${pick('sim-timing', '', 'Tap in time to finish and escape', timed())}${logged ? pick('sim-toggle', 'personal', 'Use the moves I log', !!c.personal) : ''}${caught ? pick('sim-toggle', 'rehearse', 'Rehearse my problem spots', !!c.rehearse) : ''}</div>
+    <div class="choice-grid">${pick('sim-timing', '', 'Tap in time to finish and escape', timed())}${logged ? pick('sim-toggle', 'personal', 'Use the moves I log', !!c.personal) : ''}${caught && !p.real ? pick('sim-toggle', 'rehearse', 'Rehearse my problem spots', !!c.rehearse) : ''}</div>
     <ul class="small muted fix-list">
       <li>${TURNS} turns. Points follow IBJJF scoring and count once you stabilize; near misses earn advantages. A submission ends it.</li>
       <li>Control decides how hard a finish is. With almost none, the green is a sliver and the marker flies. Each control move you land first makes it wider and slower, and with a lot it takes one tap less.</li>
       <li>Moves you’ve drilled land more often and get a little more green. So does the right answer to what they just did.</li>
       <li>Some options are moves for the other person, like a sweep when you’re on top. Spot them, or pay for it.</li>
-      ${caught ? '<li>Rehearsing, your partner goes for what has caught you from each spot.</li>' : ''}
+      ${caught && !p.real ? '<li>Rehearsing, your partner goes for what has caught you from each spot.</li>' : ''}
     </ul>
+    ${p.real ? `<p class="field-label">How ${esc(p.name)} plays</p>
+    <p class="small muted">From your log and nothing else. They go for what has caught you, from the spots it happened. What you’ve landed on them lands more, what they’ve stopped lands less, and your results set how hard they are. In a sequence, they react to its own steps the way it’s written.</p>` : ''}
     <p class="field-label">About the sequences</p>
     <p class="small muted">Standard, widely taught sequences, plus the ones you’ve built. No coach has checked them yet. If yours teaches a step differently, tap Looks wrong on it after a roll and that sequence stops coming up.</p>
     ${flagged.length ? `<ul class="list">${flagged.map(f => `<li><p>${esc(f.line.name)}: <span class="muted">${esc(f.step)}</span></p><div class="row-actions"><button class="btn sm ghost" data-act="sim-unflag" data-id="${esc(f.id)}">Put it back</button></div></li>`).join('')}</ul>` : ''}</div>`
@@ -99,10 +147,11 @@ function setup(c) {
 
 // ---------- During the roll ----------
 
+const named = p => p.says || p.real
 const board = g => `<div class="hud">
     <div><span>You</span><b data-hud="me">${g.me}</b><small data-hud="advMe">${advs(g.advMe)}</small></div>
     <p><span data-hud="turn">Turn ${Math.min(g.turn, TURNS)} of ${TURNS}</span></p>
-    <div class="them"><span>${esc(PARTNERS[g.partner].says ? PARTNERS[g.partner].name.replace('The ', '') : 'Them')}</span><b data-hud="them">${g.them}</b><small data-hud="advThem">${advs(g.advThem)}</small></div>
+    <div class="them"><span>${esc(named(g.foe) ? g.foe.name.replace('The ', '') : 'Them')}</span><b data-hud="them">${g.them}</b><small data-hud="advThem">${advs(g.advThem)}</small></div>
   </div>`
 const advs = n => n ? plural(n, 'adv', 'adv') : ''
 const where = g => g.pos + (g.role === 'Neutral' ? '' : g.role === 'Top' ? ', on top' : ', underneath')
@@ -139,20 +188,42 @@ const lesson = l => !l || !l.ok && !l.cue ? '' : `<p class="sim-why ${l.ok ? 'ok
 // ---------- The figures ----------
 
 const beltOf = name => (BELT_LOOK[name] || BELT_LOOK[currentRank().belt] || BELT_LOOK.White).belt
-const lookOf = p => ({ ...p.look, belt: beltOf(p.belt) })
+// A real partner is drawn plain until you say what they look like. Only their size and belt come from your log.
+// Their name picks the gi, so they don't all look alike.
+const PLAIN = { skin: '#C9C2B8', hair: HAIRS[1], cut: 'Shaved', beard: 'No beard' }
+const PLAIN_GIS = ['#8A93A3', '#7C9A8E', '#A88F6C', '#8F7FA3', '#A37C7C']
+const plainFor = p => ({ ...PLAIN, gi: PLAIN_GIS[[...p.name].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN_GIS.length] })
+function realLook(p, pick = p.profile?.look) {
+  const f = { ...plainFor(p), ...pick }
+  return { ...features(f), gi: f.gi, trim: f.gi === GIS[0] ? '#CFCBBE' : '#3A404C', belt: p.belt ? beltOf(p.belt) : '#5F6878', bulk: { Lighter: 0.9, Heavier: 1.16 }[p.size] || 1 }
+}
+const lookOf = p => p.real ? realLook(p) : { ...p.look, belt: beltOf(p.belt) }
+
+function lookSheet(p) {
+  const plain = plainFor(p), f = { ...plain, ...p.profile.look }
+  openSheet(`${p.name}’s look`, `<canvas class="look-preview" aria-hidden="true"></canvas>${lookFields(f, { skins: [PLAIN.skin, ...SKINS], gis: [plain.gi, ...GIS] })}`, {
+    submitLabel: 'Save look',
+    onMount: form => {
+      const show = () => draw($('.look-preview', form), POSE.stand, realLook(p, Object.fromEntries(new FormData(form))), [43, 18, 270], { happy: true })
+      form.addEventListener('change', show)
+      requestAnimationFrame(show)
+    },
+    onSubmit: fd => { save({ ...p.profile, look: Object.fromEntries(fd) }); toast('Look saved') },
+  })
+}
 
 let onMat = null // what the figures were last told to show
 export function mount(app) {
   const canvas = $('.stage canvas', app), g = UI.sim
   $$('[data-face]', app).forEach(c => {
-    const ctx = c.getContext('2d'), p = PARTNERS[c.dataset.face], shadow = '#6E6575'
+    const ctx = c.getContext('2d'), p = foeOf(c.dataset.face), shadow = '#6E6575'
     const look = isOpen(p.id, beaten()) ? lookOf(p) : { bulk: p.look.bulk, bun: p.look.bun, ...Object.fromEntries(['gi', 'trim', 'skin', 'belt', 'hair'].map(k => [k, shadow])) }
     ctx.setTransform(2.7, 0, 0, 2.7, -429, -86)
     fighter(ctx, look, { mood: { happy: true } }) // someone you haven't met yet is only an outline
   })
   if (!canvas) return
-  stage.mount(canvas, [myLook(), lookOf(PARTNERS[g?.partner || setupNow().partner])], ARENAS[wearing()])
-  const line = !g && upNext(), [pos, role] = (line?.start || 'Standing|Neutral').split('|'), show = g || `lobby ${pos} ${role}`
+  stage.mount(canvas, [myLook(), lookOf(g?.foe || foeOf(setupNow().partner))], ARENAS[wearing()])
+  const [pos, role] = (!g && upNext().start || 'Standing|Neutral').split('|'), show = g || `lobby ${pos} ${role}`
   if (onMat !== show) {
     onMat = show
     stage.closeUp(!!g?.threat)
@@ -204,7 +275,7 @@ async function act(g, beats) {
 
 // Asks for the taps a finish or a defense needs. 'hit' only when every one of them lands.
 async function takeTaps(g, tap, t) {
-  const { sweep } = PARTNERS[g.partner], box = $('[data-moves]')
+  const { sweep } = g.foe, box = $('[data-moves]')
   put('ask', '')
   if (tap.kind === 'finish') { stage.closeUp(true); put('caption', `You go for the ${t.name.toLowerCase()}.`); await stage.push(true); await stage.pose(stage.finishScene(t.name, g, true), 420) }
   for (const [i, zone] of tap.zones.entries()) {
@@ -222,15 +293,16 @@ async function takeTaps(g, tap, t) {
 // ---------- After the roll ----------
 
 function results(g) {
-  const p = PARTNERS[g.partner], won = g.over.result === 'win', next = nextUp(beaten()), first = won && g.firstWin
+  const p = g.foe, won = g.over.result === 'win', next = nextUp(beaten()), first = won && g.firstWin
   const failed = [...new Set(g.log.filter(e => !e.worked).map(e => e.id))].map(techById).filter(Boolean)
   const worked = [...new Set(g.log.filter(e => e.worked).map(e => e.id))].map(techById).filter(Boolean)
   const line = p.says && (won ? p.says.lose : g.over.result === 'loss' ? p.says.win : '')
   return `${mat({ win: 'You won', loss: 'You lost', draw: 'A draw' }[g.over.result], board(g) + (line ? `<p class="stage-says ${won ? '' : 'left'}">${esc(line)}</p>` : ''))}
-    <div class="vs"><div><h2 class="verdict ${won ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${{ win: 'You win', loss: `${esc(p.says ? p.name : 'They')} ${p.says ? 'wins' : 'win'}`, draw: 'Draw' }[g.over.result]}</h2>
+    <div class="vs"><div><h2 class="verdict ${won ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${{ win: 'You win', loss: `${esc(named(p) ? p.name : 'They')} ${named(p) ? 'wins' : 'win'}`, draw: 'Draw' }[g.over.result]}</h2>
       <p>${esc(g.over.how.replace(/\.$/, ''))}.${first ? next ? ` <strong>${esc(next.name)} is up next.</strong>` : ' <strong>That’s the whole ladder.</strong>' : ''}</p></div></div>
     <div class="row-actions sim-again">${first && next ? `<button class="btn go" data-act="sim-next">Roll with ${esc(next.name)}</button><button class="btn ghost" data-act="sim-go">Rematch</button>` : '<button class="btn go" data-act="sim-go">Rematch</button>'}
       <button class="btn ghost" data-act="sim-quit">Pick a partner</button></div>
+    ${p.real ? `<div class="line-card"><p class="small">That was the game’s ${esc(p.name)}, so it stays out of your real record. ${esc(knownOf(p))}</p><button class="link" data-act="new-roll" data-partner="${esc(p.name)}">Log a real roll with ${esc(p.name)}</button></div>` : ''}
     ${sequence(g)}
     ${chains(g)}
     ${worked.length ? `<h3>What worked</h3><div class="tags">${worked.map(t => `<span class="tag good">${esc(t.name)}</span>`).join('')}</div>` : ''}
@@ -306,14 +378,15 @@ function record(g) {
 
 const begin = () => {
   const c = setupNow()
-  const line = upNext()
-  UI.sim = newRoll(line?.start || keyOf(c.start), c.partner, { personal: !!c.personal, rehearse: !!c.rehearse, line })
+  const { line, start } = upNext()
+  UI.sim = newRoll(start, foeOf(c.partner), { personal: !!c.personal, rehearse: !!c.rehearse, line })
   UI.simSaved = {}
   UI.simLine = null
   if (line) save({ ...S.settings, simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
   scrollTo(0, 0)
 }
 
+const realLast = () => { const r = lastRoll()?.roll; return r && sparringWith(sparringId(r))?.id }
 let busy = false
 export const actions = {
   'sim-save-chain': el => { (UI.simSaved ||= {})[el.dataset.i] = saveChain(UI.sim.chains[+el.dataset.i], el.dataset.into) },
@@ -334,13 +407,14 @@ export const actions = {
     UI.simSaved.line = saveChain({ from: l.steps.find(x => x.at).at, steps: l.steps.map(x => x.who === 'me' ? { who: 'me', techId: x.id, note: x.why } : { who: 'them', label: x.label }) }, null, 'From live roll', l.name)
   },
   'sim-more': () => { UI.simMore = !UI.simMore },
-  'sim-start': el => { UI.simSetup.start = el.dataset.k; if (el.dataset.k === 'last') UI.simSetup.partner = lastRoll()?.partner || UI.simSetup.partner },
+  'sim-start': el => { UI.simSetup.start = el.dataset.k; if (el.dataset.k === 'last') UI.simSetup.partner = realLast() || lastRoll()?.partner || UI.simSetup.partner },
   'sim-toggle': el => { UI.simSetup[el.dataset.k] = !UI.simSetup[el.dataset.k] },
   'sim-timing': () => { save({ ...S.settings, simTap: !timed() }) },
-  'sim-partner': el => { UI.simSetup.partner = el.dataset.k },
+  'sim-partner': el => choose(el.dataset.k),
+  'sim-look': () => { lookSheet(foeOf(setupNow().partner)); return false },
   'sim-go': begin,
-  'sim-next': () => { setupNow().partner = nextUp(beaten()).id; begin() },
-  'sim-quit': () => { UI.simHint = 0; const p = nextUp(beaten()); if (UI.sim?.over && UI.sim.firstWin && p) setupNow().partner = p.id; UI.sim = null; busy = false },
+  'sim-next': () => { choose(nextUp(beaten()).id); begin() },
+  'sim-quit': () => { UI.simHint = 0; const p = nextUp(beaten()); if (UI.sim?.over && UI.sim.firstWin && p) choose(p.id); UI.sim = null; busy = false },
   // One turn: your taps if the move asks for them, then the rules, then the figures act it out.
   'sim-move': async el => {
     const g = UI.sim, i = +el.dataset.i

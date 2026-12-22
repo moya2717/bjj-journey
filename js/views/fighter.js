@@ -26,7 +26,7 @@ export const titleOf = L => (L.black ? BLACK_TITLES : TITLES).filter(([l]) => L.
 
 // ---------- Your look: free to change, and nothing to do with what you've earned ----------
 
-const SKINS = ['#F3D3B3', '#E8B48A', '#C68E5E', '#A9714B', '#7A4A2E', '#4E2F1F'], HAIRS = ['#17100C', '#2A1D15', '#6B4226', '#C9A24B', '#B5532A', '#C9CCD3'], GIS = ['#F4F3EE', '#2F5FC4', '#33343D']
+export const SKINS = ['#F3D3B3', '#E8B48A', '#C68E5E', '#A9714B', '#7A4A2E', '#4E2F1F'], HAIRS = ['#17100C', '#2A1D15', '#6B4226', '#C9A24B', '#B5532A', '#C9CCD3'], GIS = ['#F4F3EE', '#2F5FC4', '#33343D']
 const CUTS = { Short: {}, Strip: { stripe: true }, Bun: { bun: true }, Shaved: { hair: '' } }
 const KITS = ['Match my theme', 'Just my look']
 const STARTER = { skin: SKINS[2], hair: HAIRS[1], gi: GIS[0], cut: 'Short', beard: 'No beard', kit: KITS[0] }
@@ -50,11 +50,14 @@ function themed(token) {
   return '#' + rgb.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('')
 }
 
+// The part of a look you pick that shows on the body.
+export const features = f => ({ skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '' })
+
 // `on` is for a fight card: the belt you had that day, and gi or no-gi as the event was.
 export function myLook(pick = S.settings.fighter, inRoom = false, on = {}) {
   const f = { ...STARTER, ...pick }, { band, room, ...extra } = kitNow(f), rank = on.rank || currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
   const kit = (on.nogi ?? nogi()) ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
-  return { skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '', ...extra, ...kit, ...(inRoom ? room : {}), bulk: 1,
+  return { ...features(f), ...extra, ...kit, ...(inRoom ? room : {}), bulk: 1,
     belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: band || (level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : ''),
     patches: AXIS_COLORS.map((color, i) => g['patch' + i].got ? { color, level: g['patch' + i].got } : null) }
 }
@@ -192,15 +195,20 @@ export function mountFighter(root) {
   })
 }
 
-function lookSheet() {
-  const f = { ...STARTER, ...S.settings.fighter }
+// The choices every look has. `extra` goes before the gi, and gis can be left out.
+export function lookFields(f, { skins = SKINS, gis = GIS, extra = '' } = {}) {
   const colors = (name, legend, list) => `<fieldset><legend>${legend}</legend><div class="swatches">${list.map((c, i) => `<label><input type="radio" name="${name}" value="${c}" ${c === f[name] ? 'checked' : ''} aria-label="${legend} ${i + 1}"><span style="background:${c}"></span></label>`).join('')}</div></fieldset>`
-  openSheet('Change your fighter’s look', `<canvas class="look-preview" aria-hidden="true"></canvas>
-    ${colors('skin', 'Skin', SKINS)}${colors('hair', 'Hair', HAIRS)}
+  return `${colors('skin', 'Skin', skins)}${colors('hair', 'Hair', HAIRS)}
     <fieldset><legend>Cut</legend>${radioChips('cut', Object.keys(CUTS), f.cut)}</fieldset>
     <fieldset><legend>Beard</legend>${radioChips('beard', ['No beard', 'Beard'], f.beard)}</fieldset>
-    <fieldset><legend>Theme gear</legend>${radioChips('kit', KITS, f.kit)}</fieldset>
-    ${nogi() ? '<p class="hint">You log no-gi most, so your fighter wears a rash guard in your theme’s color.</p>' : colors('gi', 'Gi', GIS)}`, {
+    ${extra}${gis ? colors('gi', 'Gi', gis) : ''}`
+}
+
+function lookSheet() {
+  const f = { ...STARTER, ...S.settings.fighter }
+  openSheet('Change your fighter’s look', `<canvas class="look-preview" aria-hidden="true"></canvas>
+    ${lookFields(f, { gis: nogi() ? null : GIS, extra: `<fieldset><legend>Theme gear</legend>${radioChips('kit', KITS, f.kit)}</fieldset>
+    ${nogi() ? '<p class="hint">You log no-gi most, so your fighter wears a rash guard in your theme’s color.</p>' : ''}` })}`, {
     submitLabel: 'Save look',
     onMount: form => {
       const show = () => draw($('.look-preview', form), POSE.stand, myLook(Object.fromEntries(new FormData(form)), true), [43, 18, 270], { happy: true })

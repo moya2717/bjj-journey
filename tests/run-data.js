@@ -22,6 +22,7 @@ import { nextQuestion, skipped } from '../js/ask.js'
 import { MENU, STARTS, lineStep, newRoll, play, tapFor } from '../js/sim.js'
 import { TAUGHT, WRITTEN, pickLine, yours } from '../js/lines.js'
 import { LADDER, isOpen, nextUp } from '../js/ladder.js'
+import { knownOf, sparring, sparringId, sparringWith } from '../js/sparring.js'
 import { FINISHES, POSES } from '../js/poses.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
@@ -368,5 +369,33 @@ check('no sequence repeats until you’ve seen them all', new Set(rolled).size =
 check('one you take out stays out', Array.from({ length: 80 }, () => pickLine({ start: 'Mount|Top', out: ['high-mount-to-the-back'] }).id).every(id => id === 'high-mount-to-cross-choke'))
 const kept = TAUGHT[0]; await save({ id: 'mine', kind: 'seq', name: kept.name, position: 'Closed guard', role: 'Bottom', nodes: kept.steps.map((x, i) => ({ id: 'n' + i, parentId: i ? 'n' + (i - 1) : null, who: x.who, label: x.label || '', techId: x.id || '', note: x.why || '' })) })
 check('a saved one becomes yours to roll', yours().length === 1 && yours()[0].steps.length === kept.steps.length && yours()[0].steps[0].why === kept.steps[0].why)
+
+// The people you log, as partners in the game. Every name here is made up.
+const TEST = 'Test Partner', met = (id, n, more = {}) => roll(id, daysAgo(n), { partner: TEST, level: 'Unknown', size: '', styles: [], position: 'Half guard', role: 'Top', reasons: [], moves: [], chain: [], ...more })
+const kimura = { techId: 'c:kimura-from-half-guard', outcome: 'caughtBy' }, knee = outcome => ({ techId: 'c:knee-cut-pass', outcome })
+await fresh(); check('nobody to roll with until you name someone', !sparring().length)
+await save(met('p1', 3, { level: 'Brown', size: 'Heavier' })); const first = sparring()[0]
+check('a name on a roll becomes a partner', first.name === TEST && first.belt === 'Brown' && /^Only 1 roll .*their belt and size/.test(knownOf(first)))
+await save(met('p2', 2, { partner: 'Newer Partner' })); check('someone new comes first', sparring()[0].name === 'Newer Partner' && /someone at your level/.test(knownOf(sparring()[0])))
+const you = async (result, n, more) => { await fresh(); await saveMany(Array.from({ length: n }, (_, i) => met('q' + i, i, { result, ...more }))); return sparring()[0] }
+const even = await you('partial', 1), losing = [await you('broke', 2), await you('broke', 12)], winning = [await you('worked', 2), await you('worked', 12)]
+check('the more you log, the closer they get to how it really goes', losing[1].you < losing[0].you && losing[0].you < even.you && even.you < winning[0].you && winning[0].you < winning[1].you && losing[1].sweep < winning[1].sweep)
+check('a heavier, higher belt starts out harder', (await you('partial', 1, { level: 'Black', size: 'Heavier' })).you < even.you && even.you < (await you('partial', 1, { size: 'Lighter' })).you)
+const often = await you('broke', 6, { moves: [kimura, knee('tried')] }), open = await you('worked', 6, { moves: [knee('landed')] })
+check('what you land gets easier, what they stop gets harder', open.edge['c:knee-cut-pass'] > 0.1 && often.edge['c:knee-cut-pass'] < -0.1 && !often.edge['c:kimura-from-half-guard'])
+const theirMoves = (foe, id) => { let n = 0; for (let i = 0; i < 600; i++) { const g = newRoll('Half guard|Top', foe); g.options = [{ id: 'c:knee-cut-pass' }]; play(g, 0, 'miss'); n += g.threat?.id === id } return n / 600 }
+check('they go for what has caught you', theirMoves(often, 'c:kimura-from-half-guard') > 0.25 && theirMoves(open, 'c:kimura-from-half-guard') < 0.15)
+await fresh(); await save({ id: 'g1', kind: 'round', date: today(), partner: TEST, position: 'Mount', role: 'Bottom', side: 'Bottom', tries: 5, wins: 1, losses: 4, moves: [] })
+check('positional rounds count too', sparring()[0].n === 1 && sparring()[0].you < even.you)
+await fresh(); await save(met('p1', 3)); const before = sparring()[0].id
+await saveMany([{ id: 'partner_t', kind: 'partner', name: TEST, belt: 'Blue', size: 'Lighter', styles: ['Wrestler'], notes: [], look: { cut: 'Bun' } }, { ...S.roll[0], partnerId: 'partner_t' }])
+check('making a profile keeps them the same person', sparring().length === 1 && sparringWith(before)?.id === 'real:partner_t' && sparringId(S.roll[0]) === 'real:partner_t' && sparring()[0].belt === 'Blue')
+let whole = true
+for (const foe of [even, often, open, losing[1], sparring()[0]]) for (let n = 0; n < 150; n++) for (const g = newRoll(Object.keys(MENU)[n % Object.keys(MENU).length], foe, { personal: n % 2 === 0, rehearse: true }); !g.over;) {
+  const i = Math.floor(Math.random() * g.options.length), tap = tapFor(g, i)
+  whole &&= g.options.length >= 3 && (!tap || tap.zones.every(z => z >= 0.02 && z < 0.5))
+  play(g, i, tap && ['hit', 'close', 'miss'][n % 3])
+}
+check('every roll with them plays to the end', whole)
 
 done()
