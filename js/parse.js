@@ -238,7 +238,10 @@ function clausesOf(toks, index) {
   items.forEach(it => {
     if (it.k === 'sep') { close(); if (it.strong) sentence++; cur = { items: [], conn: it.strong ? '.' : ',', sentence }; return }
     const prev = cur.items[cur.items.length - 1]
-    if (it.k === 'w' && cur.items.some(x => x.k !== 'w' || !SPLIT.has(x.w)) && (PEOPLE.has(it.w) || VERBS.has(it.w) && !(it.w === 'passed' && prev.phrase?.endsWith('guard')) && cur.items.some(x => x.k !== 'w') && (prev.k !== 'w' || OVER.has(prev.w)))) { close(); cur = { items: [], conn: 'run', sentence } }
+    // "Took my back" is a move by name and a new verb at once.
+    const verb = it.k === 'w' ? VERBS.has(it.w) && !(it.w === 'passed' && prev?.phrase?.endsWith('guard')) : it.k === 'move' && VERBS.has(it.phrase.split(' ')[0])
+    const newStep = verb && cur.items.some(x => x.k !== 'w') && (prev.k !== 'w' || OVER.has(prev.w))
+    if (newStep || PEOPLE.has(it.w) && cur.items.some(x => x.k !== 'w' || !SPLIT.has(x.w))) { close(); cur = { items: [], conn: 'run', sentence } }
     if (it.k === 'w' && SPLIT.has(it.w) && cur.items.some(x => x.k !== 'w' || !SPLIT.has(x.w))) { close(); cur = { items: [], conn: it.w, sentence } }
     if (it.k === 'w' && SPLIT.has(it.w) && !cur.items.length) cur.conn = cur.conn === '.' || cur.conn === ',' ? it.w : cur.conn
     cur.items.push(it)

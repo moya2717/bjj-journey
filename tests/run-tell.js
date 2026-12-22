@@ -39,7 +39,7 @@ check('the one you tapped isn’t the one who did it', hear('Tapped Jess with a 
 check('tapping with no move named', hear('he tapped me twice').result === 'broke' && hear('I choked him out').result === 'worked')
 check('nobody tapped is nobody’s win', !hear('nobody tapped').result)
 check('no finish: whose passes and sweeps landed', hear('I swept him with a flower sweep and time ran out').result === 'worked' && hear('he passed with a knee cut').result === 'broke')
-r = hear('i passed with a knee cut then he swept me from half guard and took my back')
+r = hear('i passed with a knee cut then he swept me from half guard took my back')
 check('"swept me from half guard" turns you over there', r.steps.some(s => s.pos === 'Half guard' && s.role === 'Bottom') && r.result === 'partial')
 check('a plain armbar isn’t a flying one', !names(hear('he went to turtle and i tried an armbar')).some(n => /Flying|Inverted|Spinning/.test(n)))
 check('"off guard" isn’t a guard', !hear('he caught me off guard').position)
