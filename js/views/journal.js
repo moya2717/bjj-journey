@@ -251,9 +251,10 @@ function wireYourRounds(form, { hint, usual, done, goTo }) {
   const taps = $('#s-taps', form), told = $('#s-rolls', form), pick = $('[data-pick]', form), number = form.elements.rounds
   const rated = () => $$('[data-tap]', taps).filter(t => $('input:checked', t)).map(t => +t.dataset.tap)
   const picks = () => {
-    const open = rated().filter(i => !done.includes(i + 1)), on = $$('[data-row]', told).map(r => +r.dataset.row)
-    pick.hidden = !open.length
-    $('[data-picks]', pick).innerHTML = open.map(i => `<button type="button" class="pick-chip" data-tell="${i}" aria-pressed="${on.includes(i)}">Round ${i + 1}${on.includes(i) ? ' ✓' : ''}</button>`).join('')
+    // Every round has its place from the start, so nothing moves under your thumb as you tap.
+    const all = $$('[data-tap]', taps).map(t => +t.dataset.tap).filter(i => !done.includes(i + 1)), can = rated(), on = $$('[data-row]', told).map(r => +r.dataset.row)
+    pick.hidden = !all.length
+    $('[data-picks]', pick).innerHTML = all.map(i => `<button type="button" class="pick-chip" data-tell="${i}" aria-label="Tell about round ${i + 1}" aria-pressed="${on.includes(i)}" ${can.includes(i) ? '' : 'disabled'}>${i + 1}${on.includes(i) ? ' ✓' : ''}</button>`).join('')
   }
   const rows = (wanted = +number.value) => {
     const n = Math.min(40, Math.max(wanted, ...rated().map(i => i + 1))), now = $$('[data-tap]', taps)
@@ -329,7 +330,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
     ${step(2, 'Your rounds', ask('rounds', `<fieldset><legend>How did your rounds go?</legend><p class="hint">Skip any you don’t remember.</p>
         <div class="tap-rounds" id="s-taps">${roundResults(s).map((x, i) => roundTap(i, x)).join('')}</div>
         <button type="button" class="link small" data-one-more>One more round</button></fieldset>
-      <fieldset data-pick hidden><legend>Which one taught you the most?</legend><p class="hint">Tap it for a few questions about just that one, or save.</p><div class="pick-chips" data-picks></div></fieldset>`) + `
+      <fieldset data-pick hidden><legend>Which one taught you the most?</legend><p class="hint">Tap its number for a few questions about just that one, or save.</p><div class="round-picks" data-picks></div></fieldset>`) + `
       ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${r.round ? `Round ${r.round}: ` : ''}${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit what you told about a round from the journal.</p></div>` : ''}
       <div class="ql-rolls" id="s-rolls"></div>`)}
     ${step(3, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}

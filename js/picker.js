@@ -225,13 +225,13 @@ export const usualSpots = () => cached('usualSpots', () => {
 })
 
 function positionStep(state) {
-  const pick = state.pickPos, question = state.steps.length ? 'Where did it go?' : 'Where did it start?'
+  const pick = state.pickPos, question = state.steps.length ? 'Where did it go?' : 'Which position?'
   // Once a position is picked, the grid folds away so the two sides sit right under your thumb.
   if (pick) return `<p class="pick-step"><span class="step-n small-n">1</span>${question} <b>${esc(pick)}</b> <button type="button" class="link small" data-ch="repick">Change</button></p>
     <p class="pick-step"><span class="step-n small-n">2</span>Which side were you on?</p>
     <div class="role-grid">${['Top', 'Bottom'].map(r => `<button type="button" class="pos-btn role" data-ch="role" data-v="${r}"><b>${r}</b><span class="small muted">${esc(describe({ pos: pick, role: r }))}</span></button>`).join('')}</div>`
   const usual = state.all ? [] : usualSpots(), cancel = state.pos ? '<div><button type="button" class="link small" data-ch="cancel">Keep the position you had</button></div>' : ''
-  if (usual.length) return `<p class="pick-step">${question} <span class="hint">Your usual spots first</span></p>
+  if (usual.length) return `<p class="pick-step">${state.steps.length ? question : 'Your usual spots'}</p>
     <div class="pos-grid">${usual.map(k => k.split('|')).map(([p, r]) => `<button type="button" class="pos-btn" data-ch="spot" data-v="${esc(p)}" data-role="${esc(r)}">${esc(p)}<span class="small muted">${r === 'Neutral' ? 'on the feet' : `you on ${r.toLowerCase()}`}</span></button>`).join('')}</div>
     <div><button type="button" class="btn sm ghost" data-ch="all">Somewhere else</button></div>${cancel}`
   return `<p class="pick-step"><span class="step-n small-n">1</span>${question}</p>
@@ -247,9 +247,9 @@ function builderHtml(state) {
   return `${flowHtml(state, true)}${unsureHtml(state)}
     <div class="chain-now"><span>${esc(describe(now))}.</span>
       <span class="chain-tools"><button type="button" class="link small" data-ch="change">Change position</button>${state.steps.length ? '<button type="button" class="link small" data-ch="undo">Undo</button>' : ''}</span></div>
-    <p class="field-label">${state.steps.length ? 'Then you…' : 'You…'} <span class="hint">Tap to add. Tap a move above to switch landed, tried, caught by.</span></p>
+    <p class="field-label">${state.steps.length ? 'What did you do next?' : 'What did you do?'} <span class="hint">${state.steps.length ? 'Tap a move above to switch landed, tried, caught by.' : 'Tap your moves in order, or skip.'}</span></p>
     <div class="pick-chips">${mine.slice(0, shown).map(t => chip(t, 'me')).join('')}${mine.length > shown ? `<button type="button" class="pick-chip more" data-ch="more">More</button>` : ''}</div>
-    ${theirsList.length ? `<p class="field-label">Or they… <span class="hint">What your partner did to you</span></p><div class="pick-chips">${theirsList.map(t => chip(t, 'them')).join('')}</div>` : ''}
+    ${theirsList.length ? `<p class="field-label">What did they do?</p><div class="pick-chips">${theirsList.map(t => chip(t, 'them')).join('')}</div>` : ''}
     <div class="chain-search"><input type="search" data-chain-q placeholder="Search any move" autocomplete="off" enterkeyhint="done" aria-label="Search any move"><button type="button" class="btn sm ghost" data-ch="browse">Browse</button></div>
     <div class="chain-hits" data-chain-hits></div>
     ${myMoves >= 2 ? `<div>${state.saved ? '<span class="small muted">Saved to your sequences ✓</span>' : '<button type="button" class="btn sm ghost" data-ch="save-seq">Save this chain as a sequence</button>'}</div>` : ''}`

@@ -1608,8 +1608,12 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .ask-part>.link{align-self:center;min-height:44px}
 /* Your rounds, one tap each */
 .tap-rounds{display:flex;flex-direction:column;gap:8px}
-.tap-round{display:grid;grid-template-columns:4.6rem minmax(0,1fr);align-items:center;gap:8px;font-weight:650;font-variant-numeric:tabular-nums}
-.result-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.result-chips .chip span{width:100%;min-height:44px;justify-content:center;padding-inline:4px;text-align:center}
+.tap-round{display:grid;grid-template-columns:3.95rem minmax(0,1fr);align-items:center;gap:8px;font-weight:650;font-variant-numeric:tabular-nums}
+.chips.result-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.result-chips .chip span{width:100%;min-height:44px;justify-content:center;padding-inline:2px;text-align:center}
+.ask-part fieldset>.hint{margin:-4px 0 10px}
+.round-picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.round-picks .pick-chip{min-height:44px;padding-inline:4px;text-align:center;font-variant-numeric:tabular-nums}
+.pick-chip:disabled{opacity:.4;cursor:default}
 .ask-part fieldset>.link{min-height:44px}
 .pick-chip[data-tell][aria-pressed="true"]{border-color:var(--neon);background:var(--mat-soft);color:var(--mat)}
