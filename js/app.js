@@ -195,7 +195,7 @@ async function boot() {
   growth.watchGrowth()
   onChange(growth.watchGrowth)
   onChange(render)
-  // The way into Samurai Mode waits for a form to close first.
+  // The way into Shogun Mode waits for a form to close first.
   onChange(samurai.greet)
   $('#sheet').addEventListener('close', samurai.greet)
   // Opened again the next morning, the app is often still on yesterday's screen.

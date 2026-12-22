@@ -1,4 +1,4 @@
-// The two modes on screen: the way in, the card that leads Home, and Samurai Mode's plan in Compete. The rules are in js/samurai.js.
+// The two modes on screen: the way in, the card that leads Home, and Shogun Mode's plan in Compete. The rules are in js/samurai.js.
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
 import { $, cap, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
@@ -27,7 +27,7 @@ export function samuraiCard() {
   const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { text: plan.text, why: 'You planned this one' } : todaysFocus()[0]
   const openers = aGame(c.t).filter(g => g.seq)
   return `<section class="today samurai ${s.kind}" aria-labelledby="sam-h">
-    <div class="sam-head">${mask(SAMURAI)}<div><h2 class="w-lbl" id="sam-h">Samurai Mode</h2><p class="sam-days">${countdown(c)}</p></div></div>
+    <div class="sam-head">${mask(SAMURAI)}<div><h2 class="w-lbl" id="sam-h">Shogun Mode</h2><p class="sam-days">${countdown(c)}</p></div></div>
     ${track(c)}
     ${c.days ? `<p class="small"><b>${c.phase.name}.</b> ${c.phase.line}</p>
       ${idea ? `<div class="sam-bring"><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p></div>` : ''}
@@ -43,18 +43,18 @@ export function ashigaruCard() {
   const target = S.settings.weeklyTarget || 3, monday = isoDate(weekStart(new Date())), n = S.session.filter(x => x.date >= monday && x.date <= today()).length, t = nextCompetition()
   return bjjCard(`<div class="sam-head">${mask(ASHIGARU)}<div><p class="w-lbl">Ashigaru Mode</p><p class="sam-days"><b>${n}</b><span>of ${plural(target, 'class', 'classes')}<br>this week</span></p></div></div>
     <div class="sam-track" aria-hidden="true">${Array.from({ length: Math.max(target, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>
-    ${t && !runUp() ? `<p class="small muted sam-next">Samurai Mode starts ${fmtDate(startOf(t))}, for ${esc(t.name)}.</p>` : ''}`)
+    ${t && !runUp() ? `<p class="small muted sam-next">Shogun Mode starts ${fmtDate(startOf(t))}, for ${esc(t.name)}.</p>` : ''}`)
 }
 
 // In Compete, under the countdown: when the mode starts, or where you are in it and what this stretch is for.
 export function campPanel(t) {
   const c = runUp()
-  if (c?.t.id !== t.id) return `<p class="small muted sam-later">Samurai Mode starts ${fmtDateLong(startOf(t))}, six weeks out.</p>`
-  if (c.off) return `<div class="callout sam-later"><p>You’re inside six weeks, with Samurai Mode off for this one.</p><div class="row-actions"><button class="btn sm" data-act="sam-in">Enter Samurai Mode</button></div></div>`
+  if (c?.t.id !== t.id) return `<p class="small muted sam-later">Shogun Mode starts ${fmtDateLong(startOf(t))}, six weeks out.</p>`
+  if (c.off) return `<div class="callout sam-later"><p>You’re inside six weeks, with Shogun Mode off for this one.</p><div class="row-actions"><button class="btn sm" data-act="sam-in">Enter Shogun Mode</button></div></div>`
   return `<div class="sam-plan">${track(c)}
     ${c.days ? `<h3>${c.phase.name}: ${esc(cap(c.phase.line))}</h3><ul class="small fix-list">${c.phase.todo.map(x => `<li>${x}</li>`).join('')}${c.phase.id === 'test' ? `<li>Your match is usually ${plural(MATCH_MINUTES[currentRank().belt], 'minute')}. Check your event.</li>` : ''}</ul>
     <p class="small muted">General competition habits, not checked by a coach. If yours says otherwise, go with your coach.</p>` : ''}
-    <button class="link small" data-act="sam-out">Leave Samurai Mode for this one</button></div>`
+    <button class="link small" data-act="sam-out">Leave Shogun Mode for this one</button></div>`
 }
 
 // The way in, the whole screen, once. Closing it any other way counts as going in.
@@ -72,18 +72,18 @@ function wayIn(palette, half, title, lines, no, answer) {
   d.showModal()
 }
 
-// Samurai Mode asks once for each competition. Ashigaru Mode asks once, when there are classes in the log.
+// Shogun Mode asks once for each competition. Ashigaru Mode asks once, when there are classes in the log.
 export function greet() {
   const c = samurai()
   if ($('#sheet').open || $('#way-in')) return
-  if (c && !c.asked) wayIn('grime', SAMURAI, 'Samurai Mode', `<p class="sam-days">${countdown(c)}</p><p>From now until then, your A-game comes first.</p>`, 'Not for this one', yes => say({ off: !yes }))
-  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', ASHIGARU, 'Ashigaru Mode', '<p>For regular training: show up, drill, repeat. Samurai Mode takes over six weeks before you compete.</p>', 'Not now', yes => save({ ...S.settings, ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
+  if (c && !c.asked) wayIn('grime', SAMURAI, 'Shogun Mode', `<p class="sam-days">${countdown(c)}</p><p>From now until then, your A-game comes first.</p>`, 'Not for this one', yes => say({ off: !yes }))
+  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', ASHIGARU, 'Ashigaru Mode', '<p>For regular training: show up, drill, repeat. Shogun Mode takes over six weeks before you compete.</p>', 'Not now', yes => save({ ...S.settings, ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
 }
 
 const say = patch => { const c = runUp(); return c && save({ ...S.settings, samurai: { id: c.t.id, ...patch } }) }
 
 export const actions = {
-  'sam-in': () => { say({}); toast('Samurai Mode is on') },
+  'sam-in': () => { say({}); toast('Shogun Mode is on') },
   'sam-out': () => { say({ off: true }); toast('Off for this one. Your own theme is back.') },
   'sam-roll': () => { if (!UI.sim) UI.simSetup = null; UI.view = 'sim'; scrollTo(0, 0) },
 }

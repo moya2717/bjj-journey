@@ -56,7 +56,7 @@ Home has three parts.
 
 There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
 
-## Samurai Mode
+## Shogun Mode
 
 The last six weeks before a competition. Add one in **You → Fighter → Competitions**, and the mode turns itself on 42 days out and off the day after. A race never starts it.
 
@@ -70,7 +70,7 @@ Leave it from Compete whenever you like; that counts for that competition only. 
 
 ## Ashigaru Mode
 
-The rest of the year. Named for the foot soldiers who did the daily work: Home opens on your classes this week and what to bring to the next one, the app wears the Ashigaru theme, and your fighter wears the wide hat. It asks once whether you want it; change that under **You → Fighter → Settings and backups**, "Regular training". Samurai Mode takes over six weeks before a competition and hands back the day after. The theme and the mode are separate, so you can wear any theme in either one.
+The rest of the year. Named for the foot soldiers who did the daily work: Home opens on your classes this week and what to bring to the next one, the app wears the Ashigaru theme, and your fighter wears the wide hat. It asks once whether you want it; change that under **You → Fighter → Settings and backups**, "Regular training". Shogun Mode takes over six weeks before a competition and hands back the day after. The theme and the mode are separate, so you can wear any theme in either one.
 
 ## Themes
 
@@ -256,7 +256,7 @@ js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
 js/today.js           how hard to take class today, and your races
-js/samurai.js         Ashigaru Mode, and Samurai Mode for the six weeks before a competition
+js/samurai.js         Ashigaru Mode, and Shogun Mode for the six weeks before a competition
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats

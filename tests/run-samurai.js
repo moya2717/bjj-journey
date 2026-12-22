@@ -29,8 +29,8 @@ await save({ ...S.settings, races: [{ id: 'r', date: daysAgo(-20), distance: 'Ha
 // Ashigaru Mode has the rest of the year, once you've gone in.
 await compete(event(80)); check('Ashigaru Mode waits for you', !ashigaru())
 await save({ ...S.settings, ashigaru: true }); check('regular training is Ashigaru Mode', ashigaru() && !samurai())
-await compete(event(42)); check('Samurai Mode takes over at six weeks', !ashigaru() && samurai())
-await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leave Samurai Mode and it’s Ashigaru again', ashigaru())
+await compete(event(42)); check('Shogun Mode takes over at six weeks', !ashigaru() && samurai())
+await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leave Shogun Mode and it’s Ashigaru again', ashigaru())
 await save({ ...S.settings, samurai: null }); await compete(event(-1)); check('and again the day after', ashigaru())
 check('every theme is known and has its arena', PALETTES.every(([k]) => paletteOf(k) === k && ARENAS[k]))
 check('a retired theme becomes Ashigaru', ['pink', 'black', 'violent', undefined].every(k => paletteOf(k) === 'ashigaru'))

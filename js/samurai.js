@@ -1,7 +1,9 @@
-// Samurai Mode: the last six weeks before a competition. It turns itself on for the next one in Compete and is
+// Shogun Mode: the last six weeks before a competition. It turns itself on for the next one in Compete and is
 // over the day after. Nothing is stored but your say in it, in settings.samurai: { id, off, plain }. id is the
 // competition it's about (so you've been asked), off means you left the mode for that one, and plain keeps your
 // own theme on. Everything else is worked out from the date.
+// It was called Samurai Mode first, and still is in the code
+// and in what's saved, so nobody's choice is lost.
 // Ashigaru Mode is for regular training, the rest of the year. settings.ashigaru is true once you've gone in, and
 // false if you'd rather not.
 import { S, cached } from './store.js'

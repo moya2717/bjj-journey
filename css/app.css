@@ -1788,7 +1788,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 :root[data-palette="prix"] .btn:not(.ghost):not(.danger):not(.done)::before{content:"";position:absolute;inset:-1px 4px;z-index:-1;transform:skewX(-12deg);background:linear-gradient(#CB1722,#A50D18)}
 :root[data-palette="prix"] .bottombar .plus span{color:#FFFFFF;background:#C01521;transform:skewX(-8deg)}
 
-/* ---------- Ashigaru Mode and Samurai Mode ---------- */
+/* ---------- Ashigaru Mode and Shogun Mode ---------- */
 .mask{display:block;fill:var(--mat);flex:none;-webkit-mask:url(../img/worn.png) 0 0/260px;mask:url(../img/worn.png) 0 0/260px}
 .sam-head{display:flex;align-items:center;gap:14px}
 .sam-head .mask{width:112px;height:112px;margin:-4px 0 -4px -6px}
