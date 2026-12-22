@@ -229,6 +229,8 @@ function linkForm(id) {
 export const actions = {
   ...videoActions,
   ...lessonActions,
+  // Coming in from another screen starts at the top, not in your last search.
+  'resources': () => { UI.view = 'resources'; UI.sub.resources = UI.resQ = ''; scrollTo(0, 0) },
   'study-step': el => { UI.studyAt = Math.max(0, UI.studyAt + +el.dataset.d) },
   'new-link': () => linkForm(),
   'edit-link': el => linkForm(el.dataset.id),

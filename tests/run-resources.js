@@ -57,7 +57,10 @@ check('plain spelling is enough', first('DAquino', 'Websites and courses') === '
 check('a saved link too', (await save({ id: 'l1', kind: 'link', name: 'Knee cut masterclass', url: 'https://x.example', note: '' }), first('masterclass', 'My links') === 'Knee cut masterclass'))
 UI.resQ = '<img src=x>'
 check('what you type can’t break the page', !at('').includes('<img') && at('').includes('Nothing here for'))
-UI.resQ = ''
+UI.view = 'library'
+globalThis.scrollTo = () => {}
+actions.resources()
+check('coming back in starts at the top', UI.view === 'resources' && at('').includes('Study next'))
 
 // ---------- Every screen still opens ----------
 await save({ id: 'l2', kind: 'link', name: 'Another', url: 'https://y.example', note: '' })

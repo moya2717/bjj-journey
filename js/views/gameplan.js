@@ -27,7 +27,7 @@ export function view() {
     <section aria-labelledby="gp-gaps-h"><div class="history-head"><h2 id="gp-gaps-h">Gaps to close</h2></div>
       ${plan.moves ? '' : '<p class="small muted">Nothing logged yet, so every spot is open. Log rolls with their moves, map a sequence or mark moves you know, and this fills in.</p>'}
       ${plan.gaps.length ? `<ul class="list gp-gaps">${more('gp-gaps', plan.gaps, 3, gapCard)}</ul>
-        <p class="small muted gp-more">More videos and courses in <button class="link small" data-act="goto" data-view="resources" data-anchor="">Library → Resources</button></p>`
+        <p class="small muted gp-more">More videos and courses in <button class="link small" data-act="resources">Library → Resources</button></p>`
         : '<p class="small muted">No gaps in the key positions. Every one has an answer that’s landed live.</p>'}
     </section>
     <section aria-labelledby="gp-tree-h"><div class="history-head"><h2 id="gp-tree-h">Your game</h2></div>

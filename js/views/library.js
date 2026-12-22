@@ -21,7 +21,7 @@ export function view() {
   const scope = UI.libScope === 'mine' && !myTechs().length ? 'all' : UI.libScope
   return `<div class="page-head"><div><h1>Library</h1><p class="lede">Every common move, and everything to learn from. Star the moves you’re working on.</p></div>
     <div class="head-actions"><button class="btn" data-act="new-tech">Add a move</button></div></div>
-    <button class="dojo-row" data-act="tab" data-view="resources"><span><b>Resources</b><span class="small muted">What to study next, maps, checklists, videos and links</span></span><span aria-hidden="true">›</span></button>
+    <button class="dojo-row" data-act="resources"><span><b>Resources</b><span class="small muted">What to study next, maps, checklists, videos and links</span></span><span aria-hidden="true">›</span></button>
     <button class="dojo-row" data-act="tab" data-view="study"><span><b>Video notes and fixes</b><span class="small muted">What you watched, and cues for common mistakes</span></span><span aria-hidden="true">›</span></button>
     <button class="dojo-row" data-act="goto" data-view="resources" data-anchor="lessons"><span><b>Instructor’s lessons</b><span class="small muted">${S.lesson.length ? `${S.lesson.length} to open, by section` : 'Bring in a lesson list'}</span></span><span aria-hidden="true">›</span></button>
     <div class="lib-tools">
