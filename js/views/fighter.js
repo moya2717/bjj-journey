@@ -50,9 +50,10 @@ function themed(token) {
   return '#' + rgb.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('')
 }
 
-export function myLook(pick = S.settings.fighter, inRoom = false) {
-  const f = { ...STARTER, ...pick }, { band, room, ...extra } = kitNow(f), rank = currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
-  const kit = nogi() ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
+// `on` is for a fight card: the belt you had that day, and gi or no-gi as the event was.
+export function myLook(pick = S.settings.fighter, inRoom = false, on = {}) {
+  const f = { ...STARTER, ...pick }, { band, room, ...extra } = kitNow(f), rank = on.rank || currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
+  const kit = (on.nogi ?? nogi()) ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
   return { skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '', ...extra, ...kit, ...(inRoom ? room : {}), bulk: 1,
     belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: band || (level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : ''),
     patches: AXIS_COLORS.map((color, i) => g['patch' + i].got ? { color, level: g['patch' + i].got } : null) }

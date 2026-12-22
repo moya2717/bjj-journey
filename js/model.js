@@ -163,10 +163,18 @@ export function partnerProfile(name) {
 export const sizeLabel = s => ({ Lighter: 'lighter', Heavier: 'heavier', Similar: 'similar size' }[s] || '')
 
 // Rank
-export function currentRank() {
+// Your rank now, or on a day in the past. Before your first entry it's that first one.
+export function currentRank(day = '9999') {
   const promotions = [...S.profile.promotions].sort(byDateAsc)
-  const last = promotions[promotions.length - 1]
+  const last = promotions.filter(p => p.date <= day).pop() || promotions[0]
   return last ? { belt: last.belt, stripes: +last.stripes || 0, since: last.date } : { belt: 'White', stripes: 0, since: '' }
+}
+
+// How a tournament went. With matches logged, the record comes from them; otherwise from the numbers you entered.
+export function recordOf(t) {
+  const m = t.matches || [], n = result => m.filter(x => x.result === result).length
+  if (!m.length) return { wins: +t.wins || 0, losses: +t.losses || 0, subs: +t.subs || 0 }
+  return { wins: n('Win'), losses: n('Loss'), subs: m.filter(x => x.result === 'Win' && x.method === 'Submission').length }
 }
 
 // IBJJF age divisions go by the age you turn this calendar year.

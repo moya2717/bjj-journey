@@ -4,12 +4,13 @@ import { UI } from '../ui.js'
 import { PLACES } from '../vocab.js'
 import { $, $$, byDateAsc, daysAgo, esc, fmtDate, fmtDateLong, newId, parseD, pct, plural, posRole, today } from '../util.js'
 import { field, openSheet, radioChips, techSelect } from '../sheet.js'
-import { ageDivision, currentRank, techById } from '../model.js'
+import { ageDivision, currentRank, recordOf, techById } from '../model.js'
 import { badSpots, hardestMatchup } from '../analysis.js'
 import { POINTS } from '../resources.js'
 import { MATCH_MINUTES, aGame, seqRate, seqRolls } from '../samurai.js'
 import { fold, more } from './hub.js'
 import { campPanel } from './samurai.js'
+import { actions as cardActions, cardButton, mountCards } from './fightcard.js'
 
 const PREP = [
   ['registered', 'Registered and paid'],
@@ -28,28 +29,22 @@ const saveProfile = patch => save({ ...S.profile, ...patch, id: 'profile_main', 
 const saveTournament = t => saveProfile({ tournaments: S.profile.tournaments.some(x => x.id === t.id) ? S.profile.tournaments.map(x => x.id === t.id ? t : x) : [...S.profile.tournaments, t] })
 const tournamentById = id => S.profile.tournaments.find(t => t.id === id)
 
-// With matches logged, the record comes from them; otherwise from the numbers you entered.
-export function recordOf(t) {
-  const m = t.matches || []
-  if (!m.length) return { wins: +t.wins || 0, losses: +t.losses || 0, subs: +t.subs || 0 }
-  return { wins: m.filter(x => x.result === 'Win').length, losses: m.filter(x => x.result === 'Loss').length, subs: m.filter(x => x.result === 'Win' && x.method === 'Submission').length }
-}
-
 export function view() {
   const tournaments = [...S.profile.tournaments].sort(byDateAsc)
   const [next, ...later] = tournaments.filter(t => t.date >= today())
   const past = tournaments.filter(t => t.date < today()).reverse()
-  return `<div class="page-head"><div><h1>Compete</h1><p class="lede">Prepare for your next tournament with a countdown, a checklist and an A-game plan. Afterward, log every match.</p></div>
+  return `<div class="page-head"><div><h1>Compete</h1><p class="lede">Prepare for your next tournament with a countdown, a checklist and an A-game plan. Afterward, log every match and it goes on the event’s fight card.</p></div>
     <div class="head-actions"><button class="btn" data-act="new-comp">Add tournament</button></div></div>
     <div class="stat-grid">
       ${next ? prepPanel(next) : `<section class="panel wide"><h2>No tournament coming up</h2><p class="muted" style="margin-bottom:12px">Add the next event you’re entering. You get a countdown, a prep checklist and a game plan built from your sequences.</p><button class="btn" data-act="new-comp">Add tournament</button></section>`}
-      ${later.length ? `<section class="panel wide"><h2>After that</h2><ul class="list">${later.map(t => `<li class="move-line"><span>${esc(t.name)} <span class="small muted">${fmtDateLong(t.date)}</span></span><button class="mini" data-act="edit-comp" data-id="${t.id}">Edit</button></li>`).join('')}</ul></section>` : ''}
+      ${later.length ? `<section class="panel wide"><h2>After that</h2><ul class="list">${later.map(t => `<li class="move-line">${cardButton(t, 'tiny')}<span class="grow">${esc(t.name)} <span class="small muted">${fmtDateLong(t.date)}</span></span><button class="mini" data-act="edit-comp" data-id="${t.id}">Edit</button></li>`).join('')}</ul></section>` : ''}
       <div class="wide">${fold('rules', `<b>Rules for your division</b><span class="small muted">${MATCH_MINUTES[currentRank().belt]}-minute matches</span>`, rulesPanel())}
       ${fold('past', `<b>Past events</b><span class="small muted">${plural(past.length, 'event')}</span>`, pastPanel(past), true)}</div>
     </div>`
 }
 
 export function mount(root) {
+  mountCards(root)
   $$('[data-plan-slot]', root).forEach(sel => sel.addEventListener('change', () => {
     const t = tournamentById(sel.dataset.comp)
     saveTournament({ ...t, plan: { ...(t.plan || {}), [sel.dataset.planSlot]: sel.value } })
@@ -61,9 +56,10 @@ function prepPanel(t) {
   const done = PREP.filter(([k]) => t.prep?.[k]).length
   const spots = badSpots(daysAgo(59)).groups.slice(0, 2), hard = hardestMatchup(S.roll.filter(r => r.date >= daysAgo(89)))
   return `<section class="panel wide">
-    <div class="countdown"><div class="big">${days === 0 ? 'Today' : days}</div><div><p class="lbl">${days === 0 ? '' : days === 1 ? 'day to go' : 'days to go'}</p>
+    <div class="with-card">${cardButton(t)}<div class="countdown"><div class="big">${days === 0 ? 'Today' : days}</div><div><p class="lbl">${days === 0 ? '' : days === 1 ? 'day to go' : 'days to go'}</p>
       <h2>${esc(t.name)}</h2><p class="muted">${fmtDateLong(t.date)}${t.division ? ` · ${esc(t.division)}` : ''}</p>
-      <div class="row-actions"><button class="btn sm ghost" data-act="edit-comp" data-id="${t.id}">Edit</button></div></div></div>
+      <div class="row-actions">${days ? '' : logMatch(t)}<button class="btn sm ghost" data-act="edit-comp" data-id="${t.id}">Edit</button></div></div></div></div>
+    ${matchList(t)}
     ${campPanel(t)}
 
     <div class="trend-grid" style="margin-top:16px">
@@ -117,16 +113,19 @@ function pastPanel(past) {
 function eventCard(t) {
   const rec = recordOf(t)
   return `<article class="res-item">
-    <div class="entry-top"><strong>${esc(t.name)}</strong><span class="medal ${t.place && t.place !== 'No medal' ? esc(t.place.toLowerCase()) : ''}">${esc(t.place || 'No medal')}</span></div>
+    <div class="with-card">${cardButton(t)}<div><div class="entry-top"><strong>${esc(t.name)}</strong><span class="medal ${t.place && t.place !== 'No medal' ? esc(t.place.toLowerCase()) : ''}">${esc(t.place || 'No medal')}</span></div>
     <p class="small muted">${fmtDate(t.date)} ${t.date.slice(0, 4)}${t.division ? ` · ${esc(t.division)}` : ''} · ${rec.wins}–${rec.losses}</p>
-    ${(t.matches || []).length ? `<ul class="match-list">${t.matches.map((m, i) => `<li><span class="result ${m.result === 'Win' ? 'worked' : m.result === 'Loss' ? 'broke' : 'partial'}">${esc(m.result)}</span>
-      <span>${esc(m.method)}${m.method === 'Submission' && techById(m.techId) ? `: ${esc(techById(m.techId).name)}` : ''}${m.mine || m.theirs ? ` (${+m.mine || 0}–${+m.theirs || 0})` : ''}${m.opponent ? ` vs ${esc(m.opponent)}` : ''}</span>
-      <button class="mini" data-act="edit-match" data-comp="${t.id}" data-i="${i}">Edit</button>
-      ${m.notes ? `<p class="small muted" style="grid-column:1/-1">${esc(m.notes)}</p>` : ''}</li>`).join('')}</ul>` : ''}
+      <div class="row-actions">${logMatch(t)}<button class="btn sm ghost" data-act="edit-comp" data-id="${t.id}">Edit event</button></div></div></div>
+    ${matchList(t)}
     ${t.notes ? `<p class="small">${esc(t.notes)}</p>` : ''}
-    <div class="row-actions"><button class="btn sm ghost" data-act="new-match" data-comp="${t.id}">Log a match</button><button class="btn sm ghost" data-act="edit-comp" data-id="${t.id}">Edit event</button></div>
   </article>`
 }
+
+const logMatch = t => `<button class="btn sm ghost" data-act="new-match" data-comp="${t.id}">Log a match</button>`
+const matchList = t => (t.matches || []).length ? `<ul class="match-list">${t.matches.map((m, i) => `<li><span class="result ${m.result === 'Win' ? 'worked' : m.result === 'Loss' ? 'broke' : 'partial'}">${esc(m.result)}</span>
+    <span>${esc(m.method)}${m.method === 'Submission' && techById(m.techId) ? `: ${esc(techById(m.techId).name)}` : ''}${m.mine || m.theirs ? ` (${+m.mine || 0}–${+m.theirs || 0})` : ''}${m.opponent ? ` vs ${esc(m.opponent)}` : ''}</span>
+    <button class="mini" data-act="edit-match" data-comp="${t.id}" data-i="${i}">Edit</button>
+    ${m.notes ? `<p class="small muted" style="grid-column:1/-1">${esc(m.notes)}</p>` : ''}</li>`).join('')}</ul>` : ''
 
 // ---------- Forms ----------
 
@@ -183,6 +182,7 @@ function matchForm(compId, index) {
 const withRecord = t => ({ ...t, ...recordOf(t) })
 
 export const actions = {
+  ...cardActions,
   'new-comp': () => tournamentForm(),
   'edit-comp': el => tournamentForm(el.dataset.id),
   'new-match': el => matchForm(el.dataset.comp),

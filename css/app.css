@@ -549,6 +549,13 @@ td .meter{display:inline-block;width:64px;vertical-align:middle;margin:0 8px 0 0
 .countdown .big{font-stretch:75%;font-weight:800;font-size:4rem;line-height:.9;color:var(--mat);font-variant-numeric:tabular-nums}
 .countdown .lbl{font-size:.85rem;color:var(--muted)}
 .plan-slot{padding:10px 0;border-top:1px solid var(--line)}
+/* A fight card, small beside its tournament and big in its own sheet. */
+.with-card{display:grid;grid-template-columns:clamp(104px,34%,168px) minmax(0,1fr);gap:16px;align-items:start}
+.fight-card{display:block;padding:0;border:0;background:none;cursor:pointer;min-width:0}
+.fight-card canvas,.fight-card-big{display:block;width:100%;height:auto;aspect-ratio:2/3;border-radius:3px;background:var(--chrome);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.fight-card.tiny{flex:none;width:44px}
+.fight-card-big{width:min(100%,360px);margin:0 auto}
+.move-line:has(.fight-card){align-items:center;gap:12px}
 .match-list{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .match-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:.9rem}
 

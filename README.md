@@ -188,6 +188,8 @@ The file is read on your phone and goes nowhere else.
 
 **You → Fighter → Competitions:** add your next tournament to get a countdown, a prep checklist, an A-game plan (one sequence each for standing, top and bottom, suggested from your best sequences), and the rules for your belt. After the event, log each match: result, how it ended, points and what happened. Your record comes from the matches.
 
+Every event has a **fight card**: a poster in your theme with your fighter in the belt you had that day. Before the event it shows the name, date and division. Afterward the matches you log go on it, wins and losses alike. Tap it to see it big and save it as a picture. Who you faced stays off the picture unless you turn that on. `js/fightcard.js` decides what's on it and draws it, `js/views/fightcard.js` puts it on screen, and `node tests/run-fightcard.js` checks what it says.
+
 ## My game
 
 **Learn → My game** is your whole game as one map: Standing → Guard or Passing → Control → Submissions, with Escapes from the bad spots. Logged rolls are the main source. Each roll's chain, in order, gives every move where it happened, how it went (landed, tried, or caught you) and where it led, with the rolls it came from. Older rolls with a single move or a list of moves are read in order from where the roll started. Sequences and Live roll chains add planned edges, marked as planned. Moves your partners caught you with sit on the problem side of each position. Nothing is guessed: where a move led is the next position you logged, else what the Live roll table lists from that exact spot. Anything else shows "Position after: unknown", with a quick way to set it. Moves logged with no position at all are listed apart.
