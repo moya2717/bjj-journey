@@ -62,7 +62,7 @@ function planProfile(found) {
 }
 
 export async function previewImport(files) {
-  if (files.every(f => /\.(csv|txt)$/i.test(f.name)) && await previewGarmin(files)) return
+  if (files.every(f => /\.(csv|txt|zip|json)$/i.test(f.name)) && await previewGarmin(files).catch(() => false)) return
   let found
   try { found = await readOtherApp(files) }
   catch { toast('Couldn’t read that. Choose the CSV or JSON export, or a .zip of the folder.'); return }

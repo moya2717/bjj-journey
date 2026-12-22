@@ -4,11 +4,7 @@
 
 const u16 = (v, o) => v.getUint16(o, true)
 const u32 = (v, o) => v.getUint32(o, true)
-
-async function inflate(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
-}
+const u64 = (v, o) => u32(v, o) + u32(v, o + 4) * 2 ** 32
 
 // DOS timestamps from the zip directory: when each file was last modified.
 const dosDate = (date, time) => new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63)
@@ -58,31 +54,40 @@ export async function makeZip(files) {
 
 export const isZip = file => /\.zip$/i.test(file.name) || file.type === 'application/zip'
 
-// Returns [{ path, name, folder, modified, blob() }] for every file in the archive.
+// Returns [{ path, name, folders, modified, size, blob() }] for every file in the archive. Only the list of
+// files is read up front, and each file when you ask for it, so a huge export never has to fit in memory.
 export async function readZip(file) {
-  const buffer = await file.arrayBuffer(), view = new DataView(buffer)
-  let end = -1
-  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
-    if (u32(view, i) === 0x06054b50) { end = i; break }
-  }
+  const view = async (from, to) => new DataView(await file.slice(from, to).arrayBuffer())
+  const tailAt = Math.max(0, file.size - 65557), tail = await view(tailAt, file.size)
+  let end = tail.byteLength - 22
+  while (end >= 0 && u32(tail, end) !== 0x06054b50) end--
   if (end < 0) throw new Error('Not a zip file')
-  const count = u16(view, end + 10)
-  let p = u32(view, end + 16)
-  const entries = []
-  for (let n = 0; n < count && u32(view, p) === 0x02014b50; n++) {
-    const method = u16(view, p + 10), time = u16(view, p + 12), date = u16(view, p + 14)
-    const size = u32(view, p + 20), nameLength = u16(view, p + 28), extraLength = u16(view, p + 30), commentLength = u16(view, p + 32)
-    const local = u32(view, p + 42)
-    const path = new TextDecoder().decode(new Uint8Array(buffer, p + 46, nameLength))
-    p += 46 + nameLength + extraLength + commentLength
+  let size = u32(tail, end + 12), start = u32(tail, end + 16)
+  // A very large zip keeps its real numbers in a second record, 64 bits wide.
+  if (end >= 20 && u32(tail, end - 20) === 0x07064b50) {
+    const at = u64(tail, end - 20 + 8), wide = await view(at, at + 56)
+    size = u64(wide, 40); start = u64(wide, 48)
+  }
+  const list = await view(start, start + size), entries = []
+  for (let p = 0; p + 46 <= list.byteLength && u32(list, p) === 0x02014b50;) {
+    const method = u16(list, p + 10), time = u16(list, p + 12), date = u16(list, p + 14)
+    const nameLength = u16(list, p + 28), extraLength = u16(list, p + 30), extra = p + 46 + nameLength
+    const path = new TextDecoder().decode(new Uint8Array(list.buffer, p + 46, nameLength))
+    let [packed, full, local] = [u32(list, p + 20), u32(list, p + 24), u32(list, p + 42)]
+    for (let x = extra; x + 4 <= extra + extraLength; x += 4 + u16(list, x + 2)) {
+      if (u16(list, x) !== 1) continue
+      let at = x + 4
+      const next = small => small === 0xffffffff ? u64(list, (at += 8) - 8) : small
+      full = next(full); packed = next(packed); local = next(local)
+    }
+    p = extra + extraLength + u16(list, p + 32)
     if (path.endsWith('/') || /(^|\/)(__MACOSX|\.DS_Store)/.test(path)) continue
-    const start = local + 30 + u16(view, local + 26) + u16(view, local + 28)
     const parts = path.split('/')
     entries.push({
-      path, name: parts.at(-1), folders: parts.slice(0, -1), modified: dosDate(date, time),
+      path, name: parts.at(-1), folders: parts.slice(0, -1), modified: dosDate(date, time), size: full,
       blob: async () => {
-        const raw = new Uint8Array(buffer, start, size)
-        return new Blob([method === 8 ? await inflate(raw) : raw])
+        const head = await view(local, local + 30), from = local + 30 + u16(head, 26) + u16(head, 28), raw = file.slice(from, from + packed)
+        return method === 8 ? new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : raw
       },
     })
   }

@@ -110,15 +110,20 @@ Past 130% it tells you to rest. It also shows each activity against its own usua
 
 ## Garmin
 
-Runs, classes, lifts, ski days and heart rate come in from one file:
+Runs, classes, lifts, ski days and heart rate come in from one file. Either of these works, and in any order:
 
-1. On the Garmin Connect website, open your list of activities and choose **Export CSV**.
+- **The CSV**, for keeping up. On a computer, open your list of activities on the Garmin Connect website and choose **Export CSV**. The phone's browser doesn't show that button, even as a desktop site.
+- **The zip**, for your whole history. Ask Garmin for an export of your data, and it emails you a link. On iPhone, save the zip to Files and pick the zip itself, not the folder iPhone makes when you tap it.
+
+1. Get the file onto your phone.
 2. In the app, open **You → Profile → Settings** (or the weekly review) and tap **Bring in Garmin**. Pick the file.
 3. Check the preview, answer anything it isn't sure about, and tap **Import**.
 
 - A class or run you already logged keeps your notes and numbers and gains Garmin's heart rate. Only blanks are filled in.
 - Anything you hadn't logged becomes a new entry. Two different classes on one day stay two.
-- The same file, or one that overlaps, adds nothing twice. Entries you delete stay deleted.
+- The same file, or one that overlaps, adds nothing twice. That goes for the CSV and the zip together too.
+- From the zip, only the lists of activities are opened (`summarizedActivities`). Everything else in it stays closed.
+- Entries you delete stay deleted.
 - Restoring a backup and importing Garmin work in either order.
 - **Undo last Garmin import**, next to the import button, takes the newest import back out.
 
@@ -207,6 +212,7 @@ js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources
 js/resources.js       curated learning links shown in Resources
 js/importer.js        reads CSV/JSON exports from other training apps
+js/garminzip.js       reads Garmin's zip of all your data
 js/zip.js             reads and writes .zip files (imports and backups)
 js/scenarios.js       scenario review: weekly situations from your rolls
 js/fixes.js           mistake and fix cards for each roll cause

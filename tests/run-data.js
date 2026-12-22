@@ -2,7 +2,13 @@
 import { check, done, newPhone, pause, shared } from './phone.js'
 import { S, load, onSaveFailed, remove, save, saveMany, written } from '../js/store.js'
 import { exportBackup, importBackup } from '../js/backup.js'
-import { forgetGarmin, importGarmin, isGarmin, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { readGarminZip } from '../js/garminzip.js'
+import { makeZip } from '../js/zip.js'
+import { forgetGarmin, importGarmin, isGarmin, once, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
 import { loadOf } from '../js/load.js'
 import { focusBlock, focusGoal, rated } from '../js/focus.js'
 import { todaysFocus } from '../js/loop.js'
@@ -131,6 +137,70 @@ const gone = S.session[0]; await remove(gone); await forgetGarmin(gone); plan = 
 
 await fresh(); await importBackup(BACKUP); const BEFORE = picture(); await bring(GARMIN); await undoGarmin(); await reload()
 check('undo puts everything back', picture() === BEFORE); await bring(GARMIN); check('and it can come in again', picture() === WANT)
+
+// ---------- Garmin's zip of everything ----------
+// The same seven activities the way the zip is known to hold them: milliseconds, centimeters, kilojoules, its own type names,
+// and start times that can differ from the CSV's by a second.
+const act = (type, local, name, { min, km = 0, hr, max = 179, moving, gain = 0, loss = 0, late = 1, ...more }) => ({ activityId: Date.parse(local) / 1000, name, activityType: type, startTimeLocal: Date.parse(local + 'Z') + late * 1200, startTimeGmt: Date.parse(local + 'Z') + 5 * 36e5, duration: min * 6e4, movingDuration: (moving || min) * 6e4, distance: km * 1e5, avgHr: hr, maxHr: max, calories: 690 * 4.184, elevationGain: gain * 100, elevationLoss: loss * 100, ...more })
+const ZIPPED = [
+  act('indoor_cardio', '2026-12-01T18:34:10', 'BJJ', { min: 88.67, hr: 141 }), act('mixed_martial_arts', '2026-12-03T12:02:00', 'MMA', { min: 88.67, hr: 133 }), act('indoor_cardio', '2026-12-03T18:31:05', 'BJJ', { min: 88.67, hr: 150 }),
+  act('running', '2026-12-05T07:10:22', 'Morning Run', { min: 36.18, km: 6.4702, hr: 152 }), act('running', '2026-12-06T07:00:00', 'Long run', { min: 89.99, km: 15.289, hr: 149 }),
+  act('strength_training', '2026-12-04T17:00:00', 'Strength', { min: 45.17, hr: 110 }), act('resort_skiing_snowboarding_ws', '2026-01-17T09:20:00', 'Ski day', { min: 312, km: 29.13, moving: 130, hr: 112, gain: 368.8, loss: 4267.8 }),
+]
+const listFile = (acts, n = 0) => ({ name: `DI_CONNECT/DI-Connect-Fitness/someone@example.com_${n}_summarizedActivities.json`, blob: new Blob([JSON.stringify([{ summarizedActivitiesExport: acts }])]) })
+const OTHER = { name: 'DI_CONNECT/DI-Connect-User/someone@example.com-social-profile.json', blob: new Blob(['{ not even json']) }
+const zipOf = async (...files) => Object.assign(await makeZip(files), { name: 'garmin.zip' })
+const ZIP = await zipOf(OTHER, listFile(ZIPPED.slice(0, 4)), listFile(ZIPPED.slice(4), 1001), { name: 'DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1.zip', blob: new Blob(['x']) })
+const bringZip = async (zip = ZIP, { answers, apart, classType = 'No-gi' } = {}) => { const plan = planGarmin(once((await readGarminZip(zip, 'mi')).items), answers, apart); await importGarmin(plan, { answers, apart, classType }); return plan }
+const NUMBERS = () => [...S.session, ...S.activity].map(x => [x.kind, x.type, x.date, x.time, Math.round(x.minutes), x.distance && (+x.distance).toFixed(1), x.garmin?.avgHr, x.garmin?.calories].join()).sort().join('|')
+
+let zipped = await readGarminZip(ZIP, 'mi')
+check('the zip’s activity lists are found, and nothing else is opened', zipped.items.length === 7 && zipped.lists === 2 && zipped.others.length === 2 && !zipped.unread.length && !zipped.missing.length)
+check('your email address in its file names is never shown', !zipped.others.join().includes('@'))
+check('units come out right', (g => g.distance === 9.5 && g.minutes === 89.99 && g.calories === 690)(zipped.items.find(g => g.title === 'Long run')) && (g => g.minutes === 130 && g.sport === 'Skiing' && Math.abs(g.descent - 14002) < 2)(zipped.items.find(g => g.title === 'Ski day')))
+check('also when the zip counts in seconds, meters and calories', (await readGarminZip(await zipOf(listFile(ZIPPED.map(a => ({ ...a, duration: a.duration / 1e3, movingDuration: a.movingDuration / 1e3, distance: a.distance / 100, elevationLoss: a.elevationLoss / 100, calories: 690 })))), 'mi')).items.every((g, i) => { const o = zipped.items[i]; return g.minutes === o.minutes && g.distance === o.distance && g.calories === o.calories }))
+await fresh(); await logged(); await bring(GARMIN); const CSV_FIRST = picture(), CSV_NUMBERS = NUMBERS()
+plan = await bringZip(); check('CSV first, then the zip: nothing doubled, nothing changed', plan.known === 7 && !plan.fresh.length && !plan.fills.length && picture() === CSV_FIRST)
+await fresh(); await logged(); plan = await bringZip(); const ZIP_FIRST = picture()
+check('the zip first: the same numbers as the CSV', plan.fills.length === 3 && plan.fresh.length === 4 && NUMBERS() === CSV_NUMBERS)
+plan = await bring(GARMIN); check('then the CSV: nothing doubled, nothing changed', plan.known === 7 && !plan.fresh.length && !plan.fills.length && picture() === ZIP_FIRST)
+plan = await bringZip(); check('the zip again adds nothing', plan.known === 7 && picture() === ZIP_FIRST)
+await undoGarmin(); await reload(); check('undo takes the zip back out', S.session.length === 2 && S.activity.length === 1 && !S.session.some(x => x.garmin))
+await fresh(); await logged(); await bring(file(...GARMIN.split('\n').slice(1, 4))); await pause(); await bringZip(); await undoGarmin(); check('undo after both only takes out the zip’s part', S.session.length === 3 && S.session.every(x => x.garmin) && S.activity.length === 1 && !S.activity[0].garmin)
+await fresh(); await bringZip(); await exportBackup(); const FROM_ZIP = shared.file
+await fresh(); await bring(GARMIN); await importBackup(FROM_ZIP); await reload(); check('a phone with the CSV and a backup with the zip: still seven', S.session.length + S.activity.length === 7)
+await fresh(); await bring(GARMIN); const dropped = S.activity.find(a => a.date === '2026-12-06'); await remove(dropped); await forgetGarmin(dropped); plan = await bringZip(); check('deleted after the CSV, it stays out of the zip too', plan.deleted === 1 && S.activity.length === 3)
+check('both files picked together count once', once([...readGarmin(GARMIN).items, ...zipped.items]).length === 7)
+const twice = [act('running', '2026-12-08T07:00:00', 'Run', { min: .4, km: .05, hr: 100 }), act('running', '2026-12-08T07:00:50', 'Run', { min: 40, km: 7, hr: 150 })]
+check('a false start and the real run stay two', once((await readGarminZip(await zipOf(listFile(twice)), 'mi')).items).length === 2)
+check('travel: the time is the one where you were', zipped.items.find(g => g.title === 'BJJ').time === '18:34')
+check('no local time: says so', (await readGarminZip(await zipOf(listFile([{ ...ZIPPED[3], startTimeLocal: undefined }])), 'mi')).noLocal)
+check('no heart rate anywhere: says so', (await readGarminZip(await zipOf(listFile([{ ...ZIPPED[3], avgHr: undefined }])), 'mi')).missing.join() === 'heart rate')
+check('one without a length is counted as unread', (await readGarminZip(await zipOf(listFile([ZIPPED[0], { ...ZIPPED[3], duration: 0 }])), 'mi')).unread.length === 1)
+check('Garmin’s zip without a list is still known as Garmin’s', (await readGarminZip(await zipOf(OTHER), 'mi')).lists === 0)
+check('someone else’s zip isn’t', await readGarminZip(await zipOf({ name: 'Media/a.jpg', blob: new Blob(['x']) }), 'mi') === null)
+check('a list inside a second zip is found', (await readGarminZip(await zipOf({ name: 'DI_CONNECT/Fitness.zip', blob: await zipOf(listFile(ZIPPED)) }), 'mi')).items.length === 7)
+check('so is the list on its own', (await readGarminZip(Object.assign(listFile(ZIPPED).blob, { name: 'x_0_summarizedActivities.json' }), 'mi')).items.length === 7)
+check('half a download says it won’t open', await readGarminZip(Object.assign(ZIP.slice(0, ZIP.size - 200), { name: 'half.zip' }), 'mi').then(() => false, () => true))
+await fresh(); plan = planGarmin((await readGarminZip(await zipOf(listFile(['Greensboro', 'Asheville', 'Durham'].map((t, i) => act('walking', `2026-11-0${i + 1}T08:00:00`, `${t} Walking`, { min: 30, km: 2, hr: 90 })))), 'mi')).items); check('walks in three towns are one question', Object.keys(plan.ask).length === 1)
+await fresh(); await bring(gym, { answers: { 'cardio|cardio': 'BJJ' } }); plan = planGarmin((await readGarminZip(await zipOf(listFile([act('indoor_cardio', '2026-12-13T12:00:00', 'Cardio', { min: 60, hr: 130 })])), 'mi')).items); check('an answer given for the CSV holds for the zip', plan.fresh[0]?.sport === 'BJJ')
+
+// A long history, in a zip made by another program (compressed, sizes written after each file), without reading it all at once.
+const years = Array.from({ length: 6000 }, (_, i) => act(['running', 'indoor_cardio', 'walking'][i % 3], new Date(Date.UTC(2026, 11, 20, 12) - i * 12 * 36e5).toISOString().slice(0, 19), i % 3 === 1 ? 'BJJ' : 'x', { min: 40 + i % 50, km: 6, hr: 140 }))
+if (spawnSync('zip', ['-v']).status === 0) {
+  const dir = mkdtempSync(tmpdir() + '/garmin-'), at = `${dir}/DI_CONNECT/DI-Connect-Fitness`; mkdirSync(at, { recursive: true })
+  for (let i = 0; i < 6; i++) writeFileSync(`${at}/a@b.c_${i * 1000}_summarizedActivities.json`, JSON.stringify([{ summarizedActivitiesExport: years.slice(i * 1000, (i + 1) * 1000) }]))
+  writeFileSync(`${dir}/DI_CONNECT/big.fit`, randomBytes(3e7))
+  spawnSync('sh', ['-c', 'zip -qr plain.zip DI_CONNECT; zip -qr -fz wide.zip DI_CONNECT; zip -qr - DI_CONNECT | cat > piped.zip'], { cwd: dir })
+  for (const name of ['plain.zip', 'wide.zip', 'piped.zip']) {
+    let bytes = 0; const real = new Blob([readFileSync(`${dir}/${name}`)]), slow = Object.assign(Object.create(null), { name, size: real.size, slice: (a, b) => { bytes += Math.min(b, real.size) - a; return real.slice(a, b) } })
+    const { items } = await readGarminZip(slow, 'mi'); check(`${name}: 6,000 activities, and the big file is left alone`, items.length === 6000 && bytes < 1e7)
+  }
+  rmSync(dir, { recursive: true })
+}
+await fresh(); let from = Date.now(); await bringZip(await zipOf(...Array.from({ length: 6 }, (_, i) => listFile(years.slice(i * 1000, (i + 1) * 1000), i * 1000)))); plan = await bringZip(await zipOf(listFile(years)))
+check('years of history go in once, quickly', S.activity.length === 2000 && S.session.length === 2000 && plan.known === 4000 && Date.now() - from < 5000)
+
 // ---------- Daily thoughts ----------
 const thought = (id, date, text, time = '21:00') => ({ id, kind: 'thought', date, time, text })
 await fresh(); await saveMany([thought('t1', '2026-12-20', 'First'), thought('t2', '2026-12-21', 'Morning', '07:00'), thought('t3', '2026-12-21', 'Evening')]); await exportBackup(); const WORDS = shared.file

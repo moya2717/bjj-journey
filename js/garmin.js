@@ -1,7 +1,9 @@
-// Garmin's activity list (the CSV that Garmin Connect's website exports), read into the journal.
+// Garmin's activities, read into the journal: the CSV that Garmin Connect's website exports, or the zip with
+// all your data (garminzip.js reads that one). Both end up as the same items, so either can come first.
 // Everything Garmin knows about an activity sits in one field, `garmin`, on the entry it belongs to:
 // a class you logged keeps your words and gains its heart rate, anything you didn't log becomes an entry.
-// An activity is known by the second it started, so the same file can come in as often as you like.
+// An activity is known by the second it started, so the same file can come in as often as you like. The two
+// files can round that second differently, so a near miss with the same length is the same activity too.
 import { S, keepMany, removeMany, save, saveMany } from './store.js'
 import { parseCSV, parseDate, parseTime, parseType } from './importer.js'
 import { ACTIVITY_TYPES } from './vocab.js'
@@ -11,11 +13,11 @@ export const BJJ = 'BJJ', SKIP = 'skip'
 const NEAR = 120          // minutes apart two start times can be and still be the same activity
 const SAME_DISTANCE = 0.25 // a logged run this much longer or shorter is a different run
 
-const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+export const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const number = s => { const n = parseFloat(String(s ?? '').replace(/,/g, '')); return n > 0 ? n : '' }
 // "01:28:40", "36:11" and "36:11.5" are hours:minutes:seconds, read from the right.
 const clock = s => /\d:\d/.test(s ?? '') ? String(s).split(':').reduce((t, x) => t * 60 + (parseFloat(x) || 0), 0) / 60 : 0
-const round2 = n => Math.round(n * 100) / 100
+export const round2 = n => Math.round(n * 100) / 100
 
 // ---------- Reading the file ----------
 
@@ -34,7 +36,7 @@ const SPORTS = [
 ]
 // The type decides when it's plain ("Running"). A vague one ("Cardio", "Other") is BJJ when the title says so.
 const FIXED = ['Running', 'Skiing', 'Cycling', 'Swimming']
-function sportOf(type, title) {
+export function sportOf(type, title) {
   const byType = SPORTS.find(([re]) => re.test(type))?.[1]
   return !FIXED.includes(byType) && BJJ_WORDS.test(title) ? BJJ : byType || ''
 }
@@ -59,6 +61,22 @@ export function readGarmin(text) {
   })
   return { items, unread, headers, missing: ['time', 'avg hr', 'distance'].filter(h => !column(h)) }
 }
+
+// Looks for an activity that started at the same moment. Given lengths, it allows a minute and a half, so a
+// false start and the run right after it stay two.
+const CLOSE = 2, LOOSE = 90
+const seconds = key => Date.parse(key + 'Z') / 1000
+export function seenBefore(list = []) {
+  const slots = new Map(), slot = key => Math.floor(seconds(key) / LOOSE)
+  const alike = (a, b) => { const apart = Math.abs(seconds(a.key) - seconds(b.key)); return apart <= CLOSE || (apart <= LOOSE && a.minutes > 0 && b.minutes > 0 && Math.abs(a.minutes - b.minutes) <= Math.max(1, a.minutes * .05)) }
+  const seen = {
+    add: o => { const s = slot(o.key); slots.set(s, [...(slots.get(s) || []), o]); return o },
+    has: o => [-1, 0, 1].some(d => slots.get(slot(o.key) + d)?.some(x => alike(o, x))),
+  }
+  list.forEach(seen.add)
+  return seen
+}
+export const once = items => { const seen = seenBefore(); return items.filter(g => !seen.has(g) && seen.add(g)) }
 
 // ---------- Matching what you already logged ----------
 
@@ -91,16 +109,17 @@ function pairUp(garmin, logged) {
 
 // ---------- The plan: what an import would do, worked out before anything is saved ----------
 
-export const groupOf = g => norm(g.type) + '|' + norm(g.title)
+// Garmin names a walk after the town, so a title that only repeats the type doesn't make a group of its own.
+export const groupOf = g => { const type = norm(g.type), title = norm(g.title); return `${type}|${title.includes(type) ? type : title}` }
 
 // `answers` says what a vague kind of activity is; `apart` holds the ones you said are not the class you logged.
 export function planGarmin(items, answers = S.settings.garminTypes || {}, apart = new Set()) {
-  const known = new Set(everything().map(x => x.garmin?.key).filter(Boolean)), deleted = new Set(S.settings.garminSkip || [])
+  const known = seenBefore(everything().map(x => x.garmin).filter(Boolean)), deleted = seenBefore((S.settings.garminSkip || []).map(key => ({ key })))
   const plan = { fresh: [], pairs: [], ask: {}, known: 0, deleted: 0, skipped: 0 }
   const open = []
   items.forEach(item => {
-    if (known.has(item.key)) { plan.known++; return }
-    if (deleted.has(item.key)) { plan.deleted++; return }
+    if (known.has(item)) { plan.known++; return }
+    if (deleted.has(item)) { plan.deleted++; return }
     const sport = item.sport || answers[groupOf(item)] || ''
     if (!item.sport) (plan.ask[groupOf(item)] ||= { type: item.type, title: item.title, answer: sport, items: [] }).items.push(item)
     if (sport === SKIP) plan.skipped++
@@ -130,16 +149,17 @@ function entry(g, details, unit, classType) {
     const type = parseType(g.title)
     return { ...shared, type: type === 'Gi' && !/\bgi\b/i.test(g.title) ? classType : type, minutes: Math.round(g.minutes), rounds: 0, focus: [], drilled: [], reps: [], photos: [] }
   }
-  const measured = ['Running', 'Cycling', 'Swimming'].includes(g.sport)
+  // The CSV counts a swim in yards or meters, so only the zip's distance fits here.
+  const measured = ['Running', 'Cycling'].includes(g.sport) || (g.sport === 'Swimming' && g.unit)
   return { ...shared, type: g.sport, minutes: g.sport === 'Running' ? g.minutes : Math.round(g.minutes), distance: measured ? g.distance : '', unit, intensity: '' }
 }
 
 export const usualClass = () => [...S.session].sort(byDateDesc)[0]?.type || 'Gi'
 
-export async function importGarmin(plan, { unit = 'mi', classType = usualClass(), answers, apart = new Set() } = {}) {
-  const batch = Date.now()
-  await keepMany(plan.fills.map(({ x, g }) => fill(x, g, detailsOf(g, batch), unit)))
-  await saveMany(plan.fresh.map(g => entry(g, { ...detailsOf(g, batch), ...(apart.has(g.key) ? { apart: true } : {}) }, unit, classType)))
+export async function importGarmin(plan, { unit: fileUnit = 'mi', classType = usualClass(), answers, apart = new Set() } = {}) {
+  const batch = Date.now(), unit = plan.fresh.concat(plan.fills.map(p => p.g)).find(g => g.unit)?.unit || fileUnit
+  await keepMany(plan.fills.map(({ x, g }) => fill(x, g, detailsOf(g, batch), g.unit || fileUnit)))
+  await saveMany(plan.fresh.map(g => entry(g, { ...detailsOf(g, batch), ...(apart.has(g.key) ? { apart: true } : {}) }, g.unit || fileUnit, classType)))
   await save({ ...S.settings, distUnit: S.settings.distUnit || unit, ...(answers ? { garminTypes: { ...S.settings.garminTypes, ...answers } } : {}) })
   return { fresh: plan.fresh.length, fills: plan.fills.length }
 }
@@ -152,8 +172,8 @@ const untouched = x => made(x) && x.createdAt === x.updatedAt && !S.roll.some(r 
 // After a restore: a class you logged may come back beside the entry Garmin made for it. The two become
 // one, unless you've written in Garmin's entry too. Those stay, and their dates come back in `check`.
 export async function tidyGarmin() {
-  const owned = new Set(everything().filter(x => x.garmin && !made(x)).map(x => x.garmin.key))
-  const copies = everything().filter(x => untouched(x) && owned.has(x.garmin.key))
+  const mine = seenBefore(everything().filter(x => x.garmin && !untouched(x)).map(x => x.garmin))
+  const copies = everything().filter(x => untouched(x) && (mine.has(x.garmin) || !mine.add(x.garmin)))
   const loose = everything().filter(x => made(x) && !copies.includes(x) && !x.garmin.apart)
   const pairs = pairUp(loose.map(x => ({ ...x.garmin, entry: x, date: x.date, time: x.garmin.key.slice(11, 16), sport: sportOfEntry(x), distance: x.distance, minutes: +x.minutes || 0 })), everything().filter(x => !x.garmin))
   const joined = pairs.filter(p => untouched(p.g.entry))
