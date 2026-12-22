@@ -39,7 +39,7 @@ The bar at the bottom has four sections around one **+** button, which logs anyt
 |---|---|---|
 | **Home** | | One question, your week, and what to bring to your next class |
 | **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
-| **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos, your links and your instructor’s lessons (Library) |
+| **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Resources (Library) |
 | **You** | Fighter · Stats | Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
 
 Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
@@ -116,9 +116,21 @@ Your words are kept as the note. The reading happens on the phone, by matching w
 
 **Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
 
+## Resources
+
+**Learn → Library → Resources** is everything to learn from, on one screen:
+
+- **Search** goes through lessons and their tips, moves, positions, game maps, videos, the glossary and your links at once.
+- **Study next** takes your focus, then the positions where your rounds went wrong most in the last 60 days, up to three, on arrows. Each says how many rounds it goes by, and opens your instructor's lesson on it, the fix for the usual cause, a game map and a video. A lesson you haven't gone through goes before one you have. Before you've logged a round that went wrong, it shows the next moves on your belt checklist and says why.
+- **Your instructor** has the next lesson and every section.
+- **By position** puts the lessons, maps, belt moves and videos for one position together, with how your rounds there went.
+- Below that is everything to look up, watch and visit.
+
+What it picks is in `js/studynext.js`, the search in `js/find.js`, and `node tests/run-resources.js` checks both.
+
 ## Your instructor's lessons
 
-**Learn → Library → Instructor's lessons** keeps the lessons from your instructor's own site or notes, in their sections and order. Each one opens the original page. The app comes with none: you bring in a small list file once, it stays on your phone with your entries, and it's in your backups. Nothing from it is in this code.
+**Learn → Library → Resources** (or **Instructor's lessons**, right in the Library) keeps the lessons from your instructor's own site or notes, in their sections and order. Each one opens the original page. The app comes with none: you bring in a small list file once, it stays on your phone with your entries, and it's in your backups. Nothing from it is in this code.
 
 The lessons turn up where they're useful: on the pages of the moves and positions they're about, under a class that covered those moves, and as cues marked **Your instructor** next to the app's own. After a round that went wrong they lead the ideas for what to try next time, on the roll's card, in Study and under what to bring to your next class. A cue is picked by the move you tried or got caught with, then what went wrong, then the position. Where the lessons say nothing, you see only the app's own.
 
@@ -295,6 +307,8 @@ js/loadplan.js        how much to train this week, from your own last weeks
 js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources
 js/resources.js       curated learning links shown in Resources
+js/studynext.js       what to study next, from your own rounds
+js/find.js            the search over everything in Resources
 js/importer.js        reads CSV/JSON exports from other training apps
 js/garminzip.js       reads Garmin's zip of all your data
 js/zip.js             reads and writes .zip files (imports and backups)

@@ -21,6 +21,8 @@ export const UI = {
   libQ: '',
   libGroup: '',
   libScope: 'mine',
+  resQ: '', // the search in Resources
+  studyAt: 0, // which position Study next shows
   partnerFilter: '', // Opponents: '' everyone, 'gym' or 'rival'
   loadBy: 'week',
   gear: '', // the piece you tapped in your fighter's room

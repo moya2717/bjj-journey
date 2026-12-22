@@ -50,12 +50,32 @@ export function spotLessons(k) {
 
 const bringIn = (label, cls = '') => `<label class="btn sm file-btn ${cls}">${label}<input type="file" data-lessons-file accept=".json,application/json"></label>`
 
-export function lessonsHub() {
+// On the Resources screen: the next one to go through, and a way into each section.
+export function lessonsCard() {
+  const all = lessons(), done = all.filter(l => l.done).length, next = all.find(l => !l.done && l.parts.length) || all.find(l => !l.done)
+  if (!all.length) return `<section class="panel res-coach"><h2>Your instructor</h2><p class="small">Bring in their lesson list once. Each lesson sits here by section, and its tips turn up on the moves and positions they’re about.</p><div class="row-actions">${bringIn('Bring in a lesson list')}</div></section>`
+  return `<section class="panel res-coach"><div class="history-head"><h2>Your instructor</h2><span class="small muted">${done} of ${all.length} gone through</span></div>
+    <div class="meter good"><span style="width:${done / all.length * 100}%"></span></div>
+    <div class="res-rows">${next ? `<a class="res-row" href="${esc(next.url)}" target="_blank" rel="noopener noreferrer"><span class="res-row-text"><span class="res-tag">Next lesson</span><b>${esc(next.title)}</b><span class="small muted">${esc(next.about || next.section)}</span></span><span aria-hidden="true">↗</span></a>` : ''}
+      <button class="res-row" data-act="open-sub" data-sub="lessons"><span class="res-row-text"><b>All lessons</b></span><span class="res-n">${all.length}</span><span aria-hidden="true">›</span></button></div>
+    <div class="chips res-spots">${sectionsOf(all).map(s => `<button class="pill" data-act="open-sub" data-sub="lessons:${esc(s)}">${esc(s)} <span class="muted">${all.filter(l => l.section === s).length}</span></button>`).join('')}</div></section>`
+}
+const sectionsOf = all => [...new Set(all.map(l => l.section))]
+
+// The lessons with a part about a position, from either side.
+export function lessonsAt(pos) {
+  const here = lessons().filter(l => l.parts.some(p => p.at.some(k => k.startsWith(pos + '|'))))
+  return here.length ? `<h2 class="section-title">From your instructor</h2><div class="stack">${here.map(lessonCard).join('')}</div>` : ''
+}
+
+// All of them, or one section.
+export function lessonsHub(only = '') {
   const all = lessons()
   if (!all.length) return `<div class="empty-state"><h2>No lessons yet</h2><p>Bring in a lesson list, and your instructor’s lessons and cues show up on the moves and positions they’re about, and when a round goes wrong there.</p>${bringIn('Bring in a lesson list')}</div>`
-  const sections = [...new Set(all.map(l => l.section))], done = all.filter(l => l.done).length
+  const sections = sectionsOf(all), shown = sections.includes(only) ? [only] : sections, done = all.filter(l => l.done).length
   return `<p class="small muted lesson-intro">${plural(all.length, 'lesson')} in ${plural(sections.length, 'section')}${done ? `, ${done} gone through` : ''}. Each opens its own page. The cues are short versions; the full explanation is there.</p>
-    ${sections.map(s => `<h3 class="map-group">${esc(s)}</h3><div class="stack">${all.filter(l => l.section === s).map(lessonCard).join('')}</div>`).join('')}
+    ${sections.length > 1 ? `<div class="pos-filter sticky-chips" role="group" aria-label="Section">${['', ...sections].map(s => `<button class="pill" data-act="open-sub" data-sub="lessons${s && ':' + esc(s)}" aria-pressed="${s === (shown.length > 1 ? '' : only)}">${esc(s || 'All')}</button>`).join('')}</div>` : ''}
+    ${shown.map(s => `<h3 class="map-group">${esc(s)}</h3><div class="stack">${all.filter(l => l.section === s).map(lessonCard).join('')}</div>`).join('')}
     <div class="row-actions lesson-tools">${bringIn('Bring in a newer list', 'ghost')}<button class="btn sm ghost" data-act="lessons-remove">Remove all lessons</button></div>`
 }
 
