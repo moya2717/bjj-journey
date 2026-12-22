@@ -1,84 +1,212 @@
-// Live roll: choose a start and a partner, then play twelve turns.
+// Live roll: pick a partner, then play twelve turns on the mat.
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
-import { cap, esc, newId, plural, posRole, toast, today } from '../util.js'
-import { masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
+import { $, $$, cap, esc, newId, plural, posRole, toast, today } from '../util.js'
+import { currentRank, masteryOf, masteryPips, nogi, sizeLabel, techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
+import { BELT_LOOK } from '../vocab.js'
 import { focusName } from '../focus.js'
-import { PARTNERS, STARTS, TURNS, describe, lastRoll, myGame, newRoll, play } from '../sim.js'
+import { LADDER, PRACTICE, isOpen, nextUp } from '../ladder.js'
+import { PARTNERS, STARTS, TURNS, describe, lastRoll, myGame, newRoll, play, tapFor, tapsNeeded } from '../sim.js'
+import { fighter } from '../fighter.js'
+import { tapInTime } from '../tap.js'
+import * as stage from '../stage.js'
+
+const beaten = () => S.settings.simBeaten || []
+const setupNow = () => UI.simSetup ||= { start: 'standing', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
+// Tapping in time is on unless you turn it off, or your phone asks for less motion.
+const timed = () => S.settings.simTap ?? !matchMedia('(prefers-reduced-motion: reduce)').matches
+const recordWith = id => { const all = (S.settings.simLog || []).filter(r => r.who === id); return [all.filter(r => r.result === 'win').length, all.filter(r => r.result === 'loss').length] }
 
 export function view() {
   const g = UI.sim
-  return `<div class="page-head"><div><h1>Live roll</h1><p class="lede">Roll against a simulated partner, one decision at a time. Moves you’ve mastered work more often, and moves from your sequences bring up the reactions you mapped.</p></div></div>
-    <section class="panel sim">${!g ? setup() : g.over ? results(g) : turn(g)}</section>`
+  return `${g ? '' : '<div class="page-head"><h1>Live roll</h1></div>'}
+    <section class="panel sim">${!g ? lobby() : g.over ? results(g) : turn(g)}</section>`
 }
 
-function setup() {
-  const log = S.settings.simLog || [], wins = log.filter(r => r.result === 'win').length
-  const choice = UI.simSetup ||= { start: 'standing', partner: 'even' }
-  const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0
+const mat = (label, inside = '') => `<div class="stage"><canvas role="img" aria-label="${esc(label)}"></canvas>${inside}</div>`
+
+// ---------- Before the roll ----------
+
+function lobby() {
+  const c = setupNow(), p = PARTNERS[c.partner], rung = LADDER.indexOf(p), next = nextUp(beaten()), [won, lost] = recordWith(p.id)
+  c.personal ??= Object.keys(myGame().mine).length > 0
+  return `${mat(`You and ${p.name}, about to roll`, p.says ? `<p class="stage-says">${esc(p.says.hi)}</p>` : '')}
+    <div class="vs"><div>
+        <p class="small muted">${rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}` : ''}</p>
+        <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}.</p><p class="small muted">${esc(p.tip)}</p>` : ''}</div></div>
+    <button class="btn go" data-act="sim-go">Slap hands and roll</button>
+    <div class="ladder" role="group" aria-label="The ladder">${LADDER.map(x => face(x, c.partner === x.id)).join('')}</div>
+    <p class="small muted">${next ? `Beat ${esc(next.name)} to ${LADDER.at(-1) === next ? 'clear the ladder' : 'open the next one'}.` : 'You’ve cleared the ladder. Everyone’s open for a rematch.'}</p>
+    <button class="link sim-more" data-act="sim-more" aria-expanded="${!!UI.simMore}">${UI.simMore ? 'Hide the setup' : `Change the setup (${esc(startName(c.start).toLowerCase())})`}</button>
+    ${UI.simMore ? setup(c) : ''}`
+}
+
+function face(p, on) {
+  const open = isOpen(p.id, beaten()), won = beaten().includes(p.id)
+  return `<button class="face ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-act="sim-partner" data-k="${p.id}" aria-pressed="${on}" ${open ? '' : 'disabled'}>
+    <canvas width="112" height="112" data-face="${p.id}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
+}
+
+const startName = k => k === 'last' ? 'My last roll' : k === 'random' ? 'Surprise me' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
+
+function setup(c) {
+  const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
-  choice.personal ??= logged
-  const focus = S.settings.focus?.k
-  const toggle = (k, label) => pick('sim-toggle', k, label, !!choice[k])
-  return `<h2>Start a roll</h2>
-    ${focus && !my.starts.includes(focus) ? `<p class="field-label" style="margin-top:12px">Your focus</p><div class="choice-grid">${pick('sim-start', focus, esc(focusName(focus)), choice.start === focus)}</div>` : ''}
-    ${my.starts.length ? `<p class="field-label" style="margin-top:12px">Where you usually start</p>
-    <div class="choice-grid">${my.starts.map(k => pick('sim-start', k, posRole(...k.split('|')), choice.start === k)).join('')}
-      ${last ? pick('sim-start', 'last', `Recreate my last roll: ${posRole(last.roll.position, last.roll.role)}${last.roll.level && last.roll.level !== 'Unknown' ? `, ${esc(last.roll.level.toLowerCase())} belt` : ''}${last.roll.size ? `, ${esc(sizeLabel(last.roll.size))}` : ''}`, choice.start === 'last') : ''}</div>` : ''}
-    <p class="field-label" style="margin-top:12px">${my.starts.length ? 'Or pick a start' : 'Where it starts'}</p>
-    <div class="choice-grid">${Object.entries(STARTS).map(([k, s]) => `<button class="choice ${choice.start === k ? 'on' : ''}" data-act="sim-start" data-k="${k}" aria-pressed="${choice.start === k}">${s.label}</button>`).join('')}
-      <button class="choice ${choice.start === 'random' ? 'on' : ''}" data-act="sim-start" data-k="random" aria-pressed="${choice.start === 'random'}">Surprise me</button></div>
-    <p class="field-label" style="margin-top:14px">Your partner</p>
-    <div class="choice-grid">${Object.entries(PARTNERS).map(([k, p]) => `<button class="choice ${choice.partner === k ? 'on' : ''}" data-act="sim-partner" data-k="${k}" aria-pressed="${choice.partner === k}">${p.label}</button>`).join('')}</div>
-    ${logged || Object.keys(my.caught).length ? `<p class="field-label" style="margin-top:14px">Your game</p>
-    <div class="choice-grid">${logged ? toggle('personal', 'Use the moves I log') : ''}${Object.keys(my.caught).length ? toggle('rehearse', 'Rehearse my problem spots') : ''}</div>
-    <p class="small muted" style="margin-top:6px">${logged ? 'Your logged moves get a slot each turn wherever they fit. ' : ''}${Object.keys(my.caught).length ? 'Rehearsing, your partner goes for what has caught you from each spot.' : ''}</p>` : ''}
-    <div class="row-actions" style="margin-top:16px"><button class="btn" data-act="sim-go">Slap hands and roll</button></div>
-    <ul class="small muted fix-list" style="margin-top:14px">
+  const starts = [...new Set([...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'random'])]
+  return `<div class="sim-setup">
+    <p class="field-label">Where it starts</p>
+    <div class="choice-grid">${starts.map(k => pick('sim-start', k, k === 'last' ? `Recreate my last roll: ${posRole(last.roll.position, last.roll.role)}${last.roll.level && last.roll.level !== 'Unknown' ? `, ${esc(last.roll.level.toLowerCase())} belt` : ''}${last.roll.size ? `, ${esc(sizeLabel(last.roll.size))}` : ''}` : esc(startName(k)), c.start === k)).join('')}</div>
+    <p class="field-label">Practice partners</p>
+    <div class="choice-grid">${PRACTICE.map(p => pick('sim-partner', p.id, esc(p.name), c.partner === p.id)).join('')}</div>
+    <p class="field-label">How you play</p>
+    <div class="choice-grid">${pick('sim-timing', '', 'Tap in time to finish and escape', timed())}${logged ? pick('sim-toggle', 'personal', 'Use the moves I log', !!c.personal) : ''}${caught ? pick('sim-toggle', 'rehearse', 'Rehearse my problem spots', !!c.rehearse) : ''}</div>
+    <ul class="small muted fix-list">
       <li>${TURNS} turns. Points follow IBJJF scoring and count once you stabilize; near misses earn advantages. A submission ends it.</li>
-      <li>When they attack a submission, defend it or risk the tap.</li>
+      <li>Moves you’ve drilled land more often and get a wider green zone. So does attacking after you’ve tightened your control.</li>
+      <li>From mount, the back or a front headlock, a finish takes two taps. From anywhere else, three.</li>
       <li>Some options are moves for the other person, like a sweep when you’re on top. Spot them, or pay for it.</li>
-      <li>Raise a move’s mastery in your journal and it lands more often here.</li>
-    </ul>
-    ${log.length ? `<p class="small muted">${plural(log.length, 'roll')} played · ${wins} won · ${log.filter(r => r.how?.startsWith('Submission')).length} by submission</p>` : ''}`
+      ${caught ? '<li>Rehearsing, your partner goes for what has caught you from each spot.</li>' : ''}
+    </ul></div>`
 }
 
-const adv = n => `<span class="lbl">${n || 0} adv</span>`
+// ---------- During the roll ----------
+
+const board = g => `<div class="hud">
+    <div><span>You</span><b data-hud="me">${g.me}</b><small data-hud="advMe">${advs(g.advMe)}</small></div>
+    <p><span data-hud="turn">Turn ${Math.min(g.turn, TURNS)} of ${TURNS}</span></p>
+    <div class="them"><span>${esc(PARTNERS[g.partner].says ? PARTNERS[g.partner].name.replace('The ', '') : 'Them')}</span><b data-hud="them">${g.them}</b><small data-hud="advThem">${advs(g.advThem)}</small></div>
+  </div>`
+const advs = n => n ? plural(n, 'adv', 'adv') : ''
+const where = g => g.pos + (g.role === 'Neutral' ? '' : g.role === 'Top' ? ', on top' : ', underneath')
+
+const KIND = { Submission: 'sub', Escape: 'def', Retention: 'def', Control: 'ctl', Transition: 'ctl' }
+function card(g, o, i) {
+  const t = techById(o.id), m = masteryOf(t).level, finish = t.type === 'Submission' && !o.defend
+  return `<button class="move ${KIND[t.type] || 'go'} ${o.defend ? 'defend' : ''}" data-act="sim-move" data-i="${i}">
+    ${o.answer ? '<span class="tag good">Your answer</span>' : o.defend ? '<span class="tag">Defend</span>' : o.mine ? '<span class="tag">Your move</span>' : ''}
+    <strong>${esc(t.name)}</strong>
+    <span class="small muted">${esc(t.type)}${finish && timed() && !g.threat ? `, ${tapsNeeded(g)} taps` : ''} ${m ? masteryPips(m) : ''}</span></button>`
+}
 
 function turn(g) {
-  return `<div class="scoreboard" role="status">
-      <div><span class="lbl">You</span><span class="big">${g.me}</span>${adv(g.advMe)}</div>
-      <div class="clock"><span class="lbl">Turn</span><span>${g.turn} / ${TURNS}</span></div>
-      <div><span class="lbl">Them</span><span class="big">${g.them}</span>${adv(g.advThem)}</div>
-    </div>
-    <p class="sim-where"><span class="tag pos">${esc(g.pos)}</span> ${esc(describe(g))}.${g.momentum ? ' <span class="tag good">Momentum</span>' : ''}</p>
-    ${g.threat ? `<p class="sim-react">They’re attacking with the ${esc(techById(g.threat.id).name.toLowerCase())}. Defend it or risk the tap.</p>` : ''}
-    ${g.pending ? `<p class="sim-react">They react: ${esc(g.pending.label.toLowerCase())}.</p>` : ''}
-    <p class="field-label" style="margin:10px 0 6px">What do you do?</p>
-    <div class="quiz-options">${g.options.map((o, i) => {
-      const t = techById(o.id), m = masteryOf(t).level
-      return `<button class="quiz-opt" data-act="sim-move" data-i="${i}">
-        <span>${esc(t.name)}${o.answer ? ' <span class="tag good">Your answer</span>' : o.defend ? ' <span class="tag">Defend</span>' : o.mine ? ' <span class="tag">Your move</span>' : ''}</span>
-        <span class="small muted">${esc(t.type)} ${m ? masteryPips(m) : ''}</span></button>`
-    }).join('')}</div>
-    ${g.log.length ? `<ol class="sim-log">${g.log.slice(0, 4).map(e => `<li class="${e.worked ? 'worked' : ''}"><span class="small muted">Turn ${e.turn}</span> ${esc(e.text)}</li>`).join('')}</ol>` : ''}
+  const ask = g.threat ? `They’re attacking with the ${esc(techById(g.threat.id).name.toLowerCase())}. Defend it or risk the tap.`
+    : g.pending ? `They react: ${esc(g.pending.label.toLowerCase())}. What’s your answer?` : 'What do you do?'
+  return `${mat(describe(g), board(g))}
+    <p class="sim-where"><span data-where>${esc(where(g))}</span>${g.momentum ? '<b class="tag good">Momentum</b>' : ''}</p>
+    <p class="sim-caption" role="status" data-caption>${esc(g.log[0]?.text || `${describe(g)}. Twelve turns.`)}</p>
+    <p class="${g.threat ? 'sim-react danger' : g.pending ? 'sim-react' : 'field-label'}" data-ask>${ask}</p>
+    <div class="moves" data-moves>${g.options.map((o, i) => card(g, o, i)).join('')}</div>
     <div class="row-actions"><button class="btn sm ghost" data-act="sim-quit">Stop</button></div>`
 }
 
+// ---------- The figures ----------
+
+const hex = name => { // a theme color as #RRGGBB, for the canvas
+  const probe = document.body.appendChild(document.createElement('i'))
+  probe.style.color = `var(${name})`
+  const rgb = (getComputedStyle(probe).color.match(/[\d.]+/g) || [150, 80, 130]).slice(0, 3)
+  probe.remove()
+  return '#' + rgb.map(n => Math.round(+n).toString(16).padStart(2, '0')).join('')
+}
+const beltOf = name => (BELT_LOOK[name] || BELT_LOOK[currentRank().belt] || BELT_LOOK.White).belt
+const myLook = () => ({ skin: '#C68E5E', hair: '#2A1D15', bulk: 1, belt: beltOf(), ...(nogi() ? { gi: hex('--neon'), trim: hex('--neon-2'), pants: '#1F2329' } : { gi: '#F4F3EE', trim: '#CFCBBE' }) })
+const lookOf = p => ({ ...p.look, belt: beltOf(p.belt) })
+
+let onMat = null // what the figures were last told to show
+export function mount(app) {
+  const canvas = $('.stage canvas', app), g = UI.sim
+  $$('[data-face]', app).forEach(c => {
+    const ctx = c.getContext('2d'), look = lookOf(PARTNERS[c.dataset.face])
+    ctx.setTransform(2.7, 0, 0, 2.7, -429, -86)
+    fighter(ctx, look, { mood: { happy: true } })
+  })
+  if (!canvas) return
+  stage.mount(canvas, [myLook(), lookOf(PARTNERS[g?.partner || setupNow().partner])], hex('--neon'))
+  const show = g || 'lobby'
+  if (onMat !== show) {
+    onMat = show
+    stage.closeUp(!!g?.threat)
+    stage.pose(g?.over ? stage.restScene(g.over.result) : g?.threat ? stage.finishScene(techById(g.threat.id).name, g, false) : g || { pos: 'Standing', role: 'Neutral' }, 0)
+  }
+}
+
+const put = (name, text) => { const el = $(`[data-${name}]`); if (el) el.textContent = text }
+const score = b => ['me', 'them'].forEach(k => {
+  const el = $(`[data-hud="${k}"]`)
+  if (el && el.textContent !== String(b[k])) { el.textContent = b[k]; el.classList.add('up') }
+  const adv = $(`[data-hud="${k === 'me' ? 'advMe' : 'advThem'}"]`)
+  if (adv) adv.textContent = advs(b[k === 'me' ? 'advMe' : 'advThem'])
+})
+const GOLD = ['#FFD84D', '#FFFFFF', '#FF9CA6', '#7DE0C3']
+
+// Plays out one turn on the mat, a beat at a time: what you tried, what came of it, what they did about it.
+async function act(g, beats) {
+  for (const b of beats) {
+    if (UI.sim !== g || !$('.stage')) return
+    put('caption', b.text)
+    if (!['finish', 'tapped', 'escape', 'hold', 'adv', 'slip'].includes(b.kind)) await stage.push(b.mine)
+    const settle = ms => { put('where', where(b)); return stage.pose(b, ms) }
+    if (b.kind === 'land') {
+      stage.closeUp(false)
+      await settle(620)
+      stage.hit(b.pts ? 1 : 0.5)
+      stage.say(b.pts ? `+${b.pts}` : b.mine ? 'Yes!' : 'Careful', b.mine, { size: b.pts ? 40 : 24, color: b.mine ? '#FFD84D' : '#FF9CA6' })
+      if (b.pts && b.mine) { stage.burst(GOLD); stage.cheer() }
+    } else if (b.kind === 'slip') { stage.closeUp(false); await settle(480); stage.say('Scramble!', b.mine, { color: '#FFFFFF' }) }
+    else if (b.kind === 'adv') stage.say('So close', true, { color: '#FFD84D' })
+    else if (b.kind === 'block') { stage.hit(0.7); stage.say('Blocked', false); stage.closeUp(false); await settle(300) }
+    else if (b.kind === 'control') stage.say(b.mine ? 'Tight' : 'Pressure', b.mine)
+    else if (b.kind === 'react') stage.say('They react!', false, { color: '#FFFFFF' })
+    else if (b.kind === 'decoy') stage.say('Not your move', true, { color: '#FF9CA6', size: 22 })
+    else if (b.kind === 'escape') { stage.closeUp(false); stage.push(true, 16); await settle(420); stage.say('Escaped!', true, { color: '#7DE0C3' }); stage.cheer(0.6) }
+    else if (b.kind === 'threat') { stage.closeUp(true); await stage.pose(stage.finishScene(b.move, b, false), 480); stage.hit(1); stage.say('Danger!', false, { size: 30 }) }
+    else if (b.kind === 'finish' || b.kind === 'tapped') {
+      stage.closeUp(true)
+      await stage.pose(stage.finishScene(b.move, b, b.kind === 'finish'), 420)
+      for (const word of ['Tap', 'Tap tap']) { stage.hit(0.8); stage.say(word, b.kind !== 'finish', { size: 32, ms: 520, color: '#FFFFFF' }); await stage.wait(360) }
+      if (b.kind === 'finish') { stage.burst(GOLD, 60); stage.cheer(2) }
+      await stage.wait(500)
+    }
+    score(b)
+    await stage.wait(b === beats.at(-1) ? 260 : 620)
+  }
+}
+
+// Asks for the taps a finish or a defense needs. 'hit' only when every one of them lands.
+async function takeTaps(g, tap, t) {
+  const { sweep } = PARTNERS[g.partner], box = $('[data-moves]')
+  put('ask', '')
+  if (tap.kind === 'finish') { stage.closeUp(true); put('caption', `You go for the ${t.name.toLowerCase()}.`); await stage.push(true); await stage.pose(stage.finishScene(t.name, g, true), 420) }
+  for (const [i, zone] of tap.zones.entries()) {
+    const last = i === tap.zones.length - 1
+    const result = await tapInTime(box, { zone, sweep: sweep * 0.94 ** i, button: tap.kind === 'defend' ? 'Escape!' : last ? 'Finish!' : 'Squeeze!',
+      label: tap.kind === 'defend' ? 'Tap in the green to get out' : `Tap in the green${tap.zones.length > 1 ? `, ${i + 1} of ${tap.zones.length}` : ''}` })
+    if (result === 'luck') return null
+    if (result !== 'hit') return result && (result === 'close' && last ? 'close' : 'miss')
+    stage.hit(0.8)
+    if (!last) { stage.say(i ? 'Tighter!' : 'Got it!', true, { ms: 600 }); await stage.wait(420) }
+  }
+  return 'hit'
+}
+
+// ---------- After the roll ----------
+
 function results(g) {
-  const label = { win: 'You win', loss: 'You lose', draw: 'Draw' }[g.over.result]
+  const p = PARTNERS[g.partner], won = g.over.result === 'win', next = nextUp(beaten()), first = won && g.firstWin
   const failed = [...new Set(g.log.filter(e => !e.worked).map(e => e.id))].map(techById).filter(Boolean)
   const worked = [...new Set(g.log.filter(e => e.worked).map(e => e.id))].map(techById).filter(Boolean)
-  return `<div class="scoreboard final ${g.over.result}"><div><span class="lbl">You</span><span class="big">${g.me}</span>${adv(g.advMe)}</div>
-      <div class="clock"><span class="verdict ${g.over.result === 'win' ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${label}</span><span class="small">${esc(g.over.how)}</span></div>
-      <div><span class="lbl">Them</span><span class="big">${g.them}</span>${adv(g.advThem)}</div></div>
-    ${worked.length ? `<h3 style="margin-top:14px">What worked</h3><div class="tags">${worked.map(t => `<span class="tag good">${esc(t.name)}</span>`).join('')}</div>` : ''}
-    ${failed.length ? `<h3 style="margin-top:14px">Worth studying</h3><ul class="list">${failed.map(t => `<li><p>${esc(t.name)} <span class="small muted">${esc(t.position)} · ${esc(t.type)}</span></p>
-      <div class="row-actions"><a class="btn sm ghost" href="${esc(t.link || videoSearch(t.name))}" target="_blank" rel="noopener noreferrer">Find videos</a><button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">My notes</button></div></li>`).join('')}</ul>` : ''}
+  const line = p.says && (won ? p.says.lose : g.over.result === 'loss' ? p.says.win : '')
+  return `${mat({ win: 'You won', loss: 'You lost', draw: 'A draw' }[g.over.result], board(g) + (line ? `<p class="stage-says ${won ? '' : 'left'}">${esc(line)}</p>` : ''))}
+    <div class="vs"><div><h2 class="verdict ${won ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${{ win: 'You win', loss: `${esc(p.says ? p.name : 'They')} ${p.says ? 'wins' : 'win'}`, draw: 'Draw' }[g.over.result]}</h2>
+      <p>${esc(g.over.how.replace(/\.$/, ''))}.${first ? next ? ` <strong>${esc(next.name)} is up next.</strong>` : ' <strong>That’s the whole ladder.</strong>' : ''}</p></div></div>
+    <div class="row-actions sim-again">${first && next ? `<button class="btn go" data-act="sim-next">Roll with ${esc(next.name)}</button><button class="btn ghost" data-act="sim-go">Rematch</button>` : '<button class="btn go" data-act="sim-go">Rematch</button>'}
+      <button class="btn ghost" data-act="sim-quit">Pick a partner</button></div>
     ${chains(g)}
-    <h3 style="margin-top:14px">How it went</h3><ol class="sim-log">${[...g.log].reverse().map(e => `<li class="${e.worked ? 'worked' : ''}"><span class="small muted">Turn ${e.turn}</span> ${esc(e.text)}</li>`).join('')}</ol>
-    <div class="row-actions" style="margin-top:14px"><button class="btn" data-act="sim-go">Roll again</button><button class="btn ghost" data-act="sim-quit">Change setup</button></div>`
+    ${worked.length ? `<h3>What worked</h3><div class="tags">${worked.map(t => `<span class="tag good">${esc(t.name)}</span>`).join('')}</div>` : ''}
+    ${failed.length ? `<h3>Worth studying</h3><ul class="list">${failed.slice(0, 4).map(t => `<li><p>${esc(t.name)} <span class="small muted">${esc(t.position)} · ${esc(t.type)}</span></p>
+      <div class="row-actions"><a class="btn sm ghost" href="${esc(t.link || videoSearch(t.name))}" target="_blank" rel="noopener noreferrer">Find videos</a><button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">My notes</button></div></li>`).join('')}</ul>` : ''}
+    <h3>How it went</h3><ol class="sim-log">${[...g.log].reverse().map(e => `<li class="${e.worked ? 'worked' : ''}"><span class="small muted">Turn ${e.turn}</span> ${esc(e.text)}</li>`).join('')}</ol>`
 }
 
 // The chains that worked, offered as sequences to drill before your next session.
@@ -125,24 +253,47 @@ export function saveChain(c, intoId, note = `From live roll on ${today()}`) {
   return rec.id
 }
 
+// Writes the result down, and opens the next partner the first time you beat one.
+function record(g) {
+  const { result, how } = g.over, first = result === 'win' && LADDER.some(p => p.id === g.partner) && !beaten().includes(g.partner)
+  g.firstWin = first
+  return save({ ...S.settings, ...(first ? { simBeaten: [...beaten(), g.partner] } : {}),
+    simLog: [...(S.settings.simLog || []), { date: today(), result, how, me: g.me, them: g.them, who: g.partner }].slice(-500) })
+}
+
+const begin = () => {
+  const c = setupNow()
+  UI.sim = newRoll(c.start === 'last' ? lastRoll()?.start : c.start, c.partner, { personal: !!c.personal, rehearse: !!c.rehearse })
+  UI.simSaved = {}
+  scrollTo(0, 0)
+}
+
+let busy = false
 export const actions = {
   'sim-save-chain': el => { (UI.simSaved ||= {})[el.dataset.i] = saveChain(UI.sim.chains[+el.dataset.i], el.dataset.into) },
+  'sim-more': () => { UI.simMore = !UI.simMore },
   'sim-start': el => { UI.simSetup.start = el.dataset.k; if (el.dataset.k === 'last') UI.simSetup.partner = lastRoll()?.partner || UI.simSetup.partner },
   'sim-toggle': el => { UI.simSetup[el.dataset.k] = !UI.simSetup[el.dataset.k] },
+  'sim-timing': () => { save({ ...S.settings, simTap: !timed() }) },
   'sim-partner': el => { UI.simSetup.partner = el.dataset.k },
-  'sim-go': () => {
-    const c = UI.simSetup ||= { start: 'standing', partner: 'even' }
-    UI.sim = newRoll(c.start === 'last' ? lastRoll()?.start : c.start, c.partner, { personal: !!c.personal, rehearse: !!c.rehearse })
-    UI.simSaved = {}
-    scrollTo(0, 0)
-  },
-  'sim-quit': () => { UI.sim = null },
-  'sim-move': el => {
-    const g = play(UI.sim, +el.dataset.i)
-    if (g.over) {
-      const log = [...(S.settings.simLog || []), { date: today(), result: g.over.result, how: g.over.how, me: g.me, them: g.them }].slice(-500)
-      save({ ...S.settings, simLog: log })
-      if (g.over.result === 'win') toast(g.over.how.startsWith('Submission') ? 'Tap! You win.' : 'You win on points.')
-    }
+  'sim-go': begin,
+  'sim-next': () => { setupNow().partner = nextUp(beaten()).id; begin() },
+  'sim-quit': () => { const p = nextUp(beaten()); if (UI.sim?.over && UI.sim.firstWin && p) setupNow().partner = p.id; UI.sim = null; busy = false },
+  // One turn: your taps if the move asks for them, then the rules, then the figures act it out.
+  'sim-move': async el => {
+    const g = UI.sim, i = +el.dataset.i
+    if (busy || !g || g.over) return false
+    busy = true
+    $('[data-moves]').classList.add('wait')
+    el.classList.add('picked')
+    try {
+      const tap = timed() ? tapFor(g, i) : null, timing = tap ? await takeTaps(g, tap, techById(g.options[i].id)) : null
+      if (UI.sim !== g || UI.view !== 'sim' || timing === undefined) { onMat = null; return UI.view === 'sim' ? undefined : false }
+      play(g, i, timing)
+      await act(g, g.log[0].beats)
+      if (g.over) { onMat = null; record(g).catch(() => {}) }
+      else if (!g.threat) stage.closeUp(false)
+      if (UI.view !== 'sim') return false
+    } finally { if (UI.sim === g) busy = false }
   },
 }

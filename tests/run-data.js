@@ -19,6 +19,9 @@ import { candidates, thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
 import { loadPlan } from '../js/loadplan.js'
 import { nextQuestion, skipped } from '../js/ask.js'
+import { MENU, STARTS, newRoll, play, tapFor } from '../js/sim.js'
+import { LADDER, isOpen, nextUp } from '../js/ladder.js'
+import { FINISHES, POSES } from '../js/poses.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
 
@@ -337,5 +340,19 @@ check('a class with only round taps isn’t asked about again', (await asks(19, 
 // The new settings travel in a backup.
 await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file
 await fresh(); await importBackup(NEW); await reload(); check('focus and races come back from a backup', S.settings.focus.k === 'Mount|Top' && S.settings.races.length === 1)
+
+// Live roll: every position can be drawn, the ladder opens in order, and good taps win.
+const poses = [...Object.values(POSES), ...FINISHES.map(f => f[1]).filter(f => f.bodies)]
+check('every position has two whole bodies', Object.keys(MENU).every(k => POSES[k.split('|')[0]]) && poses.every(x => x.bodies.every(b => b.p.length === 22 && b.p.every(Number.isFinite))))
+check('the ladder opens one at a time', nextUp([]).id === LADDER[0].id && !isOpen(LADDER[1].id, []) && isOpen(LADDER[1].id, [LADDER[0].id]) && nextUp(LADDER.map(x => x.id)) === null)
+await fresh(); let taps = 0, fair = true, shownAll = true
+for (let n = 0; n < 200; n++) for (const g = newRoll(Object.keys(STARTS)[n % 4], LADDER[n % 6].id); !g.over;) {
+  const i = n % g.options.length, tap = tapFor(g, i)
+  play(g, i, tap && 'hit')
+  if (tap) { taps++; fair &&= tap.zones.every(z => z > 0.03 && z < 0.5) && (tap.kind === 'finish' ? g.over?.result === 'win' : !!g.log[0].worked) }
+  shownAll &&= g.log[0].beats.length > 0 && g.log[0].beats.map(b => b.text).join(' ') === g.log[0].text
+}
+check('landing every tap finishes it, or gets you out', taps > 50 && fair)
+check('the figures are told everything the log says', shownAll)
 
 done()

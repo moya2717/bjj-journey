@@ -4,9 +4,11 @@
 // Moves from your sequences and the game maps draw the reactions you mapped, and your mapped
 // answer becomes an option next turn. Points follow IBJJF scoring and only count once the
 // position is stabilized; a near miss earns an advantage. A submission ends it.
+// Finishing one, or getting out of one, can come down to your own timing: see tapFor.
 
 import { S } from './store.js'
 import { GAME_MAPS } from './maps.js'
+import { PARTNERS } from './ladder.js'
 import { allTechs, currentRank, isCustom, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { BELTS } from './vocab.js'
 import { slug } from './util.js'
@@ -14,14 +16,7 @@ import { slug } from './util.js'
 export const TURNS = 12
 export const GUARDS = ['Closed guard', 'Half guard', 'Butterfly guard', 'De La Riva', 'Reverse De La Riva', 'X-guard', 'Spider / lasso', 'Lapel guards', 'Open guard']
 
-// you: added to your odds. counter: how often they punish a miss. finish: how often their
-// submission finishes when you don't defend it. scramble: how often they wriggle out before you
-// stabilize a score. hold: how often they stabilize theirs.
-export const PARTNERS = {
-  easy: { label: 'A lower belt, a bit lighter', you: 0.08, counter: 0.3, finish: 0.35, scramble: 0.1, hold: 0.7 },
-  even: { label: 'Your belt, your size', you: 0, counter: 0.45, finish: 0.5, scramble: 0.2, hold: 0.8 },
-  tough: { label: 'A heavier, higher belt', you: -0.1, counter: 0.6, finish: 0.65, scramble: 0.3, hold: 0.9 },
-}
+export { PARTNERS }
 export const STARTS = {
   standing: { label: 'On the feet', pos: 'Standing', role: 'Neutral' },
   guard: { label: 'Playing guard', pos: 'Closed guard', role: 'Bottom' },
@@ -431,7 +426,8 @@ function chance(m, t, state, option) {
     : m.to ? (t.type === 'Escape' ? 0.42 : 0.5) : 0.75
   if (state.momentum && (finish || m.to)) p += 0.15
   if (option.answer) p += 0.2
-  p += masteryOf(t).level * 0.07 + PARTNERS[state.partner].you
+  const partner = PARTNERS[state.partner]
+  p += masteryOf(t).level * 0.07 + partner.you + (partner.weak?.test(`${t.name} ${t.type}`) ? 0.12 : 0)
   return Math.max(0.05, Math.min(0.9, p))
 }
 
@@ -448,19 +444,19 @@ function land(state, mine, m, t, say) {
   const go = ({ pos, role }) => { state.pos = pos; state.role = mine ? role : flip(role); state.setups = []; state.pending = null }
   if (!m.pts) {
     go(m.to)
-    say(mine ? `${t.name} works. ${describe(state)}.` : `They answer with the ${name}. ${describe(state)}.`)
+    say(mine ? `${t.name} works. ${describe(state)}.` : `They answer with the ${name}. ${describe(state)}.`, mine, 'land')
     return true
   }
   if (Math.random() >= (mine ? p.scramble : 1 - p.hold)) {
     go(m.to)
     if (mine) state.me += m.pts; else state.them += m.pts
-    say(mine ? `${t.name} works and you stabilize: +${m.pts}. ${describe(state)}.` : `They hit the ${name} and settle it: +${m.pts} for them. ${describe(state)}.`)
+    say(mine ? `${t.name} works and you stabilize: +${m.pts}. ${describe(state)}.` : `They hit the ${name} and settle it: +${m.pts} for them. ${describe(state)}.`, mine, 'land', { pts: m.pts })
     return true
   }
   go(slipTo(from, m.to))
   if (mine) state.advMe++; else state.advThem++
   say(mine ? `${t.name} nearly works, but they scramble before you stabilize. Advantage to you. ${describe(state)}.`
-    : `They nearly hit the ${name}, but you scramble before they stabilize. Advantage to them. ${describe(state)}.`)
+    : `They nearly hit the ${name}, but you scramble before they stabilize. Advantage to them. ${describe(state)}.`, mine, 'slip')
 }
 
 // What your partner does after your move fails.
@@ -469,25 +465,54 @@ function partnerMove(state, say, extra = 0) {
   const caught = state.rehearse && state.my.caught[key(state.pos, state.role)] || {}
   const menu = menuFor({ ...state, role: flip(state.role) }, caught), attacks = menu.filter(m => m.to || isFinish(m))
   const problems = menu.filter(m => caught[m.id])
-  if (Math.random() >= PARTNERS[state.partner].counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.')
-  const m = problems.length && Math.random() < 0.6 ? weighted(problems, x => caught[x.id]) : pick(attacks.length && Math.random() < 0.8 ? attacks : menu), t = techById(m.id)
+  if (Math.random() >= PARTNERS[state.partner].counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.', false, 'hold')
+  const { likes } = PARTNERS[state.partner], taste = x => { const t = techById(x.id); return likes?.test(`${t.name} ${t.type}`) ? 4 : 1 }
+  const m = problems.length && Math.random() < 0.6 ? weighted(problems, x => caught[x.id]) : weighted(attacks.length && Math.random() < 0.8 ? attacks : menu, taste), t = techById(m.id)
   state.setups.push(m.id)
   if (isFinish(m)) {
     state.threat = { id: m.id, defenses: defensesFor(t, state) }
-    return say(`They go for the ${t.name.toLowerCase()}!`)
+    return say(`They go for the ${t.name.toLowerCase()}!`, false, 'threat', { move: t.name })
   }
   if (m.to) { land(state, false, m, t, say); return }
-  say(`They work their ${t.name.toLowerCase()}.`)
+  say(`They work their ${t.name.toLowerCase()}.`, false, 'control')
 }
 
 const tap = (state, t) => { state.over = { result: 'loss', how: `Submitted: ${t.name}` } }
 
-export function play(state, index) {
+// Whether your partner reacts the way you mapped. Settled before you're asked to tap in time, so a
+// finish they were always going to react to never costs you a good tap.
+const reactionTo = (option, state) => {
+  if (option.react !== undefined) return option.react
+  const reactions = option.answer || option.decoy || option.defend ? [] : mappedReactions(option.id, state)
+  return option.react = reactions.length && Math.random() < 0.45 ? pick(reactions) : null
+}
+
+// A finish or a defense you can settle by tapping in time: how wide the green zone is (as a share of the
+// bar) for each tap it takes. Your odds set the width, so a move you've drilled, control you've built and
+// the right answer all make it easier, and a finish nobody set up is a much smaller target. From the back, mount or a front headlock it takes two taps to
+// finish, from anywhere else three. Null when timing has no say.
+export function tapFor(state, index) {
+  const option = state.options[index], t = techById(option.id)
+  if (option.defend && state.threat) return { kind: 'defend', zones: [0.05 + 0.3 * defenseOdds(t, state)] }
+  const m = menuFor(state).find(x => x.id === option.id)
+  if (state.threat || option.decoy || !m || !isFinish(m) || reactionTo(option, state)) return null
+  const wide = (0.05 + 0.4 * chance(m, t, state, option)) * (state.momentum || option.answer ? 1 : 0.78)
+  return { kind: 'finish', zones: [1, 0.84, 0.72].slice(0, tapsNeeded(state)).map(k => wide * k) }
+}
+export const tapsNeeded = ({ pos, role }) => ['Back', 'Mount', 'Front headlock'].includes(pos) && role === 'Top' ? 2 : 3
+const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + PARTNERS[state.partner].you
+
+// timing: how your taps went ('hit', 'close' or 'miss') when tapFor asked for them. Without it, luck decides.
+export function play(state, index, timing = null) {
   const option = state.options[index], t = option && techById(option.id)
   if (!t || state.over) return state
   // Each turn records where it started and how it went, for finding the chains worth saving.
-  const p = PARTNERS[state.partner], entry = { turn: state.turn, move: t.name, id: t.id, from: { pos: state.pos, role: state.role }, worked: false, text: '' }
-  const say = text => { entry.text += (entry.text ? ' ' : '') + text }
+  const p = PARTNERS[state.partner], entry = { turn: state.turn, move: t.name, id: t.id, from: { pos: state.pos, role: state.role }, worked: false, text: '', beats: [] }
+  // Everything that happens is said once, for the log, and kept as a beat, for the figures on the mat.
+  const say = (text, mine, kind, extra) => {
+    entry.text += (entry.text ? ' ' : '') + text
+    entry.beats.push({ text, mine, kind, pos: state.pos, role: state.role, me: state.me, them: state.them, advMe: state.advMe, advThem: state.advThem, ...extra })
+  }
   state.used.push(t.id)
   const finishLater = () => end(state, entry)
 
@@ -497,68 +522,67 @@ export function play(state, index) {
     state.threat = null
     entry.pressured = true
     if (option.defend) {
-      if (Math.random() < 0.6 + masteryOf(t).level * 0.07 + p.you) {
+      if (timing ? timing === 'hit' : Math.random() < defenseOdds(t, state)) {
         entry.worked = true
-        say(`${t.name}: you shut down the ${name}.`)
+        say(`${t.name}: you shut down the ${name}.`, true, 'escape')
       } else if (Math.random() < p.finish) {
-        say(`${t.name} comes too late. They finish the ${name}. You tap.`)
+        say(`${t.name} comes too late. They finish the ${name}. You tap.`, false, 'tapped', { move: threat.name })
         tap(state, threat)
       } else {
         state.advThem++
-        say(`${t.name} only half works. You survive the ${name}, barely. Advantage to them.`)
+        say(`${t.name} only half works. You survive the ${name}, barely. Advantage to them.`, false, 'slip')
       }
       return finishLater()
     }
     if (Math.random() < p.finish + 0.15) {
-      say(`You ignore the ${name} and they finish it. You tap.`)
+      say(`You ignore the ${name} and they finish it. You tap.`, false, 'tapped', { move: threat.name })
       tap(state, threat)
       return finishLater()
     }
     state.advThem++
-    say(`You rip free of the ${name}. Advantage to them.`)
+    say(`You rip free of the ${name}. Advantage to them.`, false, 'slip')
   }
 
   if (option.decoy) {
     entry.decoy = true
     state.momentum = false
     state.pending = null
-    say(decoyText(t))
+    say(decoyText(t), true, 'decoy')
     partnerMove(state, say, 0.3)
     return finishLater()
   }
 
   const m = menuFor(state).find(x => x.id === t.id) || { id: t.id, to: null, pts: 0 }
   state.setups.push(t.id)
-  const reactions = option.answer ? [] : mappedReactions(t.id, state)
-  if (reactions.length && Math.random() < 0.45) {
-    const r = pick(reactions)
+  const r = reactionTo(option, state)
+  if (r) {
     state.pending = r
     entry.reaction = r.label
-    say(`You go for the ${t.name.toLowerCase()}. They react: ${r.label.toLowerCase()}. ${r.mine ? 'Your sequence' : 'The map'} has an answer.`)
+    say(`You go for the ${t.name.toLowerCase()}. They react: ${r.label.toLowerCase()}. ${r.mine ? 'Your sequence' : 'The map'} has an answer.`, false, 'react', { move: t.name })
     return finishLater()
   }
   state.pending = null
-  const odds = chance(m, t, state, option), roll = Math.random()
+  const odds = chance(m, t, state, option), roll = timing ? { hit: 0, close: odds, miss: 1 }[timing] : Math.random()
   if (roll < odds) {
     entry.worked = true
     if (isFinish(m)) {
       state.over = { result: 'win', how: `Submission: ${t.name}` }
       entry.gain = entry.finish = true
-      say(`${t.name}. They tap.`)
+      say(`${t.name}. They tap.`, true, 'finish', { move: t.name })
     } else if (m.to) {
       state.momentum = false
       if (land(state, true, m, t, say)) Object.assign(entry, { gain: true, pts: m.pts })
       else entry.slipped = true
     } else {
       state.momentum = true
-      say(`${t.name}: you tighten your control, and your next attack is more likely to land.`)
+      say(`${t.name}: you tighten your control, and your next attack is more likely to land.`, true, 'control')
     }
   } else {
     state.momentum = false
-    say(`${t.name} doesn’t land: ${blockText(m, t)}.`)
+    say(`${t.name} doesn’t land: ${blockText(m, t)}.`, true, 'block', isFinish(m) ? { move: t.name } : {})
     if (isAttack(m) && roll < odds + 0.1) {
       state.advMe++
-      say('It was close: advantage to you.')
+      say('It was close: advantage to you.', true, 'adv')
     } else partnerMove(state, say, isFinish(m) ? 0.1 : 0)
   }
   return finishLater()

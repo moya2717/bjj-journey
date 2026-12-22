@@ -4,7 +4,7 @@
 import { S, cached } from '../store.js'
 import { BELT_LOOK } from '../vocab.js'
 import { esc, fmtDate, hrs, sum } from '../util.js'
-import { MASTERY, allTechs, currentRank, masteryOf, rankName, sparred, landedIds, techById } from '../model.js'
+import { MASTERY, allTechs, currentRank, masteryOf, nogi, rankName, sparred, landedIds, techById } from '../model.js'
 import { gameMap } from '../analysis.js'
 import { bjjLevel, skillTree } from '../skills.js'
 import { explain } from './skills.js'
@@ -24,9 +24,6 @@ const nextLook = L => L.black ? null : GLOWS.find(([l]) => l > L.level)
 // ---------- The character ----------
 
 const SKIN = '#C68E5E', HAIR = '#2A1D15', INK = '#1B1B1B'
-
-// Gi or no-gi, from the kind of class you log most.
-const nogi = () => S.session.filter(s => s.type === 'No-gi').length > S.session.filter(s => s.type === 'Gi').length
 
 export function avatar(L, cls = '') {
   const level = look(L), rank = currentRank(), colors = BELT_LOOK[rank.belt] || BELT_LOOK.White, ng = nogi()

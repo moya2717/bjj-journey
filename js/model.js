@@ -191,4 +191,7 @@ export function logMode() {
   return !white && (S.roll.length || S.session.some(hasDetail)) ? 'detailed' : 'simple'
 }
 
+// What your fighter wears: gi or no-gi, from the kind of class you log most.
+export const nogi = () => S.session.filter(s => s.type === 'No-gi').length > S.session.filter(s => s.type === 'Gi').length
+
 export const rankName =r => r.belt + ' belt' + (+r.stripes ? ', ' + plural(+r.stripes, 'stripe') : '')
