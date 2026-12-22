@@ -148,7 +148,7 @@ function entryCard(s) {
       ${s.reflectA ? `<p class="prompt-q">${esc(s.reflectQ)}</p><p class="small" style="max-width:70ch">${clamp(s.reflectA)}</p>` : ''}
       ${s.coachQ ? `<p class="coach-q"><span class="tag pos">Ask coach</span> ${esc(s.coachQ)}${s.coachAnswered ? ' <span class="small muted">(answered)</span>' : s.coachAsked ? ' <span class="small muted">(asked)</span>' : ''}</p>${s.coachA ? `<p class="small" style="max-width:70ch">${clamp(s.coachA)}</p>` : ''}` : ''}
       <div class="row-actions">
-        <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Tell about a round</button>
+        <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Tell me about a round</button>
         <button class="btn sm ghost" data-act="new-round" data-session="${s.id}">Add a positional round</button>
         <button class="btn sm ghost" data-act="edit-session" data-id="${s.id}">Edit</button>
       </div>
