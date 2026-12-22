@@ -5,7 +5,7 @@
 // Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
 // tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
 // What a theme adds to it: head, { kind, bowl, trim } for one of HEADGEAR in two colors; wraps, the color of the
-// wrists; and towel, the color of a towel around the neck.
+// wrists; towel, the color of a towel around the neck; and gloves, the color of boxing gloves.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
@@ -62,6 +62,12 @@ const part = {
     line([cuff, hand], 7.5, shade(look.skin, k), INK)
     line([sh, elbow, cuff], w, shade(look.gi, k), INK)
     if (k === 1) sew(look, PATCH.sleeve, [mix(sh[0], elbow[0], 0.3), mix(sh[1], elbow[1], 0.3)], [mix(elbow[0], cuff[0], 0.25), mix(elbow[1], cuff[1], 0.25)])
+    if (look.gloves) { // a round mitt, its thumb and a white cuff
+      line([[mix(elbow[0], hand[0], 0.62), mix(elbow[1], hand[1], 0.62)], [mix(elbow[0], hand[0], 0.78), mix(elbow[1], hand[1], 0.78)]], 9, shade('#F4EFE0', k), INK)
+      dot(...hand, 9, shade(look.gloves, k), INK)
+      dot(hand[0] - 3, hand[1] - 3, 2.6, 'rgba(255,255,255,.4)')
+      return
+    }
     dot(...hand, 5, shade(look.skin, k))
     if (look.wraps) line([[mix(elbow[0], hand[0], 0.72), mix(elbow[1], hand[1], 0.72)], [mix(elbow[0], hand[0], 0.84), mix(elbow[1], hand[1], 0.84)]], 6.5, shade(look.wraps, k))
   },
@@ -137,6 +143,12 @@ const HEADGEAR = {
   shades(paint, stitch, bowl, trim) {
     paint('M-14 1H2V4H-14ZM1 5H14V-1H12V-3H4V-1H1Z', bowl, 1.4)
     paint('M4 1H6V3H4ZM6-1H8V1H6Z', trim, 0)
+  },
+  // A headband tied at the back, its two ends in the wind.
+  knot(paint, stitch, bowl, trim) {
+    paint('M-11 5C-19 9-24 6-31 11C-27 4-20 3-12 1Z', trim, 1.4)
+    paint('M-11 4C-17 1-22-3-30-2C-24-7-16-5-11 1Z', trim, 1.4)
+    paint('M-14.5 1.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0Z', bowl, 1.2)
   },
   // Two horns, hot at the tips.
   horns(paint, stitch, bowl, trim) {

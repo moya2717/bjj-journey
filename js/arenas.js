@@ -82,19 +82,40 @@ export const ARENAS = {
       c.globalAlpha = 1
     },
   },
-  // A big show: stands full of camera flashes, spotlights, and the ring ropes behind you.
-  prix: {
-    mat: '#98A1B4', seam: '#7F899D', edge: '#C01521', font: '\'Dela Gothic\'',
+  // Open desert under a huge sky: mesas, focus lines and rocks that lift off the ground when you score.
+  ki: {
+    mat: '#C08A4B', seam: '#A06F38', edge: '#5E3A1C', font: '\'Bangers\'',
     wall(c, now, cheer) {
-      sky(c, '#05060A', '#111624', '#26304A')
-      for (let row = 0; row < 7; row++) for (let i = 0; i < 40; i++) {
-        const n = row * 40 + i, flash = (now / (cheer ? 90 : 260) + n * 7.3) % (cheer ? 23 : 97) < 1
-        disc(c, flash ? '#FFFFFF' : 'rgba(190,205,240,.2)', i * 9.4 + row % 2 * 4.7, 36 + row * 9, flash ? 2.6 : 2.2)
+      sky(c, '#0E2A78', '#2F6FD6', '#8FC6F2', '#FFD79A')
+      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.6
+      for (let i = 0; i < 26; i++) { const a = Math.PI + (i + .5) * Math.PI / 26, r = 74 + i * 37 % 30 - Math.sin(now / 260 + i) * 5 * cheer; c.beginPath(); c.moveTo(180 + Math.cos(a) * r, 150 + Math.sin(a) * r); c.lineTo(180 + Math.cos(a) * 270, 150 + Math.sin(a) * 270); c.stroke() }
+      ;[[40, 30, 1.1], [272, 22, .9]].forEach(([x, y, k], i) => { const at = x + Math.sin(now / 9000 + i) * 14; [[0, 0, 26, 7], [18, -5, 16, 8], [-14, 3, 18, 5]].forEach(([dx, dy, rx, ry]) => { c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(at + dx * k, y + dy * k, rx * k, ry * k, 0, 0, 7); c.fill() }) })
+      ;[['#8A5A5E', [[-10, 96], [18, 92], [26, 78], [66, 78], [72, 94], [110, 118], [-10, 170]]], ['#8A5A5E', [[250, 122], [268, 84], [276, 70], [318, 70], [324, 86], [370, 96], [370, 170]]], ['#6E3F2C', [[-10, 128], [30, 120], [58, 126], [96, 134], [130, 132], [180, 138], [240, 130], [286, 134], [322, 118], [370, 124], [370, 170], [-10, 170]]]].forEach(([color, points]) => shape(c, color, points))
+      shape(c, '#B4796A', [[18, 92], [26, 78], [66, 78], [60, 84], [34, 85], [28, 98]]); shape(c, '#B4796A', [[268, 84], [276, 70], [318, 70], [310, 77], [284, 78], [276, 96]])
+      for (let i = 0; i < 9; i++) {
+        const x = 20 + i * 41 + i * 17 % 13, y = 138 - i * 29 % 12 - (30 + i * 23 % 34) * cheer - Math.abs(Math.sin(now / 900 + i * 1.7)) * (3 + 5 * cheer), r = 4 + i * 7 % 5
+        shape(c, '#4F2C1C', [[x - r, y], [x - r * .4, y - r], [x + r * .7, y - r * .8], [x + r, y + r * .3], [x, y + r * .9]]); shape(c, '#A5694A', [[x - r * .4, y - r], [x + r * .7, y - r * .8], [x + r * .1, y - r * .2]])
       }
-      ;[[70, 20], [180, 180], [290, 340]].forEach(([from, to], i) => { const x = to + Math.sin(now / 1900 + i * 2) * 26; shape(c, 'rgba(225,235,255,.13)', [[from - 4, 0], [from + 4, 0], [x + 44, 165], [x - 44, 165]]) })
-      crowd(c, now, cheer, '#0A0C13')
-      ;[['#D81E2A', 94], ['#F4F6F9', 110], ['#2F66D0', 126]].forEach(([color, y]) => { rect(c, 'rgba(0,0,0,.35)', 0, y + 3, W, 2); rect(c, color, 0, y, W, 4) })
-      ;[[8, '#C01521'], [340, '#2456B8']].forEach(([x, color]) => { rect(c, '#0A0C13', x - 2, 80, 16, 90); rect(c, color, x, 84, 12, 80) })
+    },
+  },
+  // Fight night at a small gym: one hot lamp in the smoke, a packed crowd, the clock and four ropes.
+  contender: {
+    mat: '#B9B19C', seam: '#A0977F', edge: '#C01521', font: '\'Dela Gothic\'',
+    wall(c, now, cheer) {
+      sky(c, '#0A0C16', '#171C30', '#33384F')
+      for (let i = 0; i < 9; i++) rect(c, 'rgba(255,255,255,.035)', i * 44 - (i % 2) * 10, 0, 3, 150)
+      const glow = c.createRadialGradient(180, 6, 4, 180, 40, 150)
+      glow.addColorStop(0, 'rgba(255,226,160,.85)'); glow.addColorStop(1, 'rgba(255,200,110,0)')
+      rect(c, glow, 0, 0, W, 170)
+      shape(c, 'rgba(255,224,160,.13)', [[150, 8], [210, 8], [318, 165], [42, 165]])
+      ;[0, 1, 2].forEach(i => { c.fillStyle = 'rgba(235,235,245,.06)'; c.beginPath(); c.ellipse(60 + i * 120 + Math.sin(now / 3200 + i * 2) * 26, 46 + i * 8, 66, 9, 0, 0, 7); c.fill() })
+      rect(c, '#05060B', 178, 0, 4, 8); shape(c, '#05060B', [[150, 16], [164, 6], [196, 6], [210, 16]]); rect(c, '#FFF1C9', 154, 15, 52, 3)
+      disc(c, '#05060B', 62, 40, 17); disc(c, '#EDE6D2', 62, 40, 14) // the round clock
+      c.strokeStyle = '#C01521'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(62, 40); c.lineTo(62 + Math.sin(now / 9500) * 10, 40 - Math.cos(now / 9500) * 10); c.stroke()
+      for (let i = 0; i < 17; i++) { const x = i * 22 + 4, y = 84 - Math.abs(Math.sin(now / 150 + i * 2.1)) * 6 * cheer - i * 31 % 6; disc(c, '#1D2338', x, y, 6); rect(c, '#1D2338', x - 9, y + 6, 18, 20) }
+      crowd(c, now, cheer, '#090B14', (x, y, i) => { disc(c, '#090B14', x, y, 7.5); if (cheer > .1 && i % 3 === 0) { c.strokeStyle = '#090B14'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 9, y + 12); c.lineTo(x + 13, y - 14); c.stroke() } })
+      ;[['#C81F26', 90], ['#F4EFE0', 104], ['#F4EFE0', 118], ['#2A55C4', 132]].forEach(([color, y]) => { rect(c, 'rgba(0,0,0,.4)', 0, y + 3, W, 2); rect(c, color, 0, y, W, 3.6) })
+      ;[[7, '#C01521'], [339, '#2456B8']].forEach(([x, color]) => { rect(c, '#090B14', x - 2, 76, 18, 90); rect(c, color, x, 80, 14, 80); rect(c, 'rgba(255,255,255,.25)', x + 2, 80, 3, 80) })
     },
   },
 }

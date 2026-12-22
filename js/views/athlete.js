@@ -24,6 +24,7 @@ import { latest } from '../recap.js'
 import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
 import { pickTheme, samurai, wearing } from '../samurai.js'
+import { mask } from './masks.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, output, paceOf, runStats, runs } from '../load.js'
 
 // Your fighter leads, then what grew, what grows next and your game map. Records and settings sit below.
@@ -290,7 +291,7 @@ function promotionForm(id) {
 
 function dataPanel() {
   const last = S.settings.lastBackup, finish = S.settings.finish === 'matte' ? 'matte' : 'neon', hasExamples = allRecords().some(r => r.example)
-  const swatch = ([key, name]) => `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === wearing()}"><span class="sw-card"><i></i><i></i></span><span class="sw-name">${name}</span></button>`
+  const swatch = ([key, name]) => `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === wearing()}"><span class="sw-card"><i></i><i></i>${mask(key)}</span><span class="sw-name">${name}</span></button>`
   return `<section class="panel wide"><h2>Settings and backups</h2>
     <div class="settings-list">
       <label class="setting"><span>When you log something <span class="hint">The questions lead you through the same form, and you can save at any point</span></span>${selectEl('', [{ value: '1', label: 'One question at a time' }, { value: '', label: 'The whole form' }], S.settings.askOneByOne === false ? '' : '1', 'id="one-by-one"')}</label>

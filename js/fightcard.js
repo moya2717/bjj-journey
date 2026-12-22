@@ -53,7 +53,7 @@ const colors = () => { const css = getComputedStyle(document.documentElement); r
 
 const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h) }
 const shape = (color, points) => { ctx.fillStyle = color; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill() }
-const slab = (color, x, y, w, h, lean = h / 5) => shape(color, [[x + lean, y], [x + w + lean, y], [x + w - lean, y + h], [x - lean, y + h]])
+const ticket = (color, x, y, w, h, bite = 7) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.arc(x + w, y + h / 2, bite, -Math.PI / 2, Math.PI / 2, true); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.arc(x, y + h / 2, bite, Math.PI / 2, -Math.PI / 2, true); ctx.fill() }
 function fade(from, to, y, h) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, from); g.addColorStop(1, to); box(g, 0, y, CARD.w, h) }
 function put(text, x, y, font, color, { align = 'center', width = CARD.w - 40 } = {}) { ctx.font = font; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(text, x, y, width) }
 
@@ -106,11 +106,20 @@ const STYLE = {
     onBand: '#FFF1E2',
     paper() { ctx.globalAlpha = .35; stamp('grain', '#000', 0, 0, CARD.w, CARD.h, 300); ctx.globalAlpha = 1 },
   },
-  prix: {
-    title(text, y, size, font, w) { slab('#0B0C10', 180 - w / 2 - 12, y - size * .92, w + 32, size * 1.2); slab('#B0101C', 180 - w / 2 - 16, y - size * .98, w + 32, size * 1.2); put(text, 180, y, font, '#FFFFFF') },
-    band(y, h) { slab('#1C4FA8', 20, y, 320, h); slab('#F4F6F9', 8, y, 4, h); slab('#F4F6F9', 348, y, 4, h) },
+  ki: {
+    title: (text, y, size, font) => outlined(text, 180, y, font, metal(y, size, '#FFE98A', '#FFA132', '#F2660F'), '#0B1533', '#2C62D6'),
+    band(y, h) { shape('#0B1533', [[14, y - 3], [360, y - 3], [346, y + h + 3], [0, y + h + 3]]); shape(metal(y + h, h, '#FFCB57', '#FF8A1F'), [[20, y], [353, y], [341, y + h], [7, y + h]]) },
+    onBand: '#101A3A',
+    paper() { // focus lines, from the edges in
+      ctx.fillStyle = 'rgba(255,255,255,.1)'
+      for (let i = 0; i < 64; i++) { const a = i * Math.PI / 32 + i * 7 % 5 / 60, near = 250 + i * 53 % 70; ctx.beginPath(); ctx.moveTo(180 + Math.cos(a) * near, 250 + Math.sin(a) * near); [a - .012, a + .012].forEach(b => ctx.lineTo(180 + Math.cos(b) * 420, 250 + Math.sin(b) * 420)); ctx.fill() }
+    },
+  },
+  contender: {
+    title(text, y, size, font, w) { ticket('#0A0D18', 180 - w / 2 - 14, y - size * .9, w + 34, size * 1.2); ticket('#1F47B0', 180 - w / 2 - 17, y - size * .96, w + 34, size * 1.2); put(text, 180, y, font, '#FFFFFF') },
+    band(y, h) { box('#B0141D', 0, y, 360, h); box('#F4EFE0', 0, y, 360, 3); box('#F4EFE0', 0, y + h - 3, 360, 3) },
     onBand: '#FFFFFF',
-    paper() { [['#D81E2A', 0], ['#F4F6F9', 5], ['#2A62C4', 10]].forEach(([c, y]) => { box(c, 0, y, CARD.w, 3); box(c, 0, CARD.h - 3 - y, CARD.w, 3) }) },
+    paper() { [['#C81F26', 0], ['#F4EFE0', 5], ['#2A55C4', 10]].forEach(([c, y]) => { box(c, 0, y, CARD.w, 3); box(c, 0, CARD.h - 3 - y, CARD.w, 3) }) },
   },
 }
 

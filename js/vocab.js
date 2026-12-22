@@ -28,8 +28,9 @@ export const PLAN_HIT = ['Stuck to it', 'Partly', 'Went another way']
 // Belts look the same in light and dark mode, so these are literal colors.
 // Themes: [key, name]. The first is the default; each comes in a neon and a matte finish, in light and dark. Their
 // colors and lettering live in css/app.css. Ashigaru Mode and Shogun Mode wear the first two.
-export const PALETTES = [['ashigaru', 'Ashigaru'], ['grime', 'Grime'], ['arcade', 'Arcade'], ['inferno', 'Inferno'], ['prix', 'Grand Prix']]
-export const paletteOf = key => PALETTES.some(([k]) => k === key) ? key : PALETTES[0][0]
+export const PALETTES = [['ashigaru', 'Ashigaru'], ['grime', 'Grime'], ['arcade', 'Arcade'], ['inferno', 'Inferno'], ['ki', 'Ki'], ['contender', 'Contender']]
+const REPLACED = { prix: 'ki' } // saved by a journal or a backup from before Ki took its place
+export const paletteOf = key => PALETTES.some(([k]) => k === key) ? key : REPLACED[key] || PALETTES[0][0]
 
 export const BELT_LOOK = {
   White: { belt: '#F1F0EA', ink: '#15202A', muted: '#5A6570', bar: '#111111' },

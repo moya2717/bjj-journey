@@ -37,7 +37,8 @@ const KIT = {
   ashigaru: { trim: '#FF8C7C', band: '#FF8C7C', room: { head: { kind: 'jingasa', bowl: '#3A3D43', trim: '#FF8C7C' } } },
   arcade: { trim: '#2F66E2', wraps: '#4FE0FF', head: { kind: 'shades', bowl: '#14122E', trim: '#4FE0FF' } },
   inferno: { trim: '#C2400F', wraps: '#8E1A0B', head: { kind: 'horns', bowl: '#34201A', trim: '#FF7A33' } },
-  prix: { trim: '#C01521', wraps: '#C01521', room: { towel: '#C01521' } },
+  ki: { trim: '#2C62D6', wraps: '#F4F3EE', band: '#FFB23A', rash: { gi: '#24439A', trim: '#FFB23A' }, head: { kind: 'knot', bowl: '#C24A06', trim: '#FFB23A' } },
+  contender: { trim: '#2A55C4', wraps: '#F4EFE0', room: { gloves: '#C81F26', towel: '#F4EFE0' } },
 }
 const kitNow = f => f.kit === KITS[1] ? {} : KIT[wearing()]
 
@@ -55,8 +56,8 @@ export const features = f => ({ skin: f.skin, hair: f.hair, ...CUTS[f.cut], bear
 
 // `on` is for a fight card: the belt you had that day, and gi or no-gi as the event was.
 export function myLook(pick = S.settings.fighter, inRoom = false, on = {}) {
-  const f = { ...STARTER, ...pick }, { band, room, ...extra } = kitNow(f), rank = on.rank || currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
-  const kit = (on.nogi ?? nogi()) ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
+  const f = { ...STARTER, ...pick }, { band, room, rash, ...extra } = kitNow(f), rank = on.rank || currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
+  const kit = (on.nogi ?? nogi()) ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630', ...rash } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
   return { ...features(f), ...extra, ...kit, ...(inRoom ? room : {}), bulk: 1,
     belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: band || (level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : ''),
     patches: AXIS_COLORS.map((color, i) => g['patch' + i].got ? { color, level: g['patch' + i].got } : null) }
@@ -97,7 +98,8 @@ const WALLS = {
   ashigaru: '<g opacity=".55"><path d="M146 30v178M226 30v178" stroke="var(--st-sky)" stroke-width="3"/><path d="M148 36h28v120h-28z" fill="#C9574B"/><path d="M228 36h28v120h-28z" fill="#D9B34E"/><path d="M155 52h14M155 62h14M235 52h14M235 62h14" stroke="var(--st-sky)" stroke-width="6"/></g>',
   arcade: '<g opacity=".7"><circle cx="186" cy="124" r="62" fill="#FF7A5C"/><path d="M120 118h132v5H120zM120 134h132v7H120zM120 152h132v9H120zM120 172h132v12H120z" fill="var(--st-sky-2)"/><path d="M0 208v-44h30v-20h24v34h22v-24h26v30h20v24zM360 208v-58h-28v26h-22v-40h-26v52h-20v20z" fill="var(--st-sky)"/></g>',
   inferno: '<path d="M0 0h360v14l-18 20-14-22-20 34-16-34-22 18-18-20-24 40-18-38-20 20-22-22-20 32-18-30-22 44-16-44-20 22-20-24-14 14z" fill="var(--st-sky)"/><path d="M0 208v-26q14 6 18-22 10 16 16 26 10-24 8-44 20 22 20 46 14-8 14-24 14 14 16 44zM360 208v-34q-12 8-16-18-12 16-14 28-12-18-10-40-22 22-22 42-12-6-14-20-14 16-14 42z" fill="#E8501C" opacity=".55"/>',
-  prix: '<g fill="var(--st-ink)" opacity=".12"><path d="M84 0h10l66 208H20zM266 0h10l64 208H200z"/></g><path d="M0 146h360" stroke="#D81E2A" stroke-width="5"/><path d="M0 166h360" stroke="#F4F6F9" stroke-width="5"/><path d="M0 186h360" stroke="#2F66D0" stroke-width="5"/>',
+  ki: '<path d="M0 0h360v208H0z" fill="#2F6FD6" opacity=".34"/><g stroke="#fff" stroke-opacity=".16" stroke-width="2">' + Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i + .5) / 17; return `<path d="M${Math.round(186 - Math.cos(a) * 96)} ${Math.round(190 - Math.sin(a) * 96)}L${Math.round(186 - Math.cos(a) * 300)} ${Math.round(190 - Math.sin(a) * 300)}"/>` }).join('') + '</g><path d="M0 150l26-6 12-24h44l10 22 40 22 54 6 62-10 20-32h40l12 26 40 6v48H0z" fill="#8A5A5E" opacity=".75"/><path d="M0 182l60-8 80 8 90-6 70 6 60-10v36H0z" fill="#6E3F2C" opacity=".9"/>',
+  contender: '<path d="M150 0h72l84 208H66z" fill="#FFE0A0" opacity=".16"/><g opacity=".9"><path d="M0 136h360" stroke="#C81F26" stroke-width="5"/><path d="M0 154h360M0 172h360" stroke="#F4EFE0" stroke-width="5"/><path d="M0 190h360" stroke="#2A55C4" stroke-width="5"/><path d="M142 130h8v66h-8zM214 130h8v66h-8z" fill="#F4EFE0" opacity=".5"/></g>',
 }
 
 const piece = (k, i, label, [x, y, w, h], art, ghost) => {

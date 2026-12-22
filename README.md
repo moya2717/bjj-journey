@@ -74,7 +74,7 @@ The rest of the year. Named for the foot soldiers who did the daily work: Home o
 
 ## Themes
 
-**You → Fighter → Settings and backups** has five themes, each in neon and matte, light and dark. A theme is more than colors: it has its own lettering, background, titles and buttons, its own arena in Live roll, and gear for your fighter. Ashigaru is the default.
+**You → Fighter → Settings and backups** has six themes, each in neon and matte, light and dark. A theme is more than colors: it has its own lettering, background, titles and buttons, its own arena in Live roll, and gear for your fighter, and a face of its own on Home and in the picker. Ashigaru is the default. Ki took the place of an earlier theme, Grand Prix, and a journal that wore it wears Ki now.
 
 | Theme | Feel |
 |---|---|
@@ -82,9 +82,10 @@ The rest of the year. Named for the foot soldiers who did the daily work: Home o
 | **Grime** | Black and yellow, stencils and dripping paint |
 | **Arcade** | A coin-op cabinet: pixel type, scanlines, and your week's load as a health bar |
 | **Inferno** | A pit under the arena: embers, molten titles, cut corners |
-| **Grand Prix** | A big arena: spotlights, ring ropes, slanted red slabs |
+| **Ki** | Energy over open desert: orange and deep blue, focus lines, a header that burns off at the edge |
+| **Contender** | Fight night at a boxing gym: canvas, a blue corner, red gloves and four ropes |
 
-Colors and what each adds are in `css/app.css` under "Palettes" and "Themes"; the names are in `js/vocab.js`, the arenas in `js/arenas.js`, and the gear in `KIT` in `js/views/fighter.js`. Your fighter's skin, hair, beard and gi color are always yours, and **Change look → Theme gear** takes the gear off. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
+Colors and what each adds are in `css/app.css` under "Palettes" and "Themes"; the names are in `js/vocab.js`, a face for each in `js/views/masks.js`, the arenas in `js/arenas.js`, and the gear in `KIT` in `js/views/fighter.js`. Your fighter's skin, hair, beard and gi color are always yours, and **Change look → Theme gear** takes the gear off. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
 
 ## Your fighter
 
