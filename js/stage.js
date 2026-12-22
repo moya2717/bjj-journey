@@ -4,6 +4,7 @@
 
 import { INK, brush, far, body, near } from './fighter.js'
 import { FINISHES, POSES, REST } from './poses.js'
+import * as aura from './aura.js'
 
 const W = 360, H = 230, TOP = 46, FLOOR = 200 // TOP: room for the score
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -11,7 +12,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), mix = (a, b, t) => a
 const ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
-let ctx, arena, cast = [], fx = [], frame = 0, last = 0, t0 = 0
+let ctx, arena, energy = null, cast = [], fx = [], frame = 0, last = 0, t0 = 0
 let from, to, move = { t: 1, ms: 1 }, shake = 0, cam = null, close = false, lunge = null, crowd = 0
 
 // ---------- Poses ----------
@@ -141,11 +142,21 @@ export function draw(now = 0, dt = 0) {
   ctx.scale(cam.z, cam.z)
   ctx.translate(-cam.x, -cam.y)
   drawMat()
+  const lit = energy && around(bodies[0].p, now)
+  if (lit) aura.back(ctx, lit)
   drawPair(bodies, s, s.mood)
+  if (lit) aura.front(ctx, lit)
   marker(bodies[0].p)
   drawFx(dt, false)
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   drawFx(dt, true)
+}
+
+// Your energy, all of it while you're on your feet and down to the glow on the mat once it goes to the ground. It flares
+// when you score.
+function around(p, now) {
+  const up = clamp((p[5] - p[3] - 14) / 22, 0, 1), form = Math.round(mix(Math.min(1, energy.form), energy.form, up))
+  return { ...energy, form, x: p[4], y: FLOOR - 3, now: still() ? 0 : now, k: Math.min(1, .5 + crowd * .5) }
 }
 
 // A small arrow over your head, so you never lose yourself in a scramble.
@@ -188,12 +199,12 @@ function tick(now) {
 const wake = () => { if (!frame && ctx) { last = 0; frame = requestAnimationFrame(tick) } }
 
 // Hooks the stage up to the canvas on screen. The view redraws its HTML freely, and the figures carry on.
-// place is where it happens, one of ARENAS.
-export function mount(canvas, looks, place) {
+// place is where it happens, one of ARENAS, and glow is your energy (aura.js).
+export function mount(canvas, looks, place, glow = null) {
   const ratio = Math.min(3, devicePixelRatio || 1), width = Math.round((canvas.clientWidth || W) * ratio)
   canvas.width = width; canvas.height = Math.round(width * H / W)
   ctx = brush(canvas.getContext('2d')); cast = looks; t0 ||= performance.now()
-  arena = place
+  arena = place; energy = glow
   if (to) draw(performance.now() - t0) // never a blank frame after the page redraws
   document.fonts?.ready.then(wake)
   wake()

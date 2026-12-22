@@ -24,14 +24,14 @@ function fullWeeks() {
 }
 
 // Every move you drilled or landed, once a day each: [{ id, date }].
-const practice = () => cached('practice', () => {
+export const practice = () => cached('practice', () => {
   const seen = new Set(), out = []
   const add = (id, date) => { const key = id + date; if (id && date && !seen.has(key)) { seen.add(key); out.push({ id, date }) } }
   S.session.forEach(s => (s.drilled || []).forEach(id => add(id, s.date)))
   sparred().forEach(r => landedIds(r).forEach(id => add(id, r.date)))
   return out.sort((a, b) => a.date.localeCompare(b.date))
 })
-const firstTimes = () => cached('firstTimes', () => { const seen = new Set(); return practice().filter(p => !seen.has(p.id) && seen.add(p.id)) })
+export const firstTimes = () => cached('firstTimes', () => { const seen = new Set(); return practice().filter(p => !seen.has(p.id) && seen.add(p.id)) })
 
 const ROOM = ['the mat', 'a lamp', 'a plant', 'a round timer', 'a neon sign', 'a heavy bag', 'a window with a view']
 const BOOKS = [1, 3, 6, 10, 15, 20, 30, 40, 55, 70, 90, 110]

@@ -40,7 +40,7 @@ The bar at the bottom has four sections around one **+** button, which logs anyt
 | **Home** | | One question, your week, and what to bring to your next class |
 | **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
 | **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Resources (Library) |
-| **You** | Fighter · Stats | Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
+| **You** | Fighter · Stats | Power level and achievements, Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
 
 Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
 
@@ -96,6 +96,22 @@ The rules live in `js/gear.js`. Nothing is bought or random, and nothing is ever
 **Your game** is the map of the six sides of your jiu-jitsu. Tap a side for the moves behind it, what landing or drilling the next one would add, and what partners catch you with. In **Stats**, tap a week to see what was in it, or a move to see what it takes to reach its next color.
 
 The same drawing, `js/fighter.js`, is your fighter here and in Live roll.
+
+## Power level
+
+The big number on your fighter's card, and the page behind it: ten forms from First Spark to Boundless, each with more energy around your fighter, and 32 achievements in five arcs. The names and the art are original. Everything comes from your log, so entries from before it was here count, a restored backup gives the same number, and there's nothing to fill in.
+
+| Where it comes from | What it pays |
+|---|---|
+| **Training days** | 100 each, up to five a week, however long or hard |
+| **Real rest** | 100 for a finished week you trained in and still took a day off. Yoga, mobility and recovery count as rest |
+| **Learning moves** | A new move 50, trying one live 25, landing it the first time 100, then 150, 300, 600 and 1,000 as it climbs the belt colors |
+| **Getting back up** | A better round after a rough one 50, an escape 30, writing down what went wrong 20 (each once a day), and 150 for coming back after two weeks away |
+| **Big days** | A competition 500 and 50 a match, a race 300, a half marathon or longer 500, a stripe 250, a belt 1,000. The result never matters |
+
+A seventh day in a row earns less than resting does, the week before a race or a competition counts in full whether you train or not, and nothing runs down while you're away. When you reach a new form it fills the screen once; the first time, it counts up everything you'd already logged. In Live roll the energy is around you while you're on your feet and flares when you score, and your power stands next to your partner's. Theirs is how hard they are for you, put as a number, and neither changes the odds.
+
+Power isn't your BJJ level. The level says how much jiu-jitsu you know, and lives on the Skill tree. The rules are in `js/power.js`, the screens in `js/views/power.js`, the energy in `js/aura.js`, and `node tests/run-power.js` checks them. The only thing saved is the last form you were shown (`settings.risen`).
 
 ## Year in the dojo
 
@@ -167,7 +183,7 @@ Importing the same file again fills in mat time and rolls that an earlier import
 
 **Opponents** (Journal → Rolls → Opponents) gives every partner you've named a page: your record (won–even–lost), the latest results as dots, their go-to move and your best answer, and the story of every roll with them, oldest first. Turning points are called out as they happen: a first win, three in a row, the move that caught you a third time, the day you paid it back. Your **nemesis** is the partner you've rolled 3+ times and beaten least, or whoever you pick on their page.
 
-**Your fighter’s level** is your BJJ level (see Skill tree below), and they wear your real belt and stripes, in a gi or a rash guard depending on which class you log most. A headband comes at level 10, a brighter glow at 25, sparks at 50 and gold at 75. A black belt gets a red glow. Titles follow the belt bands. **Change your look** sets skin, hair, beard and gi color, all open from the start.
+**Your fighter’s level** is your BJJ level (see Skill tree below), and they wear your real belt and stripes, in a gi or a rash guard depending on which class you log most. A headband comes at level 10, and turns gold at 75. A black belt gets a red light in their room. Titles follow the belt bands. **Change your look** sets skin, hair, beard and gi color, all open from the start.
 
 ## Other training
 
@@ -240,7 +256,7 @@ Gaps come first: key positions with no answer (“No escape logged from bottom s
 
 **Learn → My game → Skill tree** shows every move as a star, grouped by position. It starts dark. A move lights up (white) once you log it in any way: drilled, in a sequence, marked as seen, or used in a roll. Live successes raise it through the belt colors: blue at 3, purple at 10, brown at 25, black at 50. Live successes are moves landed in rolls and positional rounds, plus submission wins in competition. Being caught by a move never raises it; a move that keeps catching you gets a red marker. Drag or pinch the map, tap a position to open it, and zoom in to tap a single move. Each position shows how much of it you've explored and its best color, and **Blind spots** lists the kinds of moves you haven't touched, like “No escapes from bottom side control explored”. Advanced mode adds counts per color, live wins and catches. The thresholds live in `js/skills.js` (`THRESHOLDS`).
 
-**BJJ level** is one number from 1 to 100, shown on the Skill tree and with your fighter. Each belt is a band (white 1–20, blue 21–40, purple 41–60, brown 61–80). Stripes raise where you start in the band, and your skill tree fills the rest. Mat time at your current belt helps a little: about 150 hours counts like a quarter of the band's moves. You can't pass the top of your band until you're promoted. Level 100 is your black belt. After that a new track starts: Black Belt Lv 1+, ten levels per degree.
+**BJJ level** is one number from 1 to 100, shown on the Skill tree. Each belt is a band (white 1–20, blue 21–40, purple 41–60, brown 61–80). Stripes raise where you start in the band, and your skill tree fills the rest. Mat time at your current belt helps a little: about 150 hours counts like a quarter of the band's moves. You can't pass the top of your band until you're promoted. Level 100 is your black belt. After that a new track starts: Black Belt Lv 1+, ten levels per degree.
 
 ## Live roll
 
@@ -304,6 +320,8 @@ js/samurai.js         Ashigaru Mode, and Shogun Mode for the six weeks before a 
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats
+js/power.js           your power level, its forms and your achievements
+js/aura.js            the energy drawn around your fighter
 js/loadplan.js        how much to train this week, from your own last weeks
 js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources

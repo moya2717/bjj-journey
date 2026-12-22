@@ -12,6 +12,9 @@ import { bibs, closest, comps, earned, gear } from '../gear.js'
 import { suggestion } from '../today.js'
 import { POSE, between, fighter } from '../fighter.js'
 import { wearing } from '../samurai.js'
+import { power } from '../power.js'
+import * as aura from '../aura.js'
+import { powerButton, powerLine } from './power.js'
 
 const W = 360, H = 290, GOLD = '#F5B301'
 const AXIS_COLORS = ['#FF5DA2', '#22D3EE', '#FBBF24', '#A3E635', '#C084FC', '#FB7185']
@@ -108,17 +111,16 @@ const piece = (k, i, label, [x, y, w, h], art, ghost) => {
 }
 
 function room() {
-  const g = gear(), L = bjjLevel(), level = L.black ? 100 : L.level, aura = L.black ? '#FF5A5F' : level >= 75 ? GOLD : 'var(--st-glow)'
+  const g = gear(), light = bjjLevel().black ? '#FF5A5F' : 'var(--st-glow)'
   // The window hangs furthest back, so it's drawn first; the mat goes under everything on the floor.
   const things = [6, 0, 1, 2, 3, 4, 5].filter(i => i < g.room.got).map(i => piece('room', i, g.room.thing(i), ROOM[i].box, ROOM[i].draw()))
   const rest = Object.entries(PLACES).filter(([k]) => g[k].got).map(([k, p]) => piece(k, g[k].got - 1, `${g[k].name}, ${plural(g[k].n, g[k].one, g[k].many)}`, p.box, p.draw(g[k])))
   // An outline marks where the next new thing goes, once you're on your way to it.
   const next = closest().find(x => x.k === 'room' || (PLACES[x.k] && !x.got)), spot = next && (next.k === 'room' ? ROOM[next.got] : PLACES[next.k])
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Your room. Tap a piece to see how you earned it.">
-    <defs><radialGradient id="spot"><stop offset="0" stop-color="${aura}" stop-opacity="${level >= 25 ? .55 : .28}"/><stop offset="1" stop-color="${aura}" stop-opacity="0"/></radialGradient></defs>
+    <defs><radialGradient id="spot"><stop offset="0" stop-color="${light}" stop-opacity=".4"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="color-mix(in srgb,var(--st-glow) 17%,var(--st-sky-2))"/><rect y="208" width="${W}" height="${H - 208}" fill="color-mix(in srgb,var(--st-glow) 7%,var(--st-sky))"/>
     <g pointer-events="none">${WALLS[wearing()] || ''}</g>${things.join('')}<ellipse class="aura" cx="186" cy="160" rx="120" ry="124" fill="url(#spot)" pointer-events="none"/>
-    ${level >= 50 ? [[120, 92], [254, 128], [112, 198], [262, 206], [142, 60], [234, 66]].map(([x, y], i) => `<path class="spark" style="animation-delay:${i * .35}s" d="M${x} ${y - 5}v10M${x - 5} ${y}h10" stroke="${level >= 75 ? GOLD : 'var(--st-ink)'}" stroke-width="2" stroke-linecap="round"/>`).join('') : ''}
     ${rest.join('')}${spot ? piece(next.k, next.got, `Next: ${next.thing(next.got)}`, spot.box, '', true) : ''}
     <ellipse cx="184" cy="265" rx="44" ry="6" fill="#000" opacity=".35"/></svg>`
 }
@@ -142,57 +144,65 @@ const when = d => { const [y, m, day] = d.split('-').map(Number), now = new Date
 const resting = () => suggestion().kind === 'rest'
 
 export function fighterCard() {
-  const L = bjjLevel(), rank = currentRank(), P = S.profile
-  const into = L.black ? (L.level - 1) % 10 / 9 : (L.level - L.lo) / (L.hi - L.lo)
+  const rank = currentRank(), P = S.profile
   return `<section class="room-card" aria-labelledby="fighter-h">
     <div class="scene">${room()}<canvas id="fighter" aria-hidden="true"></canvas>
       <button class="fighter-tap" data-act="fighter-move" aria-label="Your fighter, ${esc(rankName(rank).toLowerCase())}. Tap to see a move."></button></div>
     <div class="room-cap" aria-live="polite">${caption()}</div>
-    <div class="room-id"><div><h1 id="fighter-h">${esc(P.name || 'Your fighter')}</h1><p>${esc(rankName(rank))} · ${esc(titleOf(L))}</p></div>
-      <button class="room-lv" data-act="goto" data-view="skills" data-anchor=""><b>${L.level}</b><span>${L.black ? 'black belt level' : 'level'}</span></button></div>
-    <span class="xpbar" aria-hidden="true"><span style="width:${Math.max(3, Math.round(into * 100))}%"></span></span>
-    <p class="small muted room-next">${L.black ? 'Ten levels per degree. Your skill tree fills each one.' : L.top ? 'Top of your belt’s levels. Ready for the next stripe or belt?' : L.left > 20 ? 'Landing the moves you know in live rolls is what raises your level now.' : `Level ${L.level + 1} is about ${plural(L.left, 'new move')} away${L.left > 1 ? ', or fewer as you land the ones you know' : ''}.`}</p>
+    <div class="room-id"><div><h1 id="fighter-h">${esc(P.name || 'Your fighter')}</h1><p>${esc(rankName(rank))} · ${esc(titleOf(bjjLevel()))}</p></div>
+      ${powerButton()}</div>
+    ${powerLine()}
     <button class="card-link look" data-act="fighter-look">Change your look</button>
   </section>`
 }
 
 // ---------- The fighter moves ----------
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const MOVES = [[['bow', 420], ['bow', 260], ['stand', 380]], [['ready', 260], ['shoot', 200], ['shoot', 420], ['stand', 460]], [['ready', 260], ['win', 260], ['win', 620], ['stand', 380]]]
-let pose, queue = [], turn = 0
+let turn = 0
 
 // Fits the fighter to a canvas: `box` is the part of the drawing to show, [x, y, width].
-export function draw(canvas, p, look, [x, y, w] = [32, -20, W / 1.2], mood) {
+export function draw(canvas, p, look, [x, y, w] = [32, -20, W / 1.2], mood, glow) {
   const wide = canvas.clientWidth * Math.min(3, devicePixelRatio || 1), high = wide * canvas.clientHeight / canvas.clientWidth, k = wide / w, ctx = canvas.getContext('2d')
   if (canvas.width !== Math.round(wide)) { canvas.width = Math.round(wide); canvas.height = Math.round(high) }
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.setTransform(k, 0, 0, k, -x * k, -y * k)
+  if (glow) aura.back(ctx, glow)
   fighter(ctx, look, { p, mood })
+  if (glow) aura.front(ctx, glow)
 }
 
 // Breathing lifts the shoulders, head and arms a touch and leaves the hips and feet planted.
 const breathe = (p, t) => p.map((v, i) => i % 2 && (i < 4 || (i > 5 && i < 14)) ? v + Math.sin(t / 620) * 0.9 : v)
 
+// Your energy: the form you're in (power.js) in your theme's colors, which stay the same in light and dark.
+const SECOND = { ashigaru: '#F3CF62', grime: '#E9DFC0', arcade: '#4FE0FF', inferno: '#FFC552', ki: '#86B8FF', contender: '#FF4E48' }
+export const glow = (form = power().form.i) => ({ form, a: themed('--st-glow'), b: SECOND[wearing()], k: 1 })
+
 export function mountFighter(root) {
   const canvas = root.querySelector('#fighter')
-  if (!canvas) return
-  const look = myLook(undefined, true), home = resting() ? 'rest' : 'stand', mood = { happy: true }
-  pose = POSE[home]; queue = []
-  if (calm()) { canvas.play = () => {}; return draw(canvas, pose, look, undefined, mood) }
-  let from = pose, start = 0
-  canvas.play = () => { if (!queue.length) queue = MOVES[turn++ % MOVES.length].map(([k, ms]) => [POSE[k === 'stand' ? home : k], ms]) }
-  // Runs until you leave the screen, and waits while the app is in the background.
+  if (canvas) animate(canvas, { look: myLook(undefined, true), home: resting() ? 'rest' : 'stand', glow: { ...glow(), k: .8 } })
+}
+
+// Keeps a figure breathing on a canvas until it leaves the screen, and waits while the app is in the background.
+// canvas.play() runs one of their moves, or the poses you give it. glow.now, if there is one, hears each frame.
+export function animate(canvas, { look, home = 'stand', box, glow, mood = { happy: true } }) {
+  let pose = POSE[home], queue = [], from = pose, start = 0
+  const paint = (p, t) => draw(canvas, p, look, box, mood, glow && { ...glow, now: t })
+  if (calm()) { canvas.play = () => {}; requestAnimationFrame(() => paint(pose, 0)); return }
+  canvas.play = moves => { if (moves || !queue.length) { queue = (moves || MOVES[turn++ % MOVES.length]).map(([k, ms]) => [POSE[k === 'stand' ? home : k], ms]); from = pose; start = 0 } }
   requestAnimationFrame(function frame(t) {
     if (!canvas.isConnected) return
+    glow?.now?.(t)
     if (queue.length) {
       start ||= t
       const [to, ms] = queue[0], x = Math.min(1, (t - start) / ms)
       pose = between(from, to, x * x * (3 - 2 * x))
       if (x === 1) { from = to; queue.shift(); start = 0 }
     }
-    draw(canvas, breathe(pose, t), look, undefined, mood)
+    paint(breathe(pose, t), t)
     requestAnimationFrame(frame)
   })
 }

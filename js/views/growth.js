@@ -11,11 +11,13 @@ import { radar } from '../charts.js'
 import { loadPlan } from '../loadplan.js'
 import { suggestion } from '../today.js'
 import { closest, earned, gear } from '../gear.js'
+import { power, powerOn, won } from '../power.js'
 import { draw, myLook, patchColor } from './fighter.js'
 import { POSE } from '../fighter.js'
 
 const dayName = d => d === today() ? 'today' : parseD(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 const gain = (label, from, to) => `<li><span>${esc(label)}</span><b>${from} <i aria-label="to">→</i> ${to}</b></li>`
+const badge = f => `<li class="new"><span>${esc(f.name)}</span><b>Achievement</b></li>`
 const fresh = text => `<li class="new"><span>${esc(cap(text))}</span><b>New</b></li>`
 
 // ---------- What your last training day added ----------
@@ -26,9 +28,10 @@ export function lastGrowth() {
   const sides = gainsOn(day), things = earned().filter(e => e.date === day), bjj = S.session.some(s => s.date === day)
   // Each kind of day you trained counts one up: class, run, lift, ski.
   const counts = ['room', 'shoes', 'bell', 'skis'].map(k => gear()[k]).filter(g => g.dates.at(-1) === day).map(g => gain(cap(g.many), g.n - 1, g.n))
-  if (!things.length && !sides.length && !counts.length) return ''
+  const up = powerOn(day), feats = won().filter(f => f.date === day)
+  if (!things.length && !sides.length && !counts.length && !up) return ''
   return `<section class="panel grew-panel" aria-labelledby="grew-h"><h2 id="grew-h">What grew ${esc(dayName(day))}</h2>
-    <ul class="gains">${things.map(e => fresh(e.thing)).join('')}${sides.map(s => gain(s.label, s.from, s.to)).join('')}${counts.join('')}</ul>
+    <ul class="gains">${feats.map(badge).join('')}${up ? `<li><span>Power</span><b>+${up.toLocaleString()}</b></li>` : ''}${things.map(e => fresh(e.thing)).join('')}${sides.map(s => gain(s.label, s.from, s.to)).join('')}${counts.join('')}</ul>
     ${bjj && !sides.length ? '<p class="small muted">Name the moves you drilled or landed, and your game map grows with them.</p>' : ''}</section>`
 }
 
@@ -85,12 +88,13 @@ const LOGGED = ['session', 'activity', 'roll', 'round']
 const entries = () => S.session.length + S.activity.length
 const lastSaved = () => LOGGED.reduce((t, k) => S[k].reduce((m, x) => Math.max(m, x.updatedAt || 0), t), 0)
 const snapshot = () => ({ entries: entries(), saved: lastSaved(), n: { BJJ: S.session.length, all: S.activity.length }, steps: Object.fromEntries(Object.entries(gear()).map(([k, g]) => [k, g.got])),
-  tiers: Object.fromEntries(skillTree().nodes.map(n => [n.id, n.tier])), sides: gameMap().axes.map(a => [a.label, a.v]), level: bjjLevel().level })
+  tiers: Object.fromEntries(skillTree().nodes.map(n => [n.id, n.tier])), sides: gameMap().axes.map(a => [a.label, a.v]), level: bjjLevel().level, power: power().total, won: won() })
 
 function gains(was, now) {
-  const lines = []
+  const lines = now.won.filter(f => !was.won.some(w => w.id === f.id)).map(badge)
+  if (now.power > was.power) lines.push(`<li><span>Power</span><b>+${(now.power - was.power).toLocaleString()}</b></li>`)
   Object.entries(now.steps).forEach(([k, got]) => { if (got > was.steps[k]) lines.push(fresh(gear()[k].thing(got - 1))) })
-  if (now.level > was.level) lines.push(gain('Level', was.level, now.level))
+  if (now.level > was.level) lines.push(gain('BJJ level', was.level, now.level))
   now.sides.forEach(([label, v], i) => { if (v > was.sides[i][1]) lines.push(gain(label, was.sides[i][1], v)) })
   Object.keys(now.tiers).filter(id => now.tiers[id] > (was.tiers[id] || 0)).sort((a, b) => now.tiers[b] - now.tiers[a]).slice(0, 2)
     .forEach(id => lines.push(`<li><span>${esc(skillTree().byId[id].t.name)}</span><b>${now.tiers[id] > 1 ? TIERS[now.tiers[id]] : 'New move'}</b></li>`))

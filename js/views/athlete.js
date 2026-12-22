@@ -9,7 +9,7 @@ import { ageDivision, currentRank, logMode, rankName } from '../model.js'
 import { stackedBars } from '../charts.js'
 import { subHead, subOf } from './hub.js'
 import { explain } from './skills.js'
-import { skillTree } from '../skills.js'
+import { bjjLevel, skillTree } from '../skills.js'
 import { fighterCard, mountFighter } from './fighter.js'
 import { gearList, lastGrowth, mapPanel, nextUp } from './growth.js'
 import { exportBackup, importBackup } from '../backup.js'
@@ -25,6 +25,8 @@ import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
 import { pickTheme, samurai, wearing } from '../samurai.js'
 import { mask } from './masks.js'
+import { mount as mountPower, powerPage } from './power.js'
+import { feats, won } from '../power.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, output, paceOf, runStats, runs } from '../load.js'
 
 // Your fighter leads, then what grew, what grows next and your game map. Records and settings sit below.
@@ -40,7 +42,8 @@ function records() {
   const row = (label, value, data, cls = '') => `<li><button class="${cls}" ${data}><span>${label}</span><span class="muted">${value}</span><span aria-hidden="true">›</span></button></li>`
   const sub = k => `data-act="open-sub" data-sub="${k}"`, go = v => `data-act="goto" data-view="${v}" data-anchor=""`
   return `<section class="panel records" aria-labelledby="rec-h"><h2 id="rec-h">Records</h2><ul>
-    ${row('Skill tree', `${tree.lit} of ${tree.nodes.length} moves`, go('skills'))}
+    ${row('Achievements', `${won().length} of ${feats().length}`, sub('power'))}
+    ${row('Skill tree', `Level ${bjjLevel().level}, ${plural(tree.lit, 'move')}`, go('skills'))}
     ${row('Belt history', P.promotions.length ? `${esc(rankName(rank))}${rank.since ? `, ${span(rank.since)}` : ''}` : 'Add your belt', sub('belts'))}
     ${row('Competitions', P.tournaments.length ? `${sum(P.tournaments, 'wins')} won, ${sum(P.tournaments, 'losses')} lost` : 'Add one', go('compete'))}
     ${row('Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length} of ${S.goal.length} done` : 'Set one', sub('goals'))}
@@ -52,6 +55,7 @@ function records() {
 }
 
 const SUBS = {
+  power: ['Power level', () => powerPage()],
   gear: ['Everything you can earn', () => gearList() + `<div class="wide">${explain()}</div>`],
   about: ['About you', () => aboutPanel()],
   belts: ['Belt history', () => rankPanel(S.profile)],
@@ -121,6 +125,7 @@ export function runsPanel() {
 
 export function mount(root) {
   mountFighter(root)
+  mountPower(root)
   hydratePhotos(root)
   $('#dist-unit')?.addEventListener('change', e => save({ ...S.settings, distUnit: e.target.value }))
   $('#theme')?.addEventListener('change', e => save({ ...S.settings, theme: e.target.value }))

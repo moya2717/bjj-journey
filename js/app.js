@@ -37,6 +37,7 @@ import * as daily from './views/today.js'
 import * as loadplan from './views/loadplan.js'
 import * as samurai from './views/samurai.js'
 import * as recap from './views/recap.js'
+import * as power from './views/power.js'
 
 const VIEWS = {
   overview: ['Home', overview],
@@ -103,6 +104,7 @@ const actions = Object.assign(
   growth.actions,
   samurai.actions,
   recap.actions,
+  power.actions,
 )
 
 let shownView
@@ -200,12 +202,16 @@ async function boot() {
   // The way into Shogun Mode waits for a form to close first.
   onChange(samurai.greet)
   $('#sheet').addEventListener('close', samurai.greet)
+  // So does the moment you reach a new form.
+  onChange(power.greet)
+  $('#sheet').addEventListener('close', power.greet)
   // Opened again the next morning, the app is often still on yesterday's screen.
   let shownOn = today()
   document.addEventListener('visibilitychange', () => { if (!document.hidden && shownOn !== today()) { shownOn = today(); refresh(); render(); samurai.greet() } })
   onSaveFailed(() => toast('Not saved. Your phone may be out of space. Free some up and try again.'))
   render()
   samurai.greet()
+  power.greet()
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // When an update finishes installing, reload once so it shows right away.
     const hadController = !!navigator.serviceWorker.controller

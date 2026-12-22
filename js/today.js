@@ -15,7 +15,7 @@ export const RACES = Object.keys(SAVE_LEGS)
 export const races = () => S.settings.races || []
 export const nextRace = (day = today()) => soonest(races(), day)
 
-const GENTLE = ['Recovery', 'Mobility / stretching', 'Yoga'] // these don't break a rest day
+export const GENTLE = ['Recovery', 'Mobility / stretching', 'Yoga'] // these don't break a rest day
 const shift = (date, n) => { const d = parseD(date); d.setDate(d.getDate() + n); return isoDate(d) }
 const daysTo = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
 const dayName = date => parseD(date).toLocaleDateString(undefined, { weekday: 'long' })

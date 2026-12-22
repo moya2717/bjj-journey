@@ -14,9 +14,10 @@ import { tapInTime } from '../tap.js'
 import * as stage from '../stage.js'
 import { openSheet } from '../sheet.js'
 import { POSE, fighter } from '../fighter.js'
-import { GIS, HAIRS, SKINS, draw, features, lookFields, myLook } from './fighter.js'
+import { GIS, HAIRS, SKINS, draw, features, glow, lookFields, myLook } from './fighter.js'
 import { aGame, samurai, wearing } from '../samurai.js'
 import { ARENAS } from '../arenas.js'
+import { power } from '../power.js'
 
 const beaten = () => S.settings.simBeaten || []
 const usualStart = () => samurai() ? 'match' : 'new'
@@ -77,7 +78,7 @@ function lobby() {
   const { line, start } = upNext()
   return `${mat(`You and ${p.name}, about to roll`, p.says ? `<p class="stage-says">${esc(p.says.hi)}</p>` : '')}
     <div class="vs"><p class="small muted">${p.real ? 'Your training partner' : rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}${p.real ? ' in the game' : ''}` : ''}</p>
-      <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}${p.real ? whoIs(p) : ''}</div>
+      <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}${p.real ? whoIs(p) : ''}${faceOff(p)}</div>
     <button class="btn go" data-act="sim-go">Slap hands and roll</button>
     ${p.real ? `<div class="row-actions"><button class="btn sm ghost" data-act="goto" data-view="rolls" data-anchor="opp:${esc(p.key)}">Your log with them</button>${p.profile ? '<button class="btn sm ghost" data-act="sim-look">Change their look</button>' : `<button class="btn sm ghost" data-act="partner-edit" data-name="${esc(p.name)}">Make a profile</button>`}</div>` : ''}
     ${partners(c)}
@@ -90,6 +91,12 @@ function lobby() {
     <p class="small muted">${next ? `Beat ${esc(next.name)} to ${LADDER.at(-1) === next ? 'clear the ladder' : 'open the next one'}.` : 'You’ve cleared the ladder. Everyone’s open for a rematch.'}</p>
     <button class="link sim-more" data-act="sim-more" aria-expanded="${!!UI.simMore}">${UI.simMore ? 'Hide the setup' : 'Change the setup'}</button>
     ${UI.simMore ? setup(c) : ''}`
+}
+
+// Your power against theirs. Theirs is only how hard they are for you, put as a number, and neither changes your odds.
+function faceOff(p) {
+  const mine = power().total, theirs = Math.round(mine * (1 - 3 * p.you) / 100) * 100
+  return theirs ? `<div class="face-off" title="Theirs is how hard they are for you"><span><small>Your power</small><b class="big">${mine.toLocaleString()}</b></span><i aria-hidden="true">VS</i><span><small>${esc(named(p) ? p.name.replace('The ', '') : 'Them')}</small><b class="big">${theirs.toLocaleString()}</b></span></div>` : ''
 }
 
 // The people you've logged. Whoever you rolled with last comes first, so someone new does too.
@@ -132,6 +139,7 @@ function setup(c) {
     <p class="field-label">How you play</p>
     <div class="choice-grid">${pick('sim-timing', '', 'Tap in time to finish and escape', timed())}${logged ? pick('sim-toggle', 'personal', 'Use the moves I log', !!c.personal) : ''}${caught && !p.real ? pick('sim-toggle', 'rehearse', 'Rehearse my problem spots', !!c.rehearse) : ''}</div>
     <ul class="small muted fix-list">
+      <li>Your power comes from your log. Theirs is how hard they are for you, put as a number. Neither one changes your odds: the moves you’ve drilled do.</li>
       <li>${TURNS} turns. Points follow IBJJF scoring and count once you stabilize; near misses earn advantages. A submission ends it.</li>
       <li>Control decides how hard a finish is. With almost none, the green is a sliver and the marker flies. Each control move you land first makes it wider and slower, and with a lot it takes one tap less.</li>
       <li>Moves you’ve drilled land more often and get a little more green. So does the right answer to what they just did.</li>
@@ -222,7 +230,7 @@ export function mount(app) {
     fighter(ctx, look, { mood: { happy: true } }) // someone you haven't met yet is only an outline
   })
   if (!canvas) return
-  stage.mount(canvas, [myLook(), lookOf(g?.foe || foeOf(setupNow().partner))], ARENAS[wearing()])
+  stage.mount(canvas, [myLook(), lookOf(g?.foe || foeOf(setupNow().partner))], ARENAS[wearing()], glow())
   const [pos, role] = (!g && upNext().start || 'Standing|Neutral').split('|'), show = g || `lobby ${pos} ${role}`
   if (onMat !== show) {
     onMat = show
@@ -299,7 +307,7 @@ function results(g) {
   const line = p.says && (won ? p.says.lose : g.over.result === 'loss' ? p.says.win : '')
   return `${mat({ win: 'You won', loss: 'You lost', draw: 'A draw' }[g.over.result], board(g) + (line ? `<p class="stage-says ${won ? '' : 'left'}">${esc(line)}</p>` : ''))}
     <div class="vs"><div><h2 class="verdict ${won ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${{ win: 'You win', loss: `${esc(named(p) ? p.name : 'They')} ${named(p) ? 'wins' : 'win'}`, draw: 'Draw' }[g.over.result]}</h2>
-      <p>${esc(g.over.how.replace(/\.$/, ''))}.${first ? next ? ` <strong>${esc(next.name)} is up next.</strong>` : ' <strong>That’s the whole ladder.</strong>' : ''}</p></div></div>
+      <p>${esc(g.over.how.replace(/\.$/, ''))}.${first ? next ? ` <strong>${esc(next.name)} is up next.</strong>` : ' <strong>That’s the whole ladder, and the Cleared the Bracket achievement.</strong>' : ''}</p></div></div>
     <div class="row-actions sim-again">${first && next ? `<button class="btn go" data-act="sim-next">Roll with ${esc(next.name)}</button><button class="btn ghost" data-act="sim-go">Rematch</button>` : '<button class="btn go" data-act="sim-go">Rematch</button>'}
       <button class="btn ghost" data-act="sim-quit">Pick a partner</button></div>
     ${p.real ? `<div class="line-card"><p class="small">That was the game’s ${esc(p.name)}, so it stays out of your real record. ${esc(knownOf(p))}</p><button class="link" data-act="new-roll" data-partner="${esc(p.name)}">Log a real roll with ${esc(p.name)}</button></div>` : ''}

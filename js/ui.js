@@ -26,6 +26,8 @@ export const UI = {
   partnerFilter: '', // Opponents: '' everyone, 'gym' or 'rival'
   loadBy: 'week',
   gear: '', // the piece you tapped in your fighter's room
+  feat: '', // the achievement that's open
+  form: null, // the form you're looking back at on the power page
   axis: '', // the side of your game map that's open
   week: null, // the week that's open in Stats, 0 for this one
   move: '', // the move that's open under Best moves
