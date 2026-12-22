@@ -62,12 +62,12 @@ export function powerPage() {
       <p class="power-n"><b class="big">${big(p.total)}</b> <span class="muted">power</span></p>
       <span class="xpbar" aria-hidden="true"><span style="width:${Math.max(3, Math.round(p.into * 100))}%"></span></span>
       <p>${p.next ? `<b>${big(p.left)}</b> more and you reach <b>${p.next.name}</b>.` : 'You’ve reached the highest form. The number keeps going.'}</p><p class="small muted">${pace(p)}</p></section>
-    <section class="panel" aria-labelledby="from-h"><h2 id="from-h">Where it comes from</h2>
+    <section class="panel wide titled feats" id="feats" aria-labelledby="feats-h"><h2 id="feats-h">Achievements</h2><p><b>${n} of ${all.length}</b>, all from your log.</p>
+      ${Object.entries(ARCS).map(([k, name]) => arc(name, all.filter(f => f.arc === k))).join('')}</section>
+    <section class="panel titled" aria-labelledby="from-h"><h2 id="from-h">Where it comes from</h2>
       <ul class="gear-rows full">${Object.entries(SOURCES).map(([k, [name, how]]) => `<li><span class="gear-name">${name}</span><b>${big(p.by[k])}</b><span class="meter mat"><span style="width:${p.by[k] / most * 100}%"></span></span><span class="small muted">${how}</span></li>`).join('')}</ul>
       <p class="small muted">The week before a race or a competition counts in full, trained or rested. Your BJJ level is a different thing: that’s how much jiu-jitsu you know, and it’s on your Skill tree.</p></section>
-    <section class="panel" aria-labelledby="forms-h"><h2 id="forms-h">Forms</h2><ol class="forms">${FORMS.map(form).join('')}</ol><p class="small muted">Tap one you’ve reached to see it again.</p></section>
-    <section class="panel wide feats" id="feats" aria-labelledby="feats-h"><h2 id="feats-h">Achievements</h2><p><b>${n} of ${all.length}</b>, all from your log.</p>
-      ${Object.entries(ARCS).map(([k, name]) => arc(name, all.filter(f => f.arc === k))).join('')}</section>`
+    <section class="panel titled" aria-labelledby="forms-h"><h2 id="forms-h">Forms</h2><ol class="forms">${FORMS.map(form).join('')}</ol><p class="small muted">Tap one you’ve reached to see it again.</p></section>`
 }
 
 function arc(name, list) {
@@ -125,7 +125,7 @@ function climb(d, p, from) {
     if (x === 1) { d.classList.add('up'); canvas.play([['ready', 200], ['win', 240], ['win', 1400], ['stand', 420]]) }
   }
   else d.classList.add('up')
-  animate(canvas, { look: myLook(), box: [55, -14, 250], glow: lit })
+  animate(canvas, { look: myLook(), box: [55, -12, 250], glow: lit })
 }
 
 export const actions = {
