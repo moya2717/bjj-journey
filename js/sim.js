@@ -5,6 +5,8 @@
 // answer becomes an option next turn. Points follow IBJJF scoring and only count once the
 // position is stabilized; a near miss earns an advantage. A submission ends it.
 // Finishing one, or getting out of one, can come down to your own timing: see tapFor.
+// A roll can be built around a sequence (js/lines.js): your partner reacts the way it says, and its next
+// move is always among your options.
 
 import { S } from './store.js'
 import { GAME_MAPS } from './maps.js'
@@ -389,23 +391,57 @@ export function rollLike(r) {
 
 // start: a STARTS key or a 'Position|Role' key. personal: your logged moves join the menus.
 // rehearse: your partner favors the moves that have caught you.
-export function newRoll(start, partner, { personal = false, rehearse = false, my = null } = {}) {
+export function newRoll(start, partner, { personal = false, rehearse = false, my = null, line = null } = {}) {
   const s = MENU[start] ? { pos: start.split('|')[0], role: start.split('|')[1] } : STARTS[start] || STARTS[pick(Object.keys(STARTS))]
   const state = { pos: s.pos, role: s.role, me: 0, them: 0, advMe: 0, advThem: 0, turn: 1, partner: PARTNERS[partner] ? partner : 'even',
     momentum: false, pending: null, threat: null, setups: [], log: [], used: [], over: null,
-    personal, rehearse, my: personal || rehearse ? my || myGame() : null }
+    personal, rehearse, my: personal || rehearse ? my || myGame() : null, line: line && { ...line, i: 0, hit: [] } }
+  if (line?.steps[0].who === 'them') cue(state, 0)
   state.options = optionsFor(state)
   return state
 }
 
+// ---------- The sequence a roll is built around ----------
+
+const tighten = state => { state.momentum = Math.min(2, Number(state.momentum) + 1) }
+const same = (a, b) => a.pos === b.pos && a.role === b.role
+// They do what the sequence says next, and the step after it is the answer.
+function cue(state, i) {
+  state.line.i = i + 1
+  state.pending = { label: state.line.steps[i].label, answers: [state.line.steps[i + 1].id], line: true }
+}
+// Which of your steps fits right now: the answer to what they just did, else the next one that starts here
+// without needing a reaction first.
+export function lineStep(state) {
+  const { line } = state, open = k => line.steps[k]?.who === 'me' && same(line.steps[k].at, state) && !line.hit.includes(k) && (k === 0 || line.steps[k - 1].who === 'me' || k === 1)
+  if (!line || state.over) return null
+  if (state.pending?.line) return line.steps[line.i]
+  const keys = [...line.steps.keys()], k = keys.find(k => k >= line.i && open(k)) ?? keys.find(open)
+  return k === undefined ? null : line.steps[k]
+}
+
+// How much control you have, 0 to 4: where you are, plus every time you tighten up before attacking (twice at
+// most). It decides how big a target a finish is: position, then control, then submission.
+const HOLD = { Back: 2, Mount: 2, 'Side control': 1, 'Knee on belly': 1, 'North-south': 1, 'Front headlock': 1, Turtle: 1 }
+export const CONTROL = ['Almost none', 'A little', 'Some', 'A lot', 'All of it']
+export const controlOf = state => Math.min(4, (state.role === 'Top' && HOLD[state.pos] || (state.role === 'Bottom' && ['Closed guard', 'Leg entanglement'].includes(state.pos) ? 1 : 0)) + Number(state.momentum || 0))
+
+// Moves few people teach early, or that we can't vouch for. They only show up if you've logged them yourself.
+const RARE = /^(flying|imanari|cartwheel|gogoplata|twister|baratoplata|tarikoplata|monoplata|japanese|peruvian|estima|aoki|biceps slicer|calf slicer|crab ride|matrix|butt scoot|homer simpson|jumping|kiss of|baby bolo|electric chair|crucifix|spinning armbar|straight jacket|wristlock|mounted guillotine)/i
+const taught = (menu, logged = {}) => {
+  const known = menu.filter(m => logged[m.id] || !RARE.test(techById(m.id).name) && !UNSURE.has(techById(m.id).name))
+  return known.length >= 3 ? known : menu
+}
+
 function optionsFor(state) {
-  const menu = shuffle(menuFor(state)), out = []
+  const logged = state.personal && state.my.mine[key(state.pos, state.role)] || {}, step = lineStep(state)
+  const menu = shuffle(taught(menuFor(state), logged)), out = []
   const add = (id, extra) => { if (id && !out.some(o => o.id === id)) out.push({ id, ...extra }) }
   state.threat?.defenses.slice(0, 2).forEach(id => add(id, { defend: true }))
-  state.pending?.answers.slice(0, 2).forEach(id => add(id, { answer: true }))
+  if (step) add(step.id, { step: state.line.steps.indexOf(step), ...(state.pending?.line ? { answer: true } : {}) })
+  else if (!state.pending?.line) state.pending?.answers.slice(0, 2).forEach(id => add(id, { answer: true }))
   const fresh = test => menu.find(m => test(m) && !out.some(o => o.id === m.id))?.id
   // One of your own moves from here always gets a slot, favoring the ones you use and land most.
-  const logged = state.personal && state.my.mine[key(state.pos, state.role)] || {}
   const yours = menu.filter(m => logged[m.id] && !out.some(o => o.id === m.id))
   if (yours.length) add(weighted(yours, m => logged[m.id]).id)
   add(fresh(m => masteryOf(techById(m.id)).level >= 1))
@@ -421,10 +457,10 @@ const weighted = (list, w) => { let r = Math.random() * list.reduce((n, x) => n 
 
 function chance(m, t, state, option) {
   const finish = isFinish(m)
-  let p = finish ? (['Back', 'Mount', 'Front headlock'].includes(state.pos) && state.role === 'Top' ? 0.32 : 0.22)
+  let p = finish ? [0.08, 0.16, 0.25, 0.36, 0.48][controlOf(state)]
     : m.pts ? { 2: 0.45, 3: 0.4, 4: 0.36 }[m.pts]
     : m.to ? (t.type === 'Escape' ? 0.42 : 0.5) : 0.75
-  if (state.momentum && (finish || m.to)) p += 0.15
+  if (state.momentum && !finish && m.to) p += 0.15
   if (option.answer) p += 0.2
   const partner = PARTNERS[state.partner]
   p += masteryOf(t).level * 0.07 + partner.you + (partner.weak?.test(`${t.name} ${t.type}`) ? 0.12 : 0)
@@ -463,7 +499,7 @@ function land(state, mine, m, t, say) {
 // Rehearsing your problem spots, they go for what has caught you from here more often.
 function partnerMove(state, say, extra = 0) {
   const caught = state.rehearse && state.my.caught[key(state.pos, state.role)] || {}
-  const menu = menuFor({ ...state, role: flip(state.role) }, caught), attacks = menu.filter(m => m.to || isFinish(m))
+  const menu = taught(menuFor({ ...state, role: flip(state.role) }, caught), caught), attacks = menu.filter(m => m.to || isFinish(m))
   const problems = menu.filter(m => caught[m.id])
   if (Math.random() >= PARTNERS[state.partner].counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.', false, 'hold')
   const { likes } = PARTNERS[state.partner], taste = x => { const t = techById(x.id); return likes?.test(`${t.name} ${t.type}`) ? 4 : 1 }
@@ -479,27 +515,36 @@ function partnerMove(state, say, extra = 0) {
 
 const tap = (state, t) => { state.over = { result: 'loss', how: `Submitted: ${t.name}` } }
 
-// Whether your partner reacts the way you mapped. Settled before you're asked to tap in time, so a
-// finish they were always going to react to never costs you a good tap.
+// Whether your partner reacts instead of getting caught: always, where the sequence says so, and sometimes
+// where you or the maps have a reaction mapped. Settled before you're asked to tap in time, so a finish they
+// were always going to react to never costs you a good tap.
 const reactionTo = (option, state) => {
   if (option.react !== undefined) return option.react
+  if (option.step >= 0) return option.react = state.line.steps[option.step + 1]?.who === 'them' && !state.line.steps[option.step].lands ? { line: option.step + 1 } : null
   const reactions = option.answer || option.decoy || option.defend ? [] : mappedReactions(option.id, state)
   return option.react = reactions.length && Math.random() < 0.45 ? pick(reactions) : null
 }
 
 // A finish or a defense you can settle by tapping in time: how wide the green zone is (as a share of the
-// bar) for each tap it takes. Your odds set the width, so a move you've drilled, control you've built and
-// the right answer all make it easier, and a finish nobody set up is a much smaller target. From the back, mount or a front headlock it takes two taps to
-// finish, from anywhere else three. Null when timing has no say.
+// bar) for each tap it takes, and how slowly the marker moves (1 is your partner's usual speed). For a
+// finish it's all about control: from nowhere it's a sliver that flies past, from a settled mount or back
+// it's wide and slow. Answering what they just did, drilling the move and their weak spot help a little.
+// Getting out is the mirror image: harder when they hold you well. Null when timing has no say.
 export function tapFor(state, index) {
-  const option = state.options[index], t = techById(option.id)
-  if (option.defend && state.threat) return { kind: 'defend', zones: [0.05 + 0.3 * defenseOdds(t, state)] }
-  const m = menuFor(state).find(x => x.id === option.id)
+  const option = state.options[index], t = techById(option.id), p = PARTNERS[state.partner], known = masteryOf(t).level * 0.012
+  if (option.defend && state.threat) {
+    const held = controlOf({ pos: state.pos, role: flip(state.role) })
+    return { kind: 'defend', zones: [Math.max(0.04, (0.17 - held * 0.025 + known) * p.tight)], pace: 1 }
+  }
+  const m = legal(option, state)
   if (state.threat || option.decoy || !m || !isFinish(m) || reactionTo(option, state)) return null
-  const wide = (0.05 + 0.4 * chance(m, t, state, option)) * (state.momentum || option.answer ? 1 : 0.78)
-  return { kind: 'finish', zones: [1, 0.84, 0.72].slice(0, tapsNeeded(state)).map(k => wide * k) }
+  const control = Math.min(4, controlOf(state) + (option.answer ? 1 : 0))
+  const wide = ([0.035, 0.07, 0.115, 0.17, 0.23][control] + known + (p.weak?.test(`${t.name} ${t.type}`) ? 0.03 : 0)) * p.tight
+  return { kind: 'finish', control, zones: [1, 0.85, 0.72].slice(0, tapsNeeded(state)).map(k => Math.max(0.02, wide * k)), pace: [0.7, 0.8, 0.95, 1.1, 1.2][control] }
 }
-export const tapsNeeded = ({ pos, role }) => ['Back', 'Mount', 'Front headlock'].includes(pos) && role === 'Top' ? 2 : 3
+export const tapsNeeded = state => controlOf(state) >= 3 ? 2 : 3
+// The move as the game plays it from here. A step of your own sequence can be one the menu doesn't list.
+const legal = (option, state) => menuFor(state, { ...(state.personal && state.my.mine[key(state.pos, state.role)]), ...(option.step >= 0 && { [option.id]: 1 }) }).find(m => m.id === option.id)
 const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + PARTNERS[state.partner].you
 
 // timing: how your taps went ('hit', 'close' or 'miss') when tapFor asked for them. Without it, luck decides.
@@ -515,6 +560,10 @@ export function play(state, index, timing = null) {
   }
   state.used.push(t.id)
   const finishLater = () => end(state, entry)
+
+  // The sequence: remember the step you found and why it works, or what it would have been.
+  const step = lineStep(state), reaction = reactionTo(option, state), onIt = step && option.step >= 0
+  if (step && !option.defend) entry.lesson = { ok: onIt, id: step.id, why: step.why, cue: state.pending?.line ? state.pending.label : '' }
 
   // Their submission comes first: defend it, or take your chances.
   if (state.threat) {
@@ -552,9 +601,20 @@ export function play(state, index, timing = null) {
     return finishLater()
   }
 
-  const m = menuFor(state).find(x => x.id === t.id) || { id: t.id, to: null, pts: 0 }
+  const m = legal(option, state) || { id: t.id, to: null, pts: 0 }
   state.setups.push(t.id)
-  const r = reactionTo(option, state)
+  if (onIt) { state.line.hit.push(option.step); state.line.i = option.step + 1 }
+  if (reaction?.line) {
+    const { label } = state.line.steps[reaction.line]
+    entry.worked = true
+    entry.reaction = label.replace(/\.$/, '')
+    tighten(state)
+    cue(state, reaction.line)
+    say(isFinish(m) || m.to ? `You go for the ${t.name.toLowerCase()}.` : `${t.name}.`, true, 'control')
+    say(label, false, 'react', { move: t.name })
+    return finishLater()
+  }
+  const r = reaction
   if (r) {
     state.pending = r
     entry.reaction = r.label
@@ -571,10 +631,13 @@ export function play(state, index, timing = null) {
       say(`${t.name}. They tap.`, true, 'finish', { move: t.name })
     } else if (m.to) {
       state.momentum = false
-      if (land(state, true, m, t, say)) Object.assign(entry, { gain: true, pts: m.pts })
-      else entry.slipped = true
+      if (land(state, true, m, t, say)) {
+        Object.assign(entry, { gain: true, pts: m.pts })
+        const next = onIt && option.step + 1
+        if (next && state.line.steps[next]?.who === 'them') { cue(state, next); say(state.pending.label, false, 'react') }
+      } else entry.slipped = true
     } else {
-      state.momentum = true
+      tighten(state)
       say(`${t.name}: you tighten your control, and your next attack is more likely to land.`, true, 'control')
     }
   } else {

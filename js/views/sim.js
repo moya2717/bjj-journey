@@ -2,21 +2,34 @@
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
 import { $, $$, cap, esc, newId, plural, posRole, toast, today } from '../util.js'
-import { currentRank, masteryOf, masteryPips, nogi, sizeLabel, techById } from '../model.js'
+import { currentRank, masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
 import { BELT_LOOK } from '../vocab.js'
 import { focusName } from '../focus.js'
 import { LADDER, PRACTICE, isOpen, nextUp } from '../ladder.js'
-import { PARTNERS, STARTS, TURNS, describe, lastRoll, myGame, newRoll, play, tapFor, tapsNeeded } from '../sim.js'
+import { allLines, pickLine } from '../lines.js'
+import { CONTROL, MENU, PARTNERS, STARTS, TURNS, controlOf, describe, lastRoll, lineStep, myGame, newRoll, play, tapFor } from '../sim.js'
 import { fighter } from '../fighter.js'
 import { tapInTime } from '../tap.js'
 import * as stage from '../stage.js'
+import { myLook } from './fighter.js'
 
 const beaten = () => S.settings.simBeaten || []
-const setupNow = () => UI.simSetup ||= { start: 'standing', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
+const setupNow = () => UI.simSetup ||= { start: 'new', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
 // Tapping in time is on unless you turn it off, or your phone asks for less motion.
 const timed = () => S.settings.simTap ?? !matchMedia('(prefers-reduced-motion: reduce)').matches
 const recordWith = id => { const all = (S.settings.simLog || []).filter(r => r.who === id); return [all.filter(r => r.result === 'win').length, all.filter(r => r.result === 'loss').length] }
+
+// The sequence the next roll is built around. A new one each time, or one from the start you picked.
+const flags = () => S.settings.simFlags || []
+const keyOf = k => k === 'last' ? lastRoll()?.start : STARTS[k] ? `${STARTS[k].pos}|${STARTS[k].role}` : MENU[k] ? k : ''
+function upNext() {
+  const c = setupNow(), start = keyOf(c.start)
+  if (c.start === 'open') return null
+  if (UI.simLine?.for !== c.start) UI.simLine = { for: c.start, line: pickLine({ start, seen: S.settings.simSeen, out: flags().map(f => f.id) }) }
+  return UI.simLine.line
+}
+const placeOf = k => { const [pos, role] = k.split('|'); return where({ pos, role }) }
 
 export function view() {
   const g = UI.sim
@@ -31,14 +44,18 @@ const mat = (label, inside = '') => `<div class="stage"><canvas role="img" aria-
 function lobby() {
   const c = setupNow(), p = PARTNERS[c.partner], rung = LADDER.indexOf(p), next = nextUp(beaten()), [won, lost] = recordWith(p.id)
   c.personal ??= Object.keys(myGame().mine).length > 0
+  const line = upNext()
   return `${mat(`You and ${p.name}, about to roll`, p.says ? `<p class="stage-says">${esc(p.says.hi)}</p>` : '')}
-    <div class="vs"><div>
-        <p class="small muted">${rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}` : ''}</p>
-        <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}.</p><p class="small muted">${esc(p.tip)}</p>` : ''}</div></div>
+    <div class="vs"><p class="small muted">${rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}` : ''}</p>
+      <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}</div>
     <button class="btn go" data-act="sim-go">Slap hands and roll</button>
+    ${line ? `<div class="line-card"><p class="small muted">This roll · ${esc(placeOf(line.start))}</p><h3>${esc(line.name)}</h3>
+      <ol>${line.steps.map(x => `<li class="${x.who}">${x.who === 'me' ? esc(techById(x.id).name) : esc(x.label)}</li>`).join('')}</ol>
+      <button class="link" data-act="sim-another">Give me another</button></div>`
+      : `<p class="small muted" style="margin-top:12px">${c.start === 'open' ? 'An open roll, with no sequence.' : 'No sequence starts there yet, so this one is an open roll.'}</p>`}
     <div class="ladder" role="group" aria-label="The ladder">${LADDER.map(x => face(x, c.partner === x.id)).join('')}</div>
     <p class="small muted">${next ? `Beat ${esc(next.name)} to ${LADDER.at(-1) === next ? 'clear the ladder' : 'open the next one'}.` : 'You’ve cleared the ladder. Everyone’s open for a rematch.'}</p>
-    <button class="link sim-more" data-act="sim-more" aria-expanded="${!!UI.simMore}">${UI.simMore ? 'Hide the setup' : `Change the setup (${esc(startName(c.start).toLowerCase())})`}</button>
+    <button class="link sim-more" data-act="sim-more" aria-expanded="${!!UI.simMore}">${UI.simMore ? 'Hide the setup' : 'Change the setup'}</button>
     ${UI.simMore ? setup(c) : ''}`
 }
 
@@ -48,12 +65,13 @@ function face(p, on) {
     <canvas width="112" height="112" data-face="${p.id}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
 }
 
-const startName = k => k === 'last' ? 'My last roll' : k === 'random' ? 'Surprise me' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
+const startName = k => k === 'new' ? 'Somewhere new each time' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
 
 function setup(c) {
   const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
-  const starts = [...new Set([...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'random'])]
+  const starts = [...new Set(['new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
+  const flagged = flags().map(f => ({ ...f, line: allLines().find(l => l.id === f.id) })).filter(f => f.line)
   return `<div class="sim-setup">
     <p class="field-label">Where it starts</p>
     <div class="choice-grid">${starts.map(k => pick('sim-start', k, k === 'last' ? `Recreate my last roll: ${posRole(last.roll.position, last.roll.role)}${last.roll.level && last.roll.level !== 'Unknown' ? `, ${esc(last.roll.level.toLowerCase())} belt` : ''}${last.roll.size ? `, ${esc(sizeLabel(last.roll.size))}` : ''}` : esc(startName(k)), c.start === k)).join('')}</div>
@@ -63,11 +81,14 @@ function setup(c) {
     <div class="choice-grid">${pick('sim-timing', '', 'Tap in time to finish and escape', timed())}${logged ? pick('sim-toggle', 'personal', 'Use the moves I log', !!c.personal) : ''}${caught ? pick('sim-toggle', 'rehearse', 'Rehearse my problem spots', !!c.rehearse) : ''}</div>
     <ul class="small muted fix-list">
       <li>${TURNS} turns. Points follow IBJJF scoring and count once you stabilize; near misses earn advantages. A submission ends it.</li>
-      <li>Moves you’ve drilled land more often and get a wider green zone. So does attacking after you’ve tightened your control.</li>
-      <li>From mount, the back or a front headlock, a finish takes two taps. From anywhere else, three.</li>
+      <li>Control decides how hard a finish is. With almost none, the green is a sliver and the marker flies. Each control move you land first makes it wider and slower, and with a lot it takes one tap less.</li>
+      <li>Moves you’ve drilled land more often and get a little more green. So does the right answer to what they just did.</li>
       <li>Some options are moves for the other person, like a sweep when you’re on top. Spot them, or pay for it.</li>
       ${caught ? '<li>Rehearsing, your partner goes for what has caught you from each spot.</li>' : ''}
-    </ul></div>`
+    </ul>
+    <p class="field-label">About the sequences</p>
+    <p class="small muted">Standard, widely taught sequences, plus the ones you’ve built. No coach has checked them yet. If yours teaches a step differently, tap Looks wrong on it after a roll and that sequence stops coming up.</p>
+    ${flagged.length ? `<ul class="list">${flagged.map(f => `<li><p>${esc(f.line.name)}: <span class="muted">${esc(f.step)}</span></p><div class="row-actions"><button class="btn sm ghost" data-act="sim-unflag" data-id="${esc(f.id)}">Put it back</button></div></li>`).join('')}</ul>` : ''}</div>`
 }
 
 // ---------- During the roll ----------
@@ -80,25 +101,34 @@ const board = g => `<div class="hud">
 const advs = n => n ? plural(n, 'adv', 'adv') : ''
 const where = g => g.pos + (g.role === 'Neutral' ? '' : g.role === 'Top' ? ', on top' : ', underneath')
 
+const CHANCES = ['long shot', 'hard', 'fair', 'good', 'strong']
 const KIND = { Submission: 'sub', Escape: 'def', Retention: 'def', Control: 'ctl', Transition: 'ctl' }
 function card(g, o, i) {
   const t = techById(o.id), m = masteryOf(t).level, finish = t.type === 'Submission' && !o.defend
-  return `<button class="move ${KIND[t.type] || 'go'} ${o.defend ? 'defend' : ''}" data-act="sim-move" data-i="${i}">
-    ${o.answer ? '<span class="tag good">Your answer</span>' : o.defend ? '<span class="tag">Defend</span>' : o.mine ? '<span class="tag">Your move</span>' : ''}
+  return `<button class="move ${KIND[t.type] || 'go'} ${o.defend ? 'defend' : ''} ${UI.simHint === g.turn && o.step >= 0 ? 'hinted' : ''}" data-act="sim-move" data-i="${i}">
+    ${o.answer && !(o.step >= 0) ? '<span class="tag good">Your answer</span>' : o.defend ? '<span class="tag">Defend</span>' : o.mine ? '<span class="tag">Your move</span>' : ''}
     <strong>${esc(t.name)}</strong>
-    <span class="small muted">${esc(t.type)}${finish && timed() && !g.threat ? `, ${tapsNeeded(g)} taps` : ''} ${m ? masteryPips(m) : ''}</span></button>`
+    <span class="small muted">${esc(t.type)}${finish && !g.threat ? `, ${CHANCES[controlOf(g)]}` : ''} ${m ? masteryPips(m) : ''}</span></button>`
 }
 
 function turn(g) {
   const ask = g.threat ? `They’re attacking with the ${esc(techById(g.threat.id).name.toLowerCase())}. Defend it or risk the tap.`
+    : g.pending?.line ? `${esc(g.pending.label)} What’s your answer?`
     : g.pending ? `They react: ${esc(g.pending.label.toLowerCase())}. What’s your answer?` : 'What do you do?'
+  const control = controlOf(g), step = lineStep(g), mine = g.line?.steps.filter(x => x.who === 'me').length
   return `${mat(describe(g), board(g))}
-    <p class="sim-where"><span data-where>${esc(where(g))}</span>${g.momentum ? '<b class="tag good">Momentum</b>' : ''}</p>
+    <p class="sim-where"><span data-where>${esc(where(g))}</span><span class="control" role="img" aria-label="Control: ${CONTROL[control].toLowerCase()}"><small>Control</small>${[1, 2, 3, 4].map(i => `<i class="${i <= control ? 'on' : ''}"></i>`).join('')}</span></p>
     <p class="sim-caption" role="status" data-caption>${esc(g.log[0]?.text || `${describe(g)}. Twelve turns.`)}</p>
+    ${lesson(g.log[0]?.lesson)}
     <p class="${g.threat ? 'sim-react danger' : g.pending ? 'sim-react' : 'field-label'}" data-ask>${ask}</p>
     <div class="moves" data-moves>${g.options.map((o, i) => card(g, o, i)).join('')}</div>
-    <div class="row-actions"><button class="btn sm ghost" data-act="sim-quit">Stop</button></div>`
+    <div class="row-actions sim-foot"><button class="btn sm ghost" data-act="sim-quit">Stop</button>
+      ${g.line ? `<span class="small muted">${esc(g.line.name)}: ${g.line.hit.length} of ${mine}</span>` : ''}
+      ${step && !g.threat ? `<button class="link" data-act="sim-hint">Hint</button>` : ''}</div>`
 }
+
+// Why the step you found works, or what the sequence had there.
+const lesson = l => !l || !l.ok && !l.cue ? '' : `<p class="sim-why ${l.ok ? 'ok' : ''}">${l.ok ? `<b>Why it works:</b> ${esc(l.why || 'It’s the next step in your sequence.')}` : `<b>The answer there: ${esc(techById(l.id).name.toLowerCase())}.</b> ${esc(l.why)}`}</p>`
 
 // ---------- The figures ----------
 
@@ -110,24 +140,24 @@ const hex = name => { // a theme color as #RRGGBB, for the canvas
   return '#' + rgb.map(n => Math.round(+n).toString(16).padStart(2, '0')).join('')
 }
 const beltOf = name => (BELT_LOOK[name] || BELT_LOOK[currentRank().belt] || BELT_LOOK.White).belt
-const myLook = () => ({ skin: '#C68E5E', hair: '#2A1D15', bulk: 1, belt: beltOf(), ...(nogi() ? { gi: hex('--neon'), trim: hex('--neon-2'), pants: '#1F2329' } : { gi: '#F4F3EE', trim: '#CFCBBE' }) })
 const lookOf = p => ({ ...p.look, belt: beltOf(p.belt) })
 
 let onMat = null // what the figures were last told to show
 export function mount(app) {
   const canvas = $('.stage canvas', app), g = UI.sim
   $$('[data-face]', app).forEach(c => {
-    const ctx = c.getContext('2d'), look = lookOf(PARTNERS[c.dataset.face])
+    const ctx = c.getContext('2d'), p = PARTNERS[c.dataset.face], shadow = '#6E6575'
+    const look = isOpen(p.id, beaten()) ? lookOf(p) : { bulk: p.look.bulk, bun: p.look.bun, ...Object.fromEntries(['gi', 'trim', 'skin', 'belt', 'hair'].map(k => [k, shadow])) }
     ctx.setTransform(2.7, 0, 0, 2.7, -429, -86)
-    fighter(ctx, look, { mood: { happy: true } })
+    fighter(ctx, look, { mood: { happy: true } }) // someone you haven't met yet is only an outline
   })
   if (!canvas) return
   stage.mount(canvas, [myLook(), lookOf(PARTNERS[g?.partner || setupNow().partner])], hex('--neon'))
-  const show = g || 'lobby'
+  const line = !g && upNext(), [pos, role] = (line?.start || 'Standing|Neutral').split('|'), show = g || `lobby ${pos} ${role}`
   if (onMat !== show) {
     onMat = show
     stage.closeUp(!!g?.threat)
-    stage.pose(g?.over ? stage.restScene(g.over.result) : g?.threat ? stage.finishScene(techById(g.threat.id).name, g, false) : g || { pos: 'Standing', role: 'Neutral' }, 0)
+    stage.pose(g?.over ? stage.restScene(g.over.result) : g?.threat ? stage.finishScene(techById(g.threat.id).name, g, false) : g || { pos, role }, 0)
   }
 }
 
@@ -180,8 +210,8 @@ async function takeTaps(g, tap, t) {
   if (tap.kind === 'finish') { stage.closeUp(true); put('caption', `You go for the ${t.name.toLowerCase()}.`); await stage.push(true); await stage.pose(stage.finishScene(t.name, g, true), 420) }
   for (const [i, zone] of tap.zones.entries()) {
     const last = i === tap.zones.length - 1
-    const result = await tapInTime(box, { zone, sweep: sweep * 0.94 ** i, button: tap.kind === 'defend' ? 'Escape!' : last ? 'Finish!' : 'Squeeze!',
-      label: tap.kind === 'defend' ? 'Tap in the green to get out' : `Tap in the green${tap.zones.length > 1 ? `, ${i + 1} of ${tap.zones.length}` : ''}` })
+    const result = await tapInTime(box, { zone, sweep: sweep * tap.pace * 0.94 ** i, button: tap.kind === 'defend' ? 'Escape!' : last ? 'Finish!' : 'Squeeze!',
+      label: tap.kind === 'defend' ? 'Tap in the green to get out' : `${i + 1} of ${tap.zones.length}. ${['Almost no control, so it’s tiny', 'Not much control', 'Some control', 'Good control', 'Full control'][tap.control]}` })
     if (result === 'luck') return null
     if (result !== 'hit') return result && (result === 'close' && last ? 'close' : 'miss')
     stage.hit(0.8)
@@ -202,11 +232,25 @@ function results(g) {
       <p>${esc(g.over.how.replace(/\.$/, ''))}.${first ? next ? ` <strong>${esc(next.name)} is up next.</strong>` : ' <strong>That’s the whole ladder.</strong>' : ''}</p></div></div>
     <div class="row-actions sim-again">${first && next ? `<button class="btn go" data-act="sim-next">Roll with ${esc(next.name)}</button><button class="btn ghost" data-act="sim-go">Rematch</button>` : '<button class="btn go" data-act="sim-go">Rematch</button>'}
       <button class="btn ghost" data-act="sim-quit">Pick a partner</button></div>
+    ${sequence(g)}
     ${chains(g)}
     ${worked.length ? `<h3>What worked</h3><div class="tags">${worked.map(t => `<span class="tag good">${esc(t.name)}</span>`).join('')}</div>` : ''}
     ${failed.length ? `<h3>Worth studying</h3><ul class="list">${failed.slice(0, 4).map(t => `<li><p>${esc(t.name)} <span class="small muted">${esc(t.position)} · ${esc(t.type)}</span></p>
       <div class="row-actions"><a class="btn sm ghost" href="${esc(t.link || videoSearch(t.name))}" target="_blank" rel="noopener noreferrer">Find videos</a><button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">My notes</button></div></li>`).join('')}</ul>` : ''}
     <h3>How it went</h3><ol class="sim-log">${[...g.log].reverse().map(e => `<li class="${e.worked ? 'worked' : ''}"><span class="small muted">Turn ${e.turn}</span> ${esc(e.text)}</li>`).join('')}</ol>`
+}
+
+// The sequence again, step by step, with the steps you found ticked and the reason for each.
+function sequence(g) {
+  const l = g.line
+  if (!l) return ''
+  const total = l.steps.filter(x => x.who === 'me').length, off = flags().some(f => f.id === l.id)
+  return `<h3>${esc(l.name)}: ${g.line.hit.length} of ${total} steps</h3>
+    <ol class="line-steps">${l.steps.map((x, i) => x.who === 'them' ? `<li class="them">${esc(x.label)}</li>`
+      : `<li class="me ${l.hit.includes(i) ? 'hit' : ''}"><strong>${esc(techById(x.id).name)}</strong>${l.hit.includes(i) ? ' <span class="tag good">Found it</span>' : ''}
+        ${x.why ? `<p>${esc(x.why)}</p>` : ''}${l.mine || off ? '' : `<button class="link small" data-act="sim-flag" data-i="${i}">Looks wrong</button>`}</li>`).join('')}</ol>
+    ${off ? '<p class="small muted">Taken out. It won’t come up again unless you put it back under Change the setup.</p>'
+      : l.mine ? '' : `<div class="row-actions">${UI.simSaved?.line ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(UI.simSaved.line)}">Open in Sequences</button>` : '<button class="btn sm ghost" data-act="sim-keep">Save to my sequences</button>'}</div>`}`
 }
 
 // The chains that worked, offered as sequences to drill before your next session.
@@ -229,8 +273,8 @@ function chains(g) {
 
 // Saves a chain as a new sequence, or as a branch of one that already starts with its first move.
 // The roll log's chain builder saves its chains through here too.
-export function saveChain(c, intoId, note = `From live roll on ${today()}`) {
-  const nodes = c.steps.map(s => ({ id: newId('n'), parentId: null, who: s.who, label: s.who === 'me' ? techById(s.techId).name : cap(s.label), techId: s.techId || '', note: '' }))
+export function saveChain(c, intoId, note = `From live roll on ${today()}`, name = '') {
+  const nodes = c.steps.map(s => ({ id: newId('n'), parentId: null, who: s.who, label: s.who === 'me' ? techById(s.techId).name : cap(s.label), techId: s.techId || '', note: s.note || '' }))
   const home = S.seq.find(s => s.id === intoId)
   let parentId = null, i = 0
   if (home) for (; i < nodes.length; i++) {
@@ -240,14 +284,14 @@ export function saveChain(c, intoId, note = `From live roll on ${today()}`) {
   }
   const fresh = nodes.slice(i)
   fresh.forEach((n, k) => { n.parentId = k ? fresh[k - 1].id : parentId })
-  if (fresh[0]) fresh[0].note = note
+  if (fresh[0]) fresh[0].note ||= note
   if (home) {
     if (fresh.length) save({ ...home, nodes: [...home.nodes, ...fresh] })
     toast(fresh.length ? `Added to ${home.name}. Find it in Learn → My game.` : `${home.name} already has this chain.`)
     return home.id
   }
   const moves = c.steps.filter(s => s.who === 'me').map(s => techById(s.techId).name.toLowerCase())
-  const rec = { id: newId('seq'), kind: 'seq', name: `${c.from.pos}: ${moves[0]} to ${moves[moves.length - 1]}`, position: c.from.pos, role: c.from.role, notes: note, nodes }
+  const rec = { id: newId('seq'), kind: 'seq', name: name || `${c.from.pos}: ${moves[0]} to ${moves[moves.length - 1]}`, position: c.from.pos, role: c.from.role, notes: note, nodes }
   save(rec)
   toast('Saved. Find it in Learn → My game.')
   return rec.id
@@ -263,14 +307,33 @@ function record(g) {
 
 const begin = () => {
   const c = setupNow()
-  UI.sim = newRoll(c.start === 'last' ? lastRoll()?.start : c.start, c.partner, { personal: !!c.personal, rehearse: !!c.rehearse })
+  const line = upNext()
+  UI.sim = newRoll(line?.start || keyOf(c.start), c.partner, { personal: !!c.personal, rehearse: !!c.rehearse, line })
   UI.simSaved = {}
+  UI.simLine = null
+  if (line) save({ ...S.settings, simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
   scrollTo(0, 0)
 }
 
 let busy = false
 export const actions = {
   'sim-save-chain': el => { (UI.simSaved ||= {})[el.dataset.i] = saveChain(UI.sim.chains[+el.dataset.i], el.dataset.into) },
+  'sim-another': () => { // skipped counts as seen, so it doesn't come straight back
+    const { line } = UI.simLine
+    save({ ...S.settings, simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
+    UI.simLine = null
+  },
+  'sim-hint': () => { UI.simHint = UI.sim.turn },
+  'sim-flag': el => {
+    const l = UI.sim.line, step = techById(l.steps[+el.dataset.i].id).name
+    save({ ...S.settings, simFlags: [...flags().filter(f => f.id !== l.id), { id: l.id, step, date: today() }] })
+    toast('Taken out. Ask your coach how they’d do it.')
+  },
+  'sim-unflag': el => { save({ ...S.settings, simFlags: flags().filter(f => f.id !== el.dataset.id) }) },
+  'sim-keep': () => {
+    const l = UI.sim.line
+    UI.simSaved.line = saveChain({ from: l.steps.find(x => x.at).at, steps: l.steps.map(x => x.who === 'me' ? { who: 'me', techId: x.id, note: x.why } : { who: 'them', label: x.label }) }, null, 'From live roll', l.name)
+  },
   'sim-more': () => { UI.simMore = !UI.simMore },
   'sim-start': el => { UI.simSetup.start = el.dataset.k; if (el.dataset.k === 'last') UI.simSetup.partner = lastRoll()?.partner || UI.simSetup.partner },
   'sim-toggle': el => { UI.simSetup[el.dataset.k] = !UI.simSetup[el.dataset.k] },
@@ -278,7 +341,7 @@ export const actions = {
   'sim-partner': el => { UI.simSetup.partner = el.dataset.k },
   'sim-go': begin,
   'sim-next': () => { setupNow().partner = nextUp(beaten()).id; begin() },
-  'sim-quit': () => { const p = nextUp(beaten()); if (UI.sim?.over && UI.sim.firstWin && p) setupNow().partner = p.id; UI.sim = null; busy = false },
+  'sim-quit': () => { UI.simHint = 0; const p = nextUp(beaten()); if (UI.sim?.over && UI.sim.firstWin && p) setupNow().partner = p.id; UI.sim = null; busy = false },
   // One turn: your taps if the move asks for them, then the rules, then the figures act it out.
   'sim-move': async el => {
     const g = UI.sim, i = +el.dataset.i

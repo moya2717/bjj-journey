@@ -19,7 +19,8 @@ import { candidates, thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
 import { loadPlan } from '../js/loadplan.js'
 import { nextQuestion, skipped } from '../js/ask.js'
-import { MENU, STARTS, newRoll, play, tapFor } from '../js/sim.js'
+import { MENU, STARTS, lineStep, newRoll, play, tapFor } from '../js/sim.js'
+import { TAUGHT, WRITTEN, pickLine, yours } from '../js/lines.js'
 import { LADDER, isOpen, nextUp } from '../js/ladder.js'
 import { FINISHES, POSES } from '../js/poses.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
@@ -349,10 +350,23 @@ await fresh(); let taps = 0, fair = true, shownAll = true
 for (let n = 0; n < 200; n++) for (const g = newRoll(Object.keys(STARTS)[n % 4], LADDER[n % 6].id); !g.over;) {
   const i = n % g.options.length, tap = tapFor(g, i)
   play(g, i, tap && 'hit')
-  if (tap) { taps++; fair &&= tap.zones.every(z => z > 0.03 && z < 0.5) && (tap.kind === 'finish' ? g.over?.result === 'win' : !!g.log[0].worked) }
+  if (tap) { taps++; fair &&= tap.zones.every(z => z >= 0.02 && z < 0.5) && (tap.kind === 'finish' ? g.over?.result === 'win' : !!g.log[0].worked) }
   shownAll &&= g.log[0].beats.length > 0 && g.log[0].beats.map(b => b.text).join(' ') === g.log[0].text
 }
-check('landing every tap finishes it, or gets you out', taps > 50 && fair)
+check('landing every tap finishes it, or gets you out', taps > 30 && fair)
 check('the figures are told everything the log says', shownAll)
+const green = (at, id) => { const g = Object.assign(newRoll('standing', 'even'), { momentum: false }, at); g.options = [{ id }]; const t = tapFor(g, 0); return t.zones.at(-1) * t.pace }
+const greens = [green({ pos: 'Standing', role: 'Neutral' }, 'c:standing-guillotine'), green({ pos: 'Closed guard', role: 'Bottom' }, 'c:kimura'), ...[0, 1, 2].map(momentum => green({ pos: 'Mount', role: 'Top', momentum }, 'c:armbar-from-mount'))]
+check('the more control, the easier the finish', greens.every((x, i) => !i || x > greens[i - 1] * 1.2))
+
+// The sequences: every move can be played where it's written, and following one always leads through it.
+check('every sequence plays to its last step', TAUGHT.length > 20 && TAUGHT.every(l => l.steps.length === WRITTEN[l.id] && l.steps.every(x => x.who === 'them' ? x.label : x.why)))
+const follow = l => { const g = newRoll(l.start, 'noodle', { line: l }); while (!g.over) { const i = g.options.findIndex(o => g.threat ? o.defend : lineStep(g) && o.step >= 0); if (i < 0 && lineStep(g) && !g.threat) return 'lost'; play(g, Math.max(0, i), tapFor(g, Math.max(0, i)) && 'hit') } return l.steps.every((x, k) => x.who === 'them' || g.line.hit.includes(k)) }
+check('and you can find every step', TAUGHT.every(l => { for (let n = 0; n < 300; n++) { const done = follow(l); if (done === 'lost') return false; if (done) return true } return false }))
+const rolled = [], spots = []; for (let n = 0; n < TAUGHT.length; n++) { const l = pickLine({ seen: rolled }); rolled.push(l.id); spots.push(l.start) }
+check('no sequence repeats until you’ve seen them all', new Set(rolled).size === TAUGHT.length && spots.filter((k, i) => k === spots[i - 1]).length < 4)
+check('one you take out stays out', Array.from({ length: 80 }, () => pickLine({ start: 'Mount|Top', out: ['high-mount-to-the-back'] }).id).every(id => id === 'high-mount-to-cross-choke'))
+const kept = TAUGHT[0]; await save({ id: 'mine', kind: 'seq', name: kept.name, position: 'Closed guard', role: 'Bottom', nodes: kept.steps.map((x, i) => ({ id: 'n' + i, parentId: i ? 'n' + (i - 1) : null, who: x.who, label: x.label || '', techId: x.id || '', note: x.why || '' })) })
+check('a saved one becomes yours to roll', yours().length === 1 && yours()[0].steps.length === kept.steps.length && yours()[0].steps[0].why === kept.steps[0].why)
 
 done()

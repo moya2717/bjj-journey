@@ -17,6 +17,7 @@ export const UI = {
   scenario: null,
   sim: null,
   simSetup: null,
+  simLine: null, // the sequence the next roll is built around
   libQ: '',
   libGroup: '',
   libScope: 'mine',

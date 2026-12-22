@@ -655,13 +655,24 @@ legend .hint{font-weight:500;margin-left:4px}
 .face{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;font-size:.75rem;font-weight:650;cursor:pointer;color:var(--ink)}
 .face canvas{width:100%;max-width:58px;aspect-ratio:1;border-radius:50%;background:var(--mat-soft);border:2.5px solid var(--line)}
 .face.on canvas{border-color:var(--mat);box-shadow:0 0 0 2px var(--mat)}
-.face.locked{cursor:default;color:var(--muted)}.face.locked canvas{filter:brightness(0);opacity:.28}
+.face.locked{cursor:default;color:var(--muted)}.face.locked canvas{opacity:.7}
 .face .won{position:absolute;top:-3px;right:0;width:19px;height:19px;border-radius:50%;background:var(--worked);color:var(--surface);font:700 12px/19px var(--font);text-align:center}
 .sim-more{min-height:44px}
 .sim-setup .field-label{margin-top:12px}.sim-setup .fix-list{margin-top:14px}
 .sim h3{margin-top:18px}
 .sim-where{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:1.1rem;font-weight:760}
-.sim-caption{margin-top:3px;font-weight:600;line-height:1.4;min-height:4.2em}
+.control{margin-left:auto;display:inline-flex;align-items:center;gap:3px}.control small{font-size:.75rem;font-weight:650;color:var(--muted);margin-right:3px}
+.control i{width:9px;height:14px;border-radius:3px;background:var(--line)}.control i.on{background:var(--worked)}
+.sim-why{margin:2px 0 8px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);font-size:.95rem;line-height:1.45}.sim-why.ok{background:var(--worked-soft)}
+.sim-foot{align-items:center;gap:10px}.sim-foot .link{margin-left:auto;min-height:44px}
+.move.hinted{border-color:var(--worked);box-shadow:0 0 0 3px var(--worked-soft)}
+.line-card{margin-top:16px;padding:14px 16px;border-radius:var(--r-sm);background:var(--surface-2)}.sim .line-card h3{margin:2px 0 8px;font-size:1.12rem}
+.line-card ol,.line-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.line-card li{line-height:1.35}.line-card .me,.line-steps .me strong{font-weight:700}
+.line-card .them,.line-steps .them{padding-left:12px;border-left:3px solid var(--line-strong);color:var(--muted);font-size:.95rem}
+.line-card .link{min-height:44px;margin-bottom:-10px}
+.line-steps{margin-top:10px;gap:12px}.line-steps p{margin-top:2px;font-size:.95rem}.line-steps .link{min-height:36px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.sim-caption{margin-top:3px;font-weight:600;line-height:1.4;min-height:2.8em}
 .sim [data-ask]{margin:4px 0 8px;min-height:1.5em}
 .sim-react{padding:10px 12px;border-radius:10px;background:var(--partial-soft);font-weight:650}
 .sim-react.danger{background:var(--broke-soft)}
