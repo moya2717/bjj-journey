@@ -5,6 +5,7 @@ import { BELT_LOOK, PALETTES, paletteOf } from './vocab.js'
 import { $, toast, today } from './util.js'
 import { currentRank } from './model.js'
 import { weeksOnTarget } from './analysis.js'
+import { wears } from './samurai.js'
 import * as overview from './views/overview.js'
 import * as journal from './views/journal.js'
 import * as rolls from './views/rolls.js'
@@ -34,6 +35,7 @@ import * as posmap from './views/posmap.js'
 import * as focus from './views/focus.js'
 import * as daily from './views/today.js'
 import * as loadplan from './views/loadplan.js'
+import * as samurai from './views/samurai.js'
 
 const VIEWS = {
   overview: ['Home', overview],
@@ -98,6 +100,7 @@ const actions = Object.assign(
   loadplan.actions,
   fighter.actions,
   growth.actions,
+  samurai.actions,
 )
 
 let shownView
@@ -126,7 +129,7 @@ function backButton() {
 // Light/dark and the color theme. Mirrored to localStorage so index.html can paint them before the journal loads,
 // and the status bar color follows the header.
 function applyLook() {
-  const root = document.documentElement, { theme, finish } = S.settings, palette = paletteOf(S.settings.palette)
+  const root = document.documentElement, { theme, finish } = S.settings, palette = wears(paletteOf(S.settings.palette))
   if (theme) root.dataset.theme = theme
   else delete root.dataset.theme
   if (palette !== PALETTES[0][0]) root.dataset.palette = palette
@@ -193,11 +196,15 @@ async function boot() {
   growth.watchGrowth()
   onChange(growth.watchGrowth)
   onChange(render)
+  // The way into Samurai Mode waits for a form to close first.
+  onChange(samurai.greet)
+  $('#sheet').addEventListener('close', samurai.greet)
   // Opened again the next morning, the app is often still on yesterday's screen.
   let shownOn = today()
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && shownOn !== today()) { shownOn = today(); refresh(); render() } })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && shownOn !== today()) { shownOn = today(); refresh(); render(); samurai.greet() } })
   onSaveFailed(() => toast('Not saved. Your phone may be out of space. Free some up and try again.'))
   render()
+  samurai.greet()
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // When an update finishes installing, reload once so it shows right away.
     const hadController = !!navigator.serviceWorker.controller

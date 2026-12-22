@@ -212,9 +212,9 @@ export function yours() {
 export const allLines = () => [...TAUGHT, ...yours()]
 
 // The next one: something you haven't rolled lately, from another position than last time. Yours come up
-// about one roll in three.
-export function pickLine({ start = '', seen = [], out = [] } = {}) {
-  const all = allLines(), pool = all.filter(l => !out.includes(l.id) && (!start || l.start === start)), last = all.find(l => l.id === seen.at(-1))
+// about one roll in three. `from` keeps to some of your own sequences, by id.
+export function pickLine({ start = '', seen = [], out = [], from = null } = {}) {
+  const all = allLines(), pool = all.filter(l => !out.includes(l.id) && (!start || l.start === start) && (!from || from.includes(l.id.split(':')[0]))), last = all.find(l => l.id === seen.at(-1))
   if (!pool.length) return null
   const age = l => seen.lastIndexOf(l.id), oldest = Math.min(...pool.map(age))
   let choice = pool.filter(l => age(l) === oldest)

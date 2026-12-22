@@ -13,7 +13,7 @@ The app has to live at a web address once, so your phone can download it. After 
 1. Create a free account at [github.com](https://github.com).
 2. Click **New repository**. Name it `bjj-journey`, choose **Public**, and click **Create repository**.
 3. On the new repository page, click **uploading an existing file**.
-4. Drag in everything in this folder **except** the `archive` folder: `index.html`, `manifest.webmanifest`, `sw.js`, `README.md`, and the `css`, `js` and `icons` folders. Click **Commit changes**.
+4. Drag in everything in this folder **except** the `archive` folder: `index.html`, `manifest.webmanifest`, `sw.js`, `README.md`, and the `css`, `js`, `img`, `fonts` and `icons` folders. Click **Commit changes**.
 5. Open **Settings → Pages**. Under **Branch**, pick `main` and `/ (root)`, then **Save**.
 6. After a minute your app is live at `https://YOUR-USERNAME.github.io/bjj-journey/`.
 
@@ -55,6 +55,20 @@ Home has three parts.
 **Bring to your next class**: the one thing to work on, and how hard to go. That advice is only ever about BJJ, but it counts everything you did. Class goes lighter after a big day or a heavy week, when you check in tired, and in the last days before a race (7 for a half marathon, 4 for a 10K). The day before a race is rest. It looks at your last 28 days, so a heavy week that's normal for you counts as normal. The rules live in `js/today.js`. Add a race there or in **You → Stats → Running**.
 
 There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
+
+## Samurai Mode
+
+The last six weeks before a competition. Add one in **You → Fighter → Competitions**, and the mode turns itself on 42 days out and off the day after. A race never starts it.
+
+- **Four stretches:** Forge (two weeks: settle your A-game, hard rounds), Sharpen (two weeks: take it live), Test (one week: match-length rounds from standing) and Sheathe (the last week: short, clean and light).
+- **Home** opens on the countdown and one piece of your A-game to bring to class, whichever you've worked on least. It takes the place of the usual class card. What Compete already had (the checklist and the A-game plan) is still there, with what each week is for.
+- **Live roll** starts from your A-game.
+- **Easing off:** in the week of the competition the load range drops to 50 to 70% of your usual, and class goes light for the last seven days.
+- **The look:** the app wears the Grime theme and your fighter wears a helmet. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear Grime any time.
+
+Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
+
+Grime's textures are in `img/`: alpha masks made from noise, so they take the theme's colors. The mask and the helmet are original drawings, and the lettering is Saira Stencil One (license in `fonts/OFL.txt`).
 
 ## Your fighter
 
@@ -226,6 +240,7 @@ js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
 js/today.js           how hard to take class today, and your races
+js/samurai.js         Samurai Mode: the six weeks before a competition
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats

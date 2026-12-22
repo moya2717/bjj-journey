@@ -27,7 +27,7 @@ export const PLAN_HIT = ['Stuck to it', 'Partly', 'Went another way']
 
 // Belts look the same in light and dark mode, so these are literal colors.
 // Color themes: [key, name]. The first is the default; each comes in a neon and a matte finish. The colors live in css/app.css.
-export const PALETTES = [['pink', 'Pink'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['black', 'Black'], ['white', 'White']]
+export const PALETTES = [['pink', 'Pink'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['black', 'Black'], ['white', 'White'], ['grime', 'Grime']]
 const RENAMED = { violent: 'pink', violet: 'purple', jade: 'green', ocean: 'blue', rose: 'pink' }
 
 // Your theme, or the closest one for a retired key, or the default.

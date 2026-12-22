@@ -25,6 +25,7 @@ const WHY = {
   light: 'This is a lighter week. After a few steady ones, this is where your body catches up.',
   back: 'Last week was light, so come back to your usual before going past it.',
   hurt: 'You have an active injury, so the range stays under your usual.',
+  taper: 'You compete in a few days. About half to two thirds of your usual keeps you sharp and lets your body rest.',
 }
 
 export function planPanel() {
@@ -40,7 +41,7 @@ export function planPanel() {
 }
 
 // In the weekly review: what next week should look like.
-export const nextRange = p => p.known ? `<p class="small muted">${p.mode === 'light' ? 'A lighter week comes next' : 'Next week'}: ${n(p.low)} to ${n(p.high)}, against your usual ${n(p.usual)}.</p>` : ''
+export const nextRange = p => p.known ? `<p class="small muted">${p.mode === 'light' || p.mode === 'taper' ? 'A lighter week comes next' : 'Next week'}: ${n(p.low)} to ${n(p.high)}, against your usual ${n(p.usual)}.</p>` : ''
 
 export const actions = {
   'skip-light': () => { save({ ...S.settings, lightSkip: loadPlan().from }); toast('Back to your usual range this week') },

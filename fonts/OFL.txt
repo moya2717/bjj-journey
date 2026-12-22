@@ -1,3 +1,4 @@
+Saira Stencil One (saira-stencil.woff2): Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira)
 Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

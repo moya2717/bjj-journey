@@ -4,6 +4,7 @@
 // A look is colors: { skin, hair, gi, trim, belt, bulk } and, if they have them, pants (no-gi), beard, band, bun, stripe.
 // Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
 // tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
+// kabuto is the samurai helmet worn in Samurai Mode, as { bowl, trim }: two colors.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
@@ -93,11 +94,26 @@ const part = {
     if (look.stripe) dot(...spot(13, -1), 7.5, look.hair)
     ctx.restore()
     if (look.band) line([spot(4, -11.5), spot(4, 11.5)], 4, look.band)
+    if (look.kabuto) helmet(look.kabuto, x, y, front, up)
     const eye = spot(0.5, 6.5), out = o?.tired
     if (out) line([spot(1, 4), spot(0, 8.5)], 1.8, INK)
     else dot(...eye, 1.9, INK)
     line(o?.happy ? [spot(-4.6, 2.6), spot(-6.4, 5), spot(-6.2, 7.4), spot(-4.2, 9.6)] : [spot(-6, 4.5), spot(-6, 9)], 1.7, INK)
   },
+}
+
+// Drawn in the head's own directions, so it turns with it: across is toward the face, up is up.
+function helmet({ bowl, trim }, x, y, front, up) {
+  const shape = (d, color, width = 1.7) => { const path = new Path2D(d); ctx.fillStyle = color; ctx.fill(path); if (width) { ctx.strokeStyle = INK; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(path) } }
+  ctx.save()
+  ctx.transform(front[0], front[1], up[0], up[1], x, y)
+  shape('M-9 5L-20 1L-26-11L-15-13L-9-8Z', bowl) // the neck guard, in three plates
+  ctx.strokeStyle = trim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-10, 0.5); ctx.lineTo(-21.5, -3); ctx.moveTo(-10, -4); ctx.lineTo(-23.5, -7); ctx.moveTo(-14.5, -12); ctx.lineTo(-25, -10); ctx.stroke()
+  shape('M-14.5 4C-17 17-8 22-1 22C8 22 14 15 14 5C5 8-6 8-14.5 4Z', bowl) // the bowl and its ribs
+  ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-1, 21); ctx.lineTo(-2, 7); ctx.moveTo(-9, 18.5); ctx.quadraticCurveTo(-11, 12, -9.5, 6); ctx.moveTo(6.5, 20); ctx.quadraticCurveTo(8, 13, 6.5, 7); ctx.stroke()
+  shape('M-14.5 5.5C-5 9.5 6 9 13 6L21 1.500C15 2.500 12 2 11 1.500C4 4.500-6 4.500-14.500 1.500Z', trim) // the brim
+  shape('M2 9C10 11 13 20 8 35C19 27 21 11 8 5Z', trim) // the crest, a crescent
+  ctx.restore()
 }
 
 export const far = (p, look) => { part.leg(p, look, 9, 0.74); part.arm(p, look, 5, 0.74) }

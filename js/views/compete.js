@@ -2,12 +2,14 @@
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
 import { PLACES } from '../vocab.js'
-import { $, $$, byDateAsc, daysAgo, esc, fmtDate, fmtDateLong, newId, parseD, pct, plural, posRole, rate, today } from '../util.js'
+import { $, $$, byDateAsc, daysAgo, esc, fmtDate, fmtDateLong, newId, parseD, pct, plural, posRole, today } from '../util.js'
 import { field, openSheet, radioChips, techSelect } from '../sheet.js'
-import { ageDivision, currentRank, seqById, techById } from '../model.js'
+import { ageDivision, currentRank, techById } from '../model.js'
 import { badSpots, hardestMatchup } from '../analysis.js'
 import { POINTS } from '../resources.js'
+import { MATCH_MINUTES, aGame, seqRate, seqRolls } from '../samurai.js'
 import { fold, more } from './hub.js'
+import { campPanel } from './samurai.js'
 
 const PREP = [
   ['registered', 'Registered and paid'],
@@ -20,11 +22,7 @@ const PREP = [
   ['bag', 'Bag packed: kit, ID, water, snacks, tape'],
 ]
 
-const SLOTS = [['standing', 'Standing', 'Neutral'], ['top', 'Top', 'Top'], ['bottom', 'Bottom', 'Bottom']]
 const METHODS = ['Submission', 'Points', 'Advantages', 'Penalties', 'Referee decision', 'Disqualification']
-
-// IBJJF adult match length in minutes by belt. Events can differ, so the page says so.
-const MATCH_MINUTES = { White: 5, Blue: 6, Purple: 7, Brown: 8, Black: 10 }
 
 const saveProfile = patch => save({ ...S.profile, ...patch, id: 'profile_main', kind: 'profile', example: false })
 const saveTournament = t => saveProfile({ tournaments: S.profile.tournaments.some(x => x.id === t.id) ? S.profile.tournaments.map(x => x.id === t.id ? t : x) : [...S.profile.tournaments, t] })
@@ -35,13 +33,6 @@ export function recordOf(t) {
   const m = t.matches || []
   if (!m.length) return { wins: +t.wins || 0, losses: +t.losses || 0, subs: +t.subs || 0 }
   return { wins: m.filter(x => x.result === 'Win').length, losses: m.filter(x => x.result === 'Loss').length, subs: m.filter(x => x.result === 'Win' && x.method === 'Submission').length }
-}
-
-const seqRate = s => rate(S.roll.filter(r => r.seqId === s.id))
-const seqRolls = s => S.roll.filter(r => r.seqId === s.id).length
-
-function bestSequence(role) {
-  return S.seq.filter(s => (s.role || 'Neutral') === role).sort((a, b) => (seqRate(b) ?? -1) - (seqRate(a) ?? -1) || seqRolls(b) - seqRolls(a))[0]
 }
 
 export function view() {
@@ -73,6 +64,7 @@ function prepPanel(t) {
     <div class="countdown"><div class="big">${days === 0 ? 'Today' : days}</div><div><p class="lbl">${days === 0 ? '' : days === 1 ? 'day to go' : 'days to go'}</p>
       <h2>${esc(t.name)}</h2><p class="muted">${fmtDateLong(t.date)}${t.division ? ` · ${esc(t.division)}` : ''}</p>
       <div class="row-actions"><button class="btn sm ghost" data-act="edit-comp" data-id="${t.id}">Edit</button></div></div></div>
+    ${campPanel(t)}
 
     <div class="trend-grid" style="margin-top:16px">
       <div><h3>Prep checklist <span class="small muted">${done} of ${PREP.length}</span></h3>
@@ -81,7 +73,7 @@ function prepPanel(t) {
           <span class="check-name">${esc(label)}</span></li>`).join('')}</ul></div>
 
       <div><h3>A-game plan</h3><p class="small muted">One sequence for each phase of the match. Drill these, not new moves, in the last weeks.</p>
-        ${SLOTS.map(([slot, label, role]) => planSlot(t, slot, label, role)).join('')}
+        ${aGame(t).map(g => planSlot(t, g)).join('')}
         ${spots.length || hard ? `<h3 style="margin-top:14px">Sharpen before the event</h3><ul class="small fix-list">
           ${spots.map(g => `<li>${posRole(g.position, g.role)}: ${plural(g.n, 'breakdown')} in the last 60 days</li>`).join('')}
           ${hard ? `<li>Against ${esc(hard.label)} partners: ${pct(hard.rate)} success, against ${pct(hard.others)} with everyone else</li>` : ''}</ul>` : ''}
@@ -90,10 +82,9 @@ function prepPanel(t) {
   </section>`
 }
 
-function planSlot(t, slot, label, role) {
-  const chosen = seqById(t.plan?.[slot]) || null, suggested = !chosen && bestSequence(role)
-  const shown = chosen || suggested
-  const options = [{ value: '', label: suggested ? `Suggested: ${suggested.name}` : 'Pick a sequence' }, ...S.seq.map(s => ({ value: s.id, label: s.name + (seqRolls(s) ? ` (${pct(seqRate(s))})` : '') }))]
+function planSlot(t, { slot, label, picked, seq: shown }) {
+  const suggested = !picked && shown
+  const options = [{ value: '', label: suggested ? `Suggested: ${suggested.name}` : 'Pick a sequence' }, ...S.seq.map(s => ({ value: s.id, label: s.name + (seqRolls(s).length ? ` (${pct(seqRate(s))})` : '') }))]
   const first = shown?.nodes.find(n => !n.parentId), reactions = shown && first ? shown.nodes.filter(n => n.parentId === first.id) : []
   return `<div class="plan-slot"><label class="field"><span class="field-label">${label}</span>
       <select data-plan-slot="${slot}" data-comp="${t.id}">${options.map(o => `<option value="${esc(o.value)}" ${o.value === (t.plan?.[slot] || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>

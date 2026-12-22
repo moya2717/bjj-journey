@@ -13,20 +13,25 @@ import { fighter } from '../fighter.js'
 import { tapInTime } from '../tap.js'
 import * as stage from '../stage.js'
 import { myLook } from './fighter.js'
+import { aGame, samurai } from '../samurai.js'
 
 const beaten = () => S.settings.simBeaten || []
-const setupNow = () => UI.simSetup ||= { start: 'new', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
+const setupNow = () => UI.simSetup ||= { start: samurai() ? 'match' : 'new', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
 // Tapping in time is on unless you turn it off, or your phone asks for less motion.
 const timed = () => S.settings.simTap ?? !matchMedia('(prefers-reduced-motion: reduce)').matches
 const recordWith = id => { const all = (S.settings.simLog || []).filter(r => r.who === id); return [all.filter(r => r.result === 'win').length, all.filter(r => r.result === 'loss').length] }
 
 // The sequence the next roll is built around. A new one each time, or one from the start you picked.
 const flags = () => S.settings.simFlags || []
-const keyOf = k => k === 'last' ? lastRoll()?.start : STARTS[k] ? `${STARTS[k].pos}|${STARTS[k].role}` : MENU[k] ? k : ''
+const keyOf = k => k === 'last' ? lastRoll()?.start : k === 'match' ? 'Standing|Neutral' : STARTS[k] ? `${STARTS[k].pos}|${STARTS[k].role}` : MENU[k] ? k : ''
 function upNext() {
   const c = setupNow(), start = keyOf(c.start)
   if (c.start === 'open') return null
-  if (UI.simLine?.for !== c.start) UI.simLine = { for: c.start, line: pickLine({ start, seen: S.settings.simSeen, out: flags().map(f => f.id) }) }
+  if (UI.simLine?.for !== c.start) {
+    // Close to a competition it's your A-game, or a sequence from standing until you have one.
+    const known = { seen: S.settings.simSeen, out: flags().map(f => f.id) }, game = c.start === 'match' && samurai() && aGame(samurai().t).map(g => g.seq?.id)
+    UI.simLine = { for: c.start, line: (game && pickLine({ ...known, from: game })) || pickLine({ ...known, start }) }
+  }
   return UI.simLine.line
 }
 const placeOf = k => { const [pos, role] = k.split('|'); return where({ pos, role }) }
@@ -49,7 +54,7 @@ function lobby() {
     <div class="vs"><p class="small muted">${rung < 0 ? 'Practice partner' : `Partner ${rung + 1} of ${LADDER.length}${beaten().includes(p.id) ? ', beaten' : ''}`}${won + lost ? ` · you’re ${won}–${lost}` : ''}</p>
       <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}</div>
     <button class="btn go" data-act="sim-go">Slap hands and roll</button>
-    ${line ? `<div class="line-card"><p class="small muted">This roll · ${esc(placeOf(line.start))}</p><h3>${esc(line.name)}</h3>
+    ${line ? `<div class="line-card"><p class="small muted">${c.start === 'match' && line.mine ? 'Your A-game' : 'This roll'} · ${esc(placeOf(line.start))}</p><h3>${esc(line.name)}</h3>
       <ol>${line.steps.map(x => `<li class="${x.who}">${x.who === 'me' ? esc(techById(x.id).name) : esc(x.label)}</li>`).join('')}</ol>
       <button class="link" data-act="sim-another">Give me another</button></div>`
       : `<p class="small muted" style="margin-top:12px">${c.start === 'open' ? 'An open roll, with no sequence.' : 'No sequence starts there yet, so this one is an open roll.'}</p>`}
@@ -65,12 +70,12 @@ function face(p, on) {
     <canvas width="112" height="112" data-face="${p.id}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
 }
 
-const startName = k => k === 'new' ? 'Somewhere new each time' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
+const startName = k => k === 'new' ? 'Somewhere new each time' : k === 'match' ? 'Your A-game' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
 
 function setup(c) {
   const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
-  const starts = [...new Set(['new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
+  const starts = [...new Set([...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
   const flagged = flags().map(f => ({ ...f, line: allLines().find(l => l.id === f.id) })).filter(f => f.line)
   return `<div class="sim-setup">
     <p class="field-label">Where it starts</p>

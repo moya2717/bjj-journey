@@ -11,8 +11,9 @@ import { openSheet, radioChips } from '../sheet.js'
 import { bibs, closest, comps, earned, gear } from '../gear.js'
 import { suggestion } from '../today.js'
 import { POSE, between, fighter } from '../fighter.js'
+import { samurai } from '../samurai.js'
 
-const W = 360, H = 290, GOLD = '#F5B301'
+const W = 360, H = 290, GOLD = '#F5B301', BLADE = '#F9C80E'
 const AXIS_COLORS = ['#FF5DA2', '#22D3EE', '#FBBF24', '#A3E635', '#C084FC', '#FB7185']
 export const patchColor = i => AXIS_COLORS[i]
 
@@ -42,7 +43,7 @@ export function myLook(pick = S.settings.fighter) {
   const f = { ...STARTER, ...pick }, rank = currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
   const kit = nogi() ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: f.gi === GIS[0] ? '#CFCBBE' : '#15151B' }
   return { skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '', ...kit, bulk: 1,
-    belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : '',
+    belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: samurai() ? BLADE : level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : '',
     patches: AXIS_COLORS.map((color, i) => g['patch' + i].got ? { color, level: g['patch' + i].got } : null) }
 }
 
@@ -151,7 +152,8 @@ const breathe = (p, t) => p.map((v, i) => i % 2 && (i < 4 || (i > 5 && i < 14)) 
 export function mountFighter(root) {
   const canvas = root.querySelector('#fighter')
   if (!canvas) return
-  const look = myLook(), home = resting() ? 'rest' : 'stand', mood = { happy: true }
+  // The helmet is for standing around in: it comes off to roll, and the headband stays.
+  const look = { ...myLook(), kabuto: samurai() && { bowl: '#2A261C', trim: BLADE } }, home = resting() ? 'rest' : 'stand', mood = { happy: true }
   pose = POSE[home]; queue = []
   if (calm()) { canvas.play = () => {}; return draw(canvas, pose, look, undefined, mood) }
   let from = pose, start = 0

@@ -1,4 +1,5 @@
 // Home, in three parts: one question that leads into your log, your week, and what to bring to your next class.
+// In the six weeks before a competition, the class card becomes the Samurai Mode one and goes first.
 import { S, save } from '../store.js'
 import { esc, hrs, isoDate, plural, today, weekStart } from '../util.js'
 import { fmtDist, output } from '../load.js'
@@ -8,10 +9,13 @@ import { nextQuestion, skipped } from '../ask.js'
 import { rangeBar, sofar } from './loadplan.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { bjjCard } from './today.js'
+import { samurai } from '../samurai.js'
+import { samuraiCard } from './samurai.js'
 
 export function view() {
   const fresh = !S.session.length && !S.activity.length && !S.roll.length
-  return `<h1 class="sr">Home</h1>${askCard()}${fresh ? welcome() : weekCard() + bjjCard()}`
+  const camp = samurai()
+  return `<h1 class="sr">Home</h1>${camp ? samuraiCard() : ''}${askCard()}${fresh ? welcome() : weekCard() + (camp ? '' : bjjCard())}`
 }
 
 // One question at a time. An answer opens the right log or saves with that tap, and the next one takes its place.

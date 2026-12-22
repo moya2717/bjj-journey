@@ -7,14 +7,19 @@ import { RACES, nextRace, races, suggestion } from '../today.js'
 import { activeInjuries, duration, injuryName } from '../body.js'
 
 export function bjjCard() {
-  const s = suggestion(), plan = nextPlan(), idea = plan ? { text: plan.text, why: 'You planned this one' } : todaysFocus()[0], hurt = activeInjuries()
+  const s = suggestion(), plan = nextPlan(), idea = plan ? { text: plan.text, why: 'You planned this one' } : todaysFocus()[0]
   return `<section class="today ${s.kind}" aria-labelledby="today-h">
     <div class="history-head"><p class="w-lbl">Bring to your next class</p>${nextEvent()}</div>
     ${idea ? `<div><h2 id="today-h">${esc(idea.text)}</h2><p class="small muted">${esc(idea.why)}</p></div>` : '<h2 id="today-h">One thing to fix</h2><p class="small muted">Answer the questions after class, and what you want to fix waits for you here.</p>'}
     <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>
-    ${hurt.length ? `<button class="hurt-line" data-act="tab" data-view="injuries"><b>${hurt.length === 1 ? 'Active injury' : `${hurt.length} active injuries`}</b> ${esc(hurt.slice(0, 2).map(i => `${injuryName(i)}, ${duration(i).toLowerCase()}`).join('; '))}</button>` : ''}
+    ${hurtLine()}
     <button class="card-link" data-act="tab" data-view="focus">Your focus and other ideas</button>
   </section>`
+}
+
+export function hurtLine() {
+  const hurt = activeInjuries()
+  return hurt.length ? `<button class="hurt-line" data-act="tab" data-view="injuries"><b>${hurt.length === 1 ? 'Active injury' : `${hurt.length} active injuries`}</b> ${esc(hurt.slice(0, 2).map(i => `${injuryName(i)}, ${duration(i).toLowerCase()}`).join('; '))}</button>` : ''
 }
 
 const raceName = r => r.name || r.distance

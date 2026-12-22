@@ -2,6 +2,7 @@
 [data-garmin] p{margin:0}
 /* The font ships with the app, so opening it never contacts anyone. License: fonts/OFL.txt */
 @font-face{font-family:'Archivo';src:url('../fonts/archivo.woff2') format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:'Saira Stencil';src:url('../fonts/saira-stencil.woff2') format('woff2');font-display:swap}
 
 :root{
   --paper:#ECEFF1; --surface:#FFFFFF; --surface-2:#F5F7F8; --ink:#15202A; --muted:#56636F; --line:#D2D9DF; --line-strong:#AEB8C1;
@@ -1422,10 +1423,11 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .vid-filters{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .vid-filters .pos-filter{margin-bottom:0}
 
-/* ---------- Palettes: 6 colors, each in a neon and a matte finish ----------
+/* ---------- Palettes: 7 colors, each in a neon and a matte finish ----------
    Set on <html data-palette data-finish>, and on each swatch in Settings so it previews its own colors.
    light-dark() follows the light/dark choice; Black is always dark and White always light.
    Neon: deep darks, saturated accent, soft glow. Matte: lifted charcoal and off-white, muted accent, no glow.
+   Grime also changes the lettering and adds texture (see Grime, below).
    Pink neon is the default (no data-palette); the cyan values on :root above are only a fallback.
    --chrome is the header color, also used for the iOS status bar. */
 /* Pink, neon */
@@ -1446,6 +1448,9 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 /* White, neon */
 :root[data-palette="white"],[data-palette="white"]{--paper:#F0F2F4; --surface:#FDFDFF; --surface-2:#F4F6F8; --ink:#16181C; --muted:#585B61; --line:#D8DBDF; --line-strong:#B2B5BB; --mat:#18181B; --mat-ink:#FFFFFF; --mat-soft:#DEDEE0; --neon:#18181B; --neon-2:#5B6270; --heat0:#E6E8EA; --heat1:#B3B5B7; --heat2:#818285; --heat3:#252629; --heat4:#18181B; --g-off:#18181B; --g-ctl:#B45309; --g-def:#0E7490; --l-mat:#18181B; --l-run:#5B6270; --l-other:#D97706; --l-lift:#4D7C0F; --chrome:#EBEBED; --worked:#1B6E4C; --partial:#A86F07; --broke:#BF262C; --worked-soft:#DCEFE5; --partial-soft:#F5E9CF; --broke-soft:#F6DCDD; --shadow-1:0 1px 2px rgba(21,32,42,.05),0 4px 14px rgba(21,32,42,.06); --shadow-2:0 2px 6px rgba(21,32,42,.08),0 14px 36px rgba(21,32,42,.16); color-scheme:light;
   --st-sky:#0F1114; --st-sky-2:#1C1F23; --st-0:#42454A; --st-dim:#33363B; --st-halo:#24272B; --st-halo-line:#32353B; --st-ink:#E9EBEE; --st-muted:#A3A6AC; --st-glow:#18181B; --glow-strength:0.45}
+/* Grime, neon: a yellow wall with black ink by day, black with yellow paint by night. Its texture is further down. */
+:root[data-palette="grime"],[data-palette="grime"]{--paper:light-dark(#F2C318,#0A0906); --surface:light-dark(#FFF5CF,#14120B); --surface-2:light-dark(#FBE9A9,#1F1B10); --ink:light-dark(#16120A,#F5EDD3); --muted:light-dark(#574A21,#B8AC86); --line:light-dark(#E0C774,#342E1C); --line-strong:light-dark(#A68C35,#5C5232); --mat:light-dark(#16120A,#F9C80E); --mat-ink:light-dark(#FFD321,#14100A); --mat-soft:light-dark(#F6DB72,#2E2608); --neon:light-dark(#A87C00,#F9C80E); --neon-2:light-dark(#674000,#E9DFC0); --heat0:light-dark(#F4E2A0,#1F1B10); --heat1:light-dark(#E3C045,#4A3D0C); --heat2:light-dark(#A98514,#7D660E); --heat3:light-dark(#54430F,#BD980D); --heat4:light-dark(#16120A,#F9C80E); --g-off:light-dark(#16120A,#F9C80E); --g-ctl:light-dark(#853A00,#F08A3C); --g-def:light-dark(#0E6A78,#6FD0D8); --l-mat:light-dark(#16120A,#F9C80E); --l-run:light-dark(#A07800,#E9DFC0); --l-other:light-dark(#853A00,#F08A3C); --l-lift:light-dark(#6F6A55,#8D8463); --worked:light-dark(#17532C,#7CCB7F); --partial:light-dark(#853A00,#F08A3C); --broke:light-dark(#961A14,#FF6F61); --worked-soft:light-dark(#DDEBC0,#1C2E17); --partial-soft:light-dark(#F9DDAE,#38220E); --broke-soft:light-dark(#F8D3B8,#3D1712); --chrome:#0F0D08;
+  --st-sky:#0E0C07; --st-sky-2:#1C180D; --st-0:#4E472F; --st-dim:#3A341F; --st-halo:#2A2514; --st-halo-line:#3C3520; --st-ink:#F5EDD3; --st-muted:#B8AC86; --st-glow:#F9C80E; --glow-strength:0.35}
 /* Pink, matte */
 :root:not([data-palette])[data-finish="matte"],:root[data-palette="pink"][data-finish="matte"],[data-palette="pink"][data-finish="matte"]{--paper:light-dark(#EEEAF1,#1C161F); --surface:light-dark(#FAF6FC,#251F29); --surface-2:light-dark(#F2EEF5,#2E2733); --ink:light-dark(#231F26,#E8E4EB); --muted:light-dark(#5E5663,#AEA5B4); --line:light-dark(#D9D3DC,#3C3441); --line-strong:light-dark(#B4AEB8,#564D5D); --mat:light-dark(#954E71,#D589B0); --mat-ink:light-dark(#FFFFFF,#120917); --mat-soft:light-dark(#EFE1EA,#2F222E); --neon:light-dark(#954E71,#D589B0); --neon-2:light-dark(#64519E,#B8B2D5); --heat0:light-dark(#EAE6EE,#2E2733); --heat1:light-dark(#D9C3D1,#4F3B4C); --heat2:light-dark(#C6A0B4,#745168); --heat3:light-dark(#9C5A7A,#B17495); --heat4:light-dark(#954E71,#D589B0); --g-off:light-dark(#954E71,#D589B0); --g-ctl:light-dark(#93634A,#D0B47A); --g-def:light-dark(#4A6F7D,#84C3D0); --l-mat:light-dark(#954E71,#D589B0); --l-run:light-dark(#64519E,#B8B2D5); --l-other:light-dark(#936540,#D0B47A); --chrome:light-dark(#F5EDF5,#2E2530);
   --st-sky:#150E19; --st-sky-2:#24192B; --st-0:#4B4053; --st-dim:#3C3144; --st-halo:#2C2134; --st-halo-line:#3D2F45; --st-ink:#EEE8F3; --st-muted:#ADA0B5; --st-glow:#D589B0; --glow-strength:0}
@@ -1464,11 +1469,14 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 /* White, matte */
 :root[data-palette="white"][data-finish="matte"],[data-palette="white"][data-finish="matte"]{--paper:#EBECED; --surface:#F7F8F9; --surface-2:#EFF0F1; --ink:#202122; --muted:#58595B; --line:#D5D6D7; --line-strong:#B0B1B2; --mat:#44464D; --mat-ink:#FFFFFF; --mat-soft:#E0E1E3; --neon:#44464D; --neon-2:#5E6269; --heat0:#E6E8EA; --heat1:#C0C2C5; --heat2:#999BA0; --heat3:#505258; --heat4:#44464D; --g-off:#44464D; --g-ctl:#93634A; --g-def:#4A6F7D; --l-mat:#44464D; --l-run:#5E6269; --l-other:#936540; --chrome:#EDEEF0; --worked:#1B6E4C; --partial:#A86F07; --broke:#BF262C; --worked-soft:#DCEFE5; --partial-soft:#F5E9CF; --broke-soft:#F6DCDD; --shadow-1:0 1px 2px rgba(21,32,42,.05),0 4px 14px rgba(21,32,42,.06); --shadow-2:0 2px 6px rgba(21,32,42,.08),0 14px 36px rgba(21,32,42,.16); color-scheme:light;
   --st-sky:#101112; --st-sky-2:#1D1F21; --st-0:#444548; --st-dim:#353639; --st-halo:#252629; --st-halo-line:#343538; --st-ink:#EAEBEC; --st-muted:#A4A6A8; --st-glow:#888A92; --glow-strength:0}
+/* Grime, matte */
+:root[data-palette="grime"][data-finish="matte"],[data-palette="grime"][data-finish="matte"]{--paper:light-dark(#D9BC5C,#1B1913); --surface:light-dark(#F4ECD2,#25221A); --surface-2:light-dark(#EADFB9,#2F2B20); --ink:light-dark(#211D14,#EAE4D0); --muted:light-dark(#54492A,#B3AA8D); --line:light-dark(#D2C390,#3E392B); --line-strong:light-dark(#9F8E55,#645C44); --mat:light-dark(#2A2518,#D9B84A); --mat-ink:light-dark(#EBCD62,#14100A); --mat-soft:light-dark(#E3CF8B,#37301A); --neon:light-dark(#94761F,#D9B84A); --neon-2:light-dark(#5C4519,#D8CFB4); --heat0:light-dark(#E8DDB8,#2F2B20); --heat1:light-dark(#CDB868,#51461F); --heat2:light-dark(#98833B,#7C6A2C); --heat3:light-dark(#5A4D26,#AD933D); --heat4:light-dark(#2A2518,#D9B84A); --g-off:light-dark(#2A2518,#D9B84A); --g-ctl:light-dark(#853A00,#F08A3C); --g-def:light-dark(#0E6A78,#6FD0D8); --l-mat:light-dark(#2A2518,#D9B84A); --l-run:light-dark(#927A33,#D8CFB4); --l-other:light-dark(#853A00,#F08A3C); --l-lift:light-dark(#6F6A55,#8D8463); --worked:light-dark(#17532C,#7CCB7F); --partial:light-dark(#853A00,#F08A3C); --broke:light-dark(#961A14,#FF6F61); --worked-soft:light-dark(#DDEBC0,#1C2E17); --partial-soft:light-dark(#F9DDAE,#38220E); --broke-soft:light-dark(#F8D3B8,#3D1712); --chrome:#1D1A12;
+  --st-sky:#14120C; --st-sky-2:#232015; --st-0:#514A36; --st-dim:#3E3827; --st-halo:#2E2A1C; --st-halo-line:#403A28; --st-ink:#EEE7D2; --st-muted:#B3AA8D; --st-glow:#D9B84A; --glow-strength:0}
 /* Theme picker: each swatch is a tiny screen in its own palette */
 .theme-setting{flex-direction:column;align-items:stretch}
 .theme-setting .seg{align-self:flex-start}
 .theme-sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (min-width:700px){.theme-sws{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:700px){.theme-sws{grid-template-columns:repeat(7,minmax(0,1fr))}}
 .theme-sw{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:var(--r);border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-width:0}
 .theme-sw[aria-checked="true"]{border-color:var(--mat);box-shadow:0 0 0 1px var(--mat)}
 .sw-card{display:flex;flex-direction:column;gap:5px;height:40px;padding:7px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--neon) 50%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--neon) calc(30% * var(--glow-strength)),transparent)}
@@ -1721,4 +1729,72 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 @media (prefers-reduced-motion:no-preference){
   #grew:not([hidden]){animation:rise .4s var(--spring)}
   @keyframes rise{from{transform:translateY(24px);opacity:0}}
+}
+
+/* ---------- Grime: what the black and yellow theme adds to its colors ----------
+   Stencil lettering, a brush stroke behind each title, paint running down from the header and dirt on the walls.
+   The textures are alpha masks (img/), so they take their color from the theme. Text you read stays plain. */
+:root[data-palette="grime"],#way-in{--stencil:'Saira Stencil','Archivo','Helvetica Neue',Arial,sans-serif}
+:root[data-palette="grime"]{--r-sm:3px;--r:5px;--r-lg:6px;--soft-glow:none}
+:root[data-palette="grime"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--mat);opacity:.2;-webkit-mask:url(../img/grain.png) 0 0/420px;mask:url(../img/grain.png) 0 0/420px}
+:root[data-palette="grime"] :is(h1,h2:not(.w-lbl),.brand,.big,.dojo-big,.sam-days,.room-lv b,.st-lv b,.side-v){font-family:var(--stencil);font-weight:400;letter-spacing:.01em}
+:root[data-palette="grime"] .page-head h1,:root[data-palette="grime"] .sub-head h1{position:relative;z-index:0;flex:0 1 auto;width:fit-content;padding:7px 36px 8px 14px;margin-left:-6px;color:var(--mat-ink);text-transform:uppercase;font-size:1.75rem}
+:root[data-palette="grime"] .sub-head h1{font-size:1.25rem}
+:root[data-palette="grime"] :is(.page-head,.sub-head) h1::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--mat);-webkit-mask:url(../img/brush.png) 0 0/100% 100%;mask:url(../img/brush.png) 0 0/100% 100%}
+:root[data-palette="grime"] .belt{--ink:#F9C80E;--muted:#C9BD95;background:var(--chrome);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-palette="grime"] .top{box-shadow:none}
+:root[data-palette="grime"] .top::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;pointer-events:none;background:var(--chrome);-webkit-mask:url(../img/drips.svg) 0 -1px/390px 24px repeat-x;mask:url(../img/drips.svg) 0 -1px/390px 24px repeat-x}
+:root[data-palette="grime"] .subnav{background:var(--chrome);border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none;--muted:#C9BD95}
+:root[data-palette="grime"] .subnav button{background:rgba(249,200,14,.08);color:#D8CCA4}
+:root[data-palette="grime"] .subnav button[aria-current="page"]{background:#F9C80E;color:#14100A;box-shadow:none}
+:root[data-palette="grime"] :is(.panel,.hero,.today,.ask,.room-card,.entry,.dojo-tile,.dojo-row){border-color:var(--line-strong);box-shadow:none}
+:root[data-palette="grime"] :is(.btn,.subnav button,.bottombar .plus span,.chip span,.seg,.seg button){border-radius:3px}
+/* Worn paint on the big solid shapes: the main buttons and the + button. */
+:root[data-palette="grime"] .btn:not(.ghost):not(.danger):not(.done),#way-in .btn{position:relative;z-index:0;background:none;border-color:transparent;box-shadow:none;color:var(--mat-ink);font-weight:750}
+:root[data-palette="grime"] .btn:not(.ghost):not(.danger):not(.done)::before,#way-in .btn::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:3px;background:var(--mat);-webkit-mask:url(../img/worn.png) 0 -205px/300px;mask:url(../img/worn.png) 0 -205px/300px}
+
+/* ---------- Samurai Mode ---------- */
+.mask{display:block;fill:var(--mat);flex:none;-webkit-mask:url(../img/worn.png) 0 0/260px;mask:url(../img/worn.png) 0 0/260px}
+.sam-head{display:flex;align-items:center;gap:14px}
+.sam-head .mask{width:112px;height:112px;margin:-4px 0 -4px -6px}
+.sam-head .w-lbl{font-size:.8rem;font-stretch:100%;color:var(--mat);margin-bottom:4px}
+.sam-days{display:flex;align-items:center;gap:10px;line-height:1.15;font-size:1.05rem;overflow-wrap:anywhere}
+.sam-days b{flex:none;font-size:3.6rem;line-height:.85;font-weight:inherit;font-variant-numeric:tabular-nums}
+.samurai{gap:12px}
+.samurai .sam-bring h3{font-size:1.25rem;line-height:1.2;margin:2px 0}
+.samurai .row-actions{margin-top:0}
+.samurai .btn{flex:1 1 auto}
+.sam-track{display:flex;gap:4px;font-size:.78rem;font-weight:650;color:var(--muted)}
+.sam-track>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sam-track>span>span{display:flex;gap:4px}
+.sam-track i{flex:1;height:9px;background:color-mix(in srgb,var(--ink) 14%,transparent);transform:skewX(-24deg)}
+.sam-track i.on{background:var(--mat)}
+.sam-track .on{color:var(--ink)}
+.sam-openers{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-weight:650}
+.sam-openers .w-lbl{display:block}
+.sam-later{margin-top:14px}
+.sam-plan{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.sam-plan .link{align-self:flex-start;min-height:44px}
+
+/* The way in: the whole screen, once. */
+#way-in{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0;background:var(--paper);color:var(--ink);box-shadow:none;animation:none;--paper:#0A0906;--ink:#F5EDD3;--mat:#F9C80E;--mat-ink:#14100A;--muted:#B8AC86}
+#way-in::backdrop{background:#0A0906}
+#way-in::before{content:"";position:fixed;inset:0;background:var(--mat);opacity:.22;-webkit-mask:url(../img/grain.png) 0 0/420px;mask:url(../img/grain.png) 0 0/420px}
+.way{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+.way .mask{width:min(68vw,300px,38vh);height:auto;aspect-ratio:1}
+.way h1{position:relative;z-index:0;font-family:var(--stencil);font-weight:400;text-transform:uppercase;font-size:clamp(1.9rem,9.4vw,3rem);letter-spacing:0;color:var(--mat-ink);padding:14px 50px 16px 28px}
+.way h1::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--mat);-webkit-mask:url(../img/brush.png) 0 0/100% 100%;mask:url(../img/brush.png) 0 0/100% 100%}
+.way .sam-days{font-family:var(--stencil);color:var(--mat);text-align:left;font-size:1.2rem}
+.way p:not(.sam-days){max-width:30ch;color:var(--ink)}
+.way .btn{min-width:200px;font-size:1.1rem;margin-top:6px}
+.way .link{min-height:44px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .way .mask{animation:way-mask .7s .1s cubic-bezier(.2,.8,.2,1) both}
+  .way h1::before{animation:way-stroke .45s .75s cubic-bezier(.6,0,.2,1) both}
+  .way h1{animation:way-ink .01s .9s both}
+  .way>:is(.sam-days,p,.btn,.link){animation:way-up .5s 1.15s both}
+  @keyframes way-mask{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
+  @keyframes way-stroke{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes way-ink{from{color:transparent}}
+  @keyframes way-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 }

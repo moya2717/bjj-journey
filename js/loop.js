@@ -9,6 +9,7 @@ import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { suggestedGame } from './rounds.js'
 import { focusBlock, isHere, weekLine } from './focus.js'
+import { nextBlade } from './samurai.js'
 
 // ---------- Today's focus ----------
 
@@ -58,10 +59,11 @@ function logIdeas(position) {
 // Sessions with a short "Something that worked" or "Something to fix" note, newest first.
 export const recentNotes = (key, days) => S.session.filter(s => s.date >= daysAgo(days) && s[key] && s[key].length <= 140).sort(byDateDesc)
 
-// Up to 3 things worth taking into your next class: this week's focus first, then the ideas above.
+// Up to 3 things worth taking into your next class: your A-game close to a competition, then this week's
+// focus, then the ideas above.
 export const todaysFocus = () => cached('todaysFocus', () => {
-  const wf = weekFocus(), seen = new Set()
-  return [...(wf ? [{ ...wf, why: 'Your focus this week' }] : []), ...focusIdeas()].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
+  const wf = weekFocus(), blade = nextBlade(), seen = new Set()
+  return [...(blade ? [blade] : []), ...(wf ? [{ ...wf, why: 'Your focus this week' }] : []), ...focusIdeas()].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
 })
 
 // The plan waiting for your next session log, if you picked one.

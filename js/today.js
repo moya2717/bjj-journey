@@ -7,6 +7,7 @@ import { activeInjuries, injuryName } from './body.js'
 import { loadOf } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { readiness } from './loop.js'
+import { samurai } from './samurai.js'
 
 // Your races. A date is all they need: in the last days before one, BJJ goes light to save your legs.
 const SAVE_LEGS = { '5K': 3, '10K': 4, 'Half marathon': 7, Marathon: 10, 'Other race': 4 }
@@ -57,13 +58,13 @@ export function pick(day, { body = {}, already = [] } = {}) {
 
   const plan = loadPlan(day, already.length ? day : yesterday), limit = Math.max(6, h.best)
   if (plan.state === 'over') return rest('Everything you’ve trained this week already adds up to well past your usual.')
-  if (plan.mode === 'light' && plan.now >= plan.high) return rest('This is your lighter week, and you’ve done enough of it.')
+  if (['light', 'taper'].includes(plan.mode) && plan.now >= plan.high) return rest(`This is your lighter week${plan.mode === 'taper' ? ` before ${event.name}` : ''}, and you’ve done enough of it.`)
   if (h.streak > limit && h.streak <= limit + 2) return rest(`You’ve trained ${h.streak} days in a row, more than you usually do.`)
 
   // Reasons to keep class light, most important first.
   const raced = races().find(r => { const n = daysTo(r.date, day); return n > 0 && n <= 3 })
   const ease = inDays(race) <= (SAVE_LEGS[race?.distance] || 4) ? `${cap(raceName(race))} is ${plural(inDays(race), 'day')} away, so save your legs.`
-    : inDays(event) <= 3 ? `${event.name} is ${plural(inDays(event), 'day')} away, so stay fresh for it.`
+    : inDays(event) <= (samurai(day) ? 7 : 3) ? `${event.name} is ${plural(inDays(event), 'day')} away, so stay fresh for it.`
     : raced ? 'You raced this week, so let your legs come back.'
     : body.light ? `Going easy today: ${body.light}.`
     : h.idle ? 'Nothing is logged for the last week. If you had time off, ease back in.'

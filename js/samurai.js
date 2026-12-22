@@ -1,0 +1,68 @@
+// Samurai Mode: the last six weeks before a competition. It turns itself on for the next one in Compete and is
+// over the day after. Nothing is stored but your say in it, in settings.samurai: { id, off, plain }. id is the
+// competition it's about (so you've been asked), off means you left the mode for that one, and plain keeps your
+// own theme on. Everything else is worked out from the date.
+import { S, cached } from './store.js'
+import { byDateAsc, isoDate, parseD, rate, today } from './util.js'
+import { seqById } from './model.js'
+
+export const DAYS = 42
+
+// What each stretch is for. `bring` turns a sequence from your A-game into the thing to do in your next class.
+// General competition habits, not a coach's plan for you, and the app says so.
+export const PHASES = [
+  { id: 'forge', name: 'Forge', weeks: 2, line: 'Settle on your A-game and put the hard rounds in now.', bring: n => `${n}: drill it`,
+    todo: ['Pick one sequence each for standing, top and bottom. No collecting new moves until this is over.', 'Hard rounds belong here, while there’s time to recover from them.', 'Start at least one round a class standing.'] },
+  { id: 'sharpen', name: 'Sharpen', weeks: 2, line: 'Take your A-game live, starting where it goes wrong.', bring: n => `${n}: land it live`,
+    todo: ['Start rounds from the first step of your A-game, and from the spots that give you trouble.', 'Find the partners who beat you.', 'When you score, hold it for three seconds before you move on.'] },
+  { id: 'test', name: 'Test', weeks: 1, line: 'Match-length rounds, from standing, with the score kept.', bring: n => `${n}: run it in a match-length round`,
+    todo: ['Ask for rounds as long as your match, standing, with points.', 'Practice being two points ahead with a minute left, and two behind.', 'This is the last week for hard rounds.'] },
+  { id: 'sheathe', name: 'Sheathe', weeks: 1, line: 'The work is done. Shorter classes, clean moves, no hard rounds.', bring: n => `${n}: flow through it, light`,
+    todo: ['Keep your moves crisp and your classes short. Nothing new.', 'Finish the checklist early, so the last day is empty.', 'Sleep counts for more than one more round.'] },
+]
+
+// How long a match lasts for adults by belt under IBJJF rules, in minutes. Events can differ, so the pages say so.
+export const MATCH_MINUTES = { White: 5, Blue: 6, Purple: 7, Brown: 8, Black: 10 }
+
+const daysTo = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
+export const nextCompetition = (day = today()) => [...S.profile.tournaments].sort(byDateAsc).find(t => t.date >= day)
+export const startOf = t => { const d = parseD(t.date); d.setDate(d.getDate() - DAYS); return isoDate(d) }
+
+// The six weeks you're in, whether or not you've left the mode; null outside them.
+export const runUp = (day = today()) => cached('runUp ' + day, () => {
+  const t = nextCompetition(day), days = t && daysTo(day, t.date)
+  if (!t || days > DAYS) return null
+  const week = Math.min(6, 7 - Math.ceil(days / 7)), say = S.settings.samurai?.id === t.id ? S.settings.samurai : null
+  let left = week
+  return { t, days, week, phase: PHASES.find(p => (left -= p.weeks) <= 0), asked: !!say, off: !!say?.off, plain: !!say?.plain }
+})
+export const samurai = day => { const c = runUp(day); return c && !c.off ? c : null }
+
+// ---------- The theme ----------
+
+// The mode wears Grime without touching your own theme, so that's there when it ends. Picking another theme
+// during the mode keeps the mode and puts yours on; picking Grime goes back.
+export const LOOK = 'grime'
+export const wears = own => { const c = samurai(); return c && !c.plain ? LOOK : own }
+export function pickTheme(key) {
+  const c = samurai()
+  return !c ? { palette: key } : { ...(key === LOOK ? {} : { palette: key }), samurai: { id: c.t.id, plain: key !== LOOK } }
+}
+
+// ---------- Your A-game ----------
+
+const SLOTS = [['standing', 'Standing', 'Neutral'], ['top', 'Top', 'Top'], ['bottom', 'Bottom', 'Bottom']]
+export const seqRolls = s => S.roll.filter(r => r.seqId === s.id)
+export const seqRate = s => rate(seqRolls(s))
+const bestSequence = role => S.seq.filter(s => (s.role || 'Neutral') === role).sort((a, b) => (seqRate(b) ?? -1) - (seqRate(a) ?? -1) || seqRolls(b).length - seqRolls(a).length)[0]
+
+// One sequence for each phase of the match: the one you picked for this competition, else your best from there.
+export const aGame = t => SLOTS.map(([slot, label, role]) => { const picked = seqById(t.plan?.[slot]); return { slot, label, picked, seq: picked || bestSequence(role) } })
+
+// The piece of it to bring to class: whichever you've worked on least since the six weeks began.
+export function nextBlade(c = samurai()) {
+  if (!c?.days) return null
+  const from = startOf(c.t), reps = s => { const mine = s.nodes.filter(n => n.who === 'me').map(n => n.techId); return seqRolls(s).filter(r => r.date >= from).length + S.session.filter(x => x.date >= from && (x.drilled || []).some(id => mine.includes(id))).length }
+  const least = aGame(c.t).filter(g => g.seq).map(g => ({ ...g, n: reps(g.seq) })).sort((a, b) => a.n - b.n)[0]
+  return least ? { text: c.phase.bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, why: `Your A-game, ${least.label.toLowerCase()}` } : null
+}

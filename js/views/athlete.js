@@ -22,6 +22,7 @@ import { goalsPanel } from './goals.js'
 import { goalStatus } from '../goals.js'
 import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
+import { pickTheme, samurai, wears } from '../samurai.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, output, paceOf, runStats, runs } from '../load.js'
 
 // Your fighter leads, then what grew, what grows next and your game map. Records and settings sit below.
@@ -125,7 +126,7 @@ export function mount(root) {
   $('#look-picker')?.addEventListener('click', e => {
     const b = e.target.closest('[data-palette],[data-pick-finish]')
     if (!b) return
-    look = { ...look, ...(b.dataset.pickFinish ? { finish: b.dataset.pickFinish } : { palette: b.dataset.palette }) }
+    look = { ...look, ...(b.dataset.pickFinish ? { finish: b.dataset.pickFinish } : pickTheme(b.dataset.palette)) }
     const pick = () => save({ ...S.settings, ...look })
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(pick).ready.catch(() => {}) // skipped if you tap again mid-fade
     else pick()
@@ -293,10 +294,10 @@ function dataPanel() {
       <label class="setting"><span>Weekly session target</span><input type="number" id="weekly-target" min="1" max="14" inputmode="numeric" value="${esc(S.settings.weeklyTarget || 3)}"></label>
       <label class="setting"><span>Run distances in</span>${selectEl('', [{ value: 'mi', label: 'Miles' }, { value: 'km', label: 'Kilometers' }], distUnit(), 'id="dist-unit"')}</label>
       <label class="setting"><span>Look</span>${selectEl('', [{ value: '', label: 'Match my phone' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }], S.settings.theme || '', 'id="theme"')}</label>
-      <div class="setting theme-setting" id="look-picker"><span id="palettes-label">Theme <span class="hint">Neon glows; Matte is calmer and easier to read in bright light. Black and White stay dark or light whatever the Look.</span></span>
+      <div class="setting theme-setting" id="look-picker"><span id="palettes-label">Theme <span class="hint">Neon glows; Matte is calmer and easier to read in bright light. Black and White stay dark or light whatever the Look.${samurai() ? ` Samurai Mode wears Grime until ${esc(samurai().t.name)} is over, then your own theme comes back. Pick another to wear that instead.` : ''}</span></span>
         <div class="seg" role="group" aria-label="Finish">${[['neon', 'Neon'], ['matte', 'Matte']].map(([k, label]) => `<button type="button" data-pick-finish="${k}" aria-pressed="${k === finish}">${label}</button>`).join('')}</div>
         <div class="theme-sws" id="palettes" role="radiogroup" aria-labelledby="palettes-label">${PALETTES.map(([key, name]) =>
-        `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === paletteOf(S.settings.palette)}"><span class="sw-card"><i></i><i></i></span><span class="sw-name">${name}</span></button>`).join('')}</div></div>
+        `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === wears(paletteOf(S.settings.palette))}"><span class="sw-card"><i></i><i></i></span><span class="sw-name">${name}</span></button>`).join('')}</div></div>
     </div>
     <p class="small muted" style="margin-top:10px;max-width:70ch">Your journal lives only on this device and works without internet. Nobody else can see it. Back it up now and then: on iPhone, choose “Save to Files” so it lands in iCloud Drive. ${last ? `Last backup: ${fmtDate(last)}.` : '<strong>No backup yet.</strong>'}</p>
     <div class="data-actions">
