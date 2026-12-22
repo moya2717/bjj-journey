@@ -118,6 +118,16 @@ const asRoll = g => {
 }
 export const sparred = () => cached('sparred', () => [...S.roll, ...S.round.filter(g => (g.moves || []).length).map(asRoll)])
 
+// How each round of a class went, in order: '' where you didn't say. One tap a round, kept on the class
+// ({ results: ['worked', '', 'broke'] }), so these count for that class and its week. Your success rates, trends
+// and matchups still come only from rolls you wrote about. A round you did tell more about is a roll with
+// its round number, and that roll has the last word on how it went.
+export function roundResults(s) {
+  const results = [...(s.results || [])]
+  S.roll.filter(r => r.sessionId === s.id && r.round).forEach(r => results[r.round - 1] = r.result)
+  return Array.from(results, r => r || '')
+}
+
 export const landedIds = roll => [...new Set(rollMoves(roll).filter(m => m.outcome === 'landed').map(m => m.techId))]
 
 // Partners: a roll keeps the name you typed, plus a partnerId once that partner has a profile.

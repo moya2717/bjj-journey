@@ -2,7 +2,7 @@
 // Everything here is read from the journal you already keep; only your picks are saved, in settings.
 import { S, cached } from './store.js'
 import { byDateDesc, daysAgo, fmtDate, isoDate, sum, today, topKeys, trunc, weekStart } from './util.js'
-import { masteryOf, myTechs, rollMoves, seqById, techById } from './model.js'
+import { masteryOf, myTechs, rollMoves, roundResults, seqById, techById } from './model.js'
 import { badSpots, weakestStep } from './analysis.js'
 import { activeInjuries, injuryName } from './body.js'
 import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
@@ -88,6 +88,8 @@ export const weekReview = () => cached('weekReview', () => {
   const weeks = loadWeeks(6), wk = weeks[5 - back], prior = weeks.slice(1 - back, 5 - back)
   const avg = sum(prior, 'total') / 4, unit = runStats().unit
   const sessions = S.session.filter(inWeek), rolls = S.roll.filter(inWeek), weekRuns = runs().filter(inWeek), games = S.round.filter(inWeek)
+  // Every round you tapped counts here, plus the rolls that aren't one of them.
+  const went = [...sessions.flatMap(roundResults), ...rolls.filter(r => !(r.round && r.sessionId)).map(r => r.result)].filter(Boolean), count = k => went.filter(r => r === k).length
   const causes = {}
   rolls.filter(r => r.result !== 'worked').forEach(r => (r.reasons || []).forEach(x => causes[x] = (causes[x] || 0) + 1))
   const moves = rolls.flatMap(rollMoves).filter(m => techById(m.techId))
@@ -99,7 +101,7 @@ export const weekReview = () => cached('weekReview', () => {
     sessions: sessions.length, target: S.settings.weeklyTarget || 3,
     runs: { n: weekRuns.length, dist: sum(weekRuns, r => distIn(r, unit)), unit },
     rounds: { n: games.length, tries: sum(games, 'tries'), wins: sum(games, 'wins'), losses: sum(games, 'losses') },
-    rolls: { n: rolls.length, worked: rolls.filter(r => r.result === 'worked').length, partial: rolls.filter(r => r.result === 'partial').length, broke: rolls.filter(r => r.result === 'broke').length },
+    rolls: { n: went.length, worked: count('worked'), partial: count('partial'), broke: count('broke') },
     causes: Object.entries(causes).sort((a, b) => b[1] - a[1]).slice(0, 3),
     landed: top('landed'), caught: top('caughtBy'),
     notes: sessions.filter(s => s.worked || s.struggled).sort(byDateDesc),

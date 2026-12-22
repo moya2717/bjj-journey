@@ -14,18 +14,20 @@ const EXAMPLE = 'Started in closed guard, hit a scissor sweep to mount, he bridg
 export const describeBox = prefix => `<div class="describe" data-describe="${esc(prefix)}">
   <label class="field"><span class="field-label">Describe the roll <span class="hint">Type it, or tap the mic on your keyboard and say it</span></span>
     <textarea rows="3" data-desc placeholder="${esc(EXAMPLE)}"></textarea></label>
-  <div class="describe-go"><button type="button" class="btn sm" data-desc-build>Build chain</button><span class="small muted">Fills in the moves below. Nothing saves until you save the roll.</span></div>
+  <div class="describe-go"><button type="button" class="btn sm" data-desc-build>Pick out the moves</button><span class="small muted">You can check them before you save.</span></div>
   <div data-desc-review aria-live="polite"></div>
 </div>`
 
 export function wireDescribe(form) {
+  // Your words go into the note as you leave the box, whether or not you have the moves picked out.
+  form.addEventListener('change', e => { if (e.target.matches('[data-desc]')) keepWords(form, e.target.closest('[data-describe]')) })
   form.addEventListener('click', e => {
     const wrap = e.target.closest('[data-describe]')
     if (!wrap) return
     if (e.target.closest('[data-desc-build]')) build(form, wrap)
     const miss = e.target.closest('[data-miss]')
     if (!miss) return
-    const u = JSON.parse(miss.dataset.miss), box = chainOf(wrap)
+    const u = JSON.parse(miss.dataset.miss), box = chainOf(form, wrap)
     if (e.target.closest('[data-desc-ignore]')) miss.remove()
     if (e.target.closest('[data-desc-find]')) findMove({ title: `“${u.text}” is…`, onPick: id => {
       if (!id) return
@@ -36,18 +38,25 @@ export function wireDescribe(form) {
   })
 }
 
-const chainOf = wrap => wrap.parentElement.querySelector('[data-chain]')
+const chainOf = (form, wrap) => form.querySelector(`[data-chain="${wrap.dataset.describe}"]`)
+
+function keepWords(form, wrap) {
+  const what = form.elements[wrap.dataset.describe + 'what'], text = $('[data-desc]', wrap).value.trim()
+  if (!what || !text || what.value.trim() && what.value !== wrap.dataset.kept) return
+  what.value = wrap.dataset.kept = text
+}
 
 function build(form, wrap) {
   const text = $('[data-desc]', wrap).value.trim(), review = $('[data-desc-review]', wrap)
+  keepWords(form, wrap)
   if (!text) { review.innerHTML = '<p class="small muted">Write or say a sentence or two first.</p>'; return }
   const got = parseRoll(text, { techs: allTechs(), personal: S.settings.moveWords || {}, partners: partnerNames(), usage: techUsage() })
   if (!got.position) { review.innerHTML = '<p class="small muted">No moves or positions found in that. Name the moves, like “knee cut” or “armbar”.</p>'; return }
-  loadChain(chainOf(wrap), { pos: got.position, role: got.role, steps: got.steps.map(({ span, ...s }) => s) })
-  const filled = fillDetails(form, wrap.dataset.describe, got, text)
+  loadChain(chainOf(form, wrap), { pos: got.position, role: got.role, steps: got.steps.map(({ span, ...s }) => s) })
+  const filled = fillDetails(form, wrap.dataset.describe, got)
   const moves = got.chain.length, unsure = got.chain.filter(m => m.confidence < 0.75).length
   review.innerHTML = `<p class="desc-marks">${marked(text, got)}</p>
-    <p class="small muted">${moves ? `${moves} move${moves > 1 ? 's' : ''} in the chain below${unsure ? `, ${unsure} to check` : ''}.` : 'Only the position this time.'} Tap a move to switch landed, tried or caught by.${filled.length ? ` Filled in: ${esc(filled.join(', '))}.` : ''}</p>
+    <p class="small muted">${moves ? `${moves} move${moves > 1 ? 's' : ''} picked out${unsure ? `, ${unsure} to check` : ''}.` : 'Only the position this time.'} Tap a move to switch landed, tried or caught by.${filled.length ? ` Filled in: ${esc(filled.join(', '))}.` : ''}</p>
     ${got.unmatched.length ? `<p class="field-label">Not matched</p><div class="miss-chips">${got.unmatched.map(u => `<span class="miss-chip" data-miss="${esc(JSON.stringify(u))}">“${esc(u.text)}” <button type="button" class="mini" data-desc-find>Find move</button><button type="button" class="mini" data-desc-ignore>Ignore</button></span>`).join('')}</div>` : ''}`
 }
 
@@ -65,8 +74,8 @@ function marked(text, got) {
   return out + esc(text.slice(at))
 }
 
-// Partner, result and the note, from what you said. A partner you named fills in from your last roll with them first.
-function fillDetails(form, prefix, got, text) {
+// Partner and result, from what you said. A partner you named fills in from your last roll with them first.
+function fillDetails(form, prefix, got) {
   const el = name => form.elements[prefix + name], p = got.partner, filled = []
   if (p.name && el('partner') && !el('partner').value.trim()) {
     el('partner').value = p.name
@@ -77,6 +86,5 @@ function fillDetails(form, prefix, got, text) {
   if (p.size && el('size')) { el('size').value = p.size; filled.push(sizeLabel(p.size)) }
   const radio = got.result && form.querySelector(`input[name="${CSS.escape(prefix + 'result')}"][value="${got.result}"]`)
   if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); filled.push(RESULTS[got.result].label.toLowerCase()) }
-  if (el('what') && !el('what').value.trim()) { el('what').value = text; filled.push('what happened') }
   return filled
 }

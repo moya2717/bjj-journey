@@ -1600,3 +1600,16 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .ask-nav [hidden]{display:block;visibility:hidden}
 .sheet-form:has([data-asking]) .sheet-progress{display:none}
 .ask-all{align-self:center;min-height:44px}
+.sheet-body[data-asking] .ql-roll{border:0;padding:0;background:none}
+.sheet-body[data-asking] .partner-pick>.field:first-child>.field-label{font-size:1.25rem;font-weight:750;line-height:1.25;margin-bottom:10px;color:var(--ink)}
+/* What went wrong comes first; the box under it is an extra. */
+.sheet-body[data-asking] [data-why]:not([hidden])+.field>.field-label{font-size:1rem;margin-bottom:4px}
+.sheet-body:not([data-asking]) [data-again]{display:none}
+.ask-part>.link{align-self:center;min-height:44px}
+/* Your rounds, one tap each */
+.tap-rounds{display:flex;flex-direction:column;gap:8px}
+.tap-round{display:grid;grid-template-columns:4.6rem minmax(0,1fr);align-items:center;gap:8px;font-weight:650;font-variant-numeric:tabular-nums}
+.result-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.result-chips .chip span{width:100%;min-height:44px;justify-content:center;padding-inline:4px;text-align:center}
+.ask-part fieldset>.link{min-height:44px}
+.pick-chip[data-tell][aria-pressed="true"]{border-color:var(--neon);background:var(--mat-soft);color:var(--mat)}

@@ -1,16 +1,15 @@
 import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
-import { ACTIVITY_TYPES, AREAS, BELTS, ENERGY, FEELS, PLAN_HIT, PROMPTS, REASONS, RESULTS, SESSION_TYPES, SIZES, SLEEP, promptFor } from '../vocab.js'
+import { ACTIVITY_TYPES, AREAS, ENERGY, FEELS, PLAN_HIT, PROMPTS, RESULTS, SESSION_TYPES, SLEEP, promptFor } from '../vocab.js'
 import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, weekStart, ym } from '../util.js'
-import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet } from '../sheet.js'
-import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
-import { describeBox } from '../describe.js'
+import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet, wireUntoggle } from '../sheet.js'
+import { rollFlow } from '../picker.js'
 import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../notemoves.js'
-import { hasDetail, logMode, partnerProfile, rollMoves, seqById, techById } from '../model.js'
+import { hasDetail, logMode, rollMoves, roundResults, techById } from '../model.js'
 import { heatLevel } from '../charts.js'
 import { addPhotos, removePhotos, hydratePhotos, openViewer, photoURL } from '../photos.js'
-import { movesUsed, partnerDatalist, stepOptions } from './rolls.js'
-import { partnerLinker, partnerPicker } from '../partners.js'
+import { movesUsed, partnerDatalist, readTell, resultChips, tellFields, tellSteps, wireTell } from './rolls.js'
+import { partnerLinker } from '../partners.js'
 import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } from './rounds.js'
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
 import { liftForm, liftLines } from './lifts.js'
@@ -106,17 +105,17 @@ const clamp = (text, n = 200) => text.length <= n ? esc(text)
   : `<span class="clamp"><input type="checkbox" id="clamp${++clamps}" class="clamp-tog"><span class="clamp-text">${esc(text)}</span><label for="clamp${clamps}" class="link small">more</label></span>`
 
 const rollMini = r => `<div class="log-roll ${esc(r.result)}">
-  <div class="log-roll-head"><span><b>${r.chain?.length ? 'Roll' : posRole(r.position, r.role)}</b>${r.partner ? ` <span class="small muted">with ${esc(r.partner)}</span>` : ''}</span>
+  <div class="log-roll-head"><span><b>${r.round ? `Round ${r.round}` : r.chain?.length ? 'Roll' : posRole(r.position, r.role)}</b>${r.round && r.position && !r.chain?.length ? ` <span class="small muted">${posRole(r.position, r.role)}</span>` : ''}${r.partner ? ` <span class="small muted">with ${esc(r.partner)}</span>` : ''}</span>
     <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span><button class="mini" data-act="edit-roll" data-id="${r.id}">Edit</button></div>
   ${rollFlow(r) || movesUsed({ moves: rollMoves(r) })}
   ${r.what ? `<p class="small log-what">${clamp(r.what, 140)}</p>` : ''}
 </div>`
 
-// Results at a glance: how the rolls went and how many moves landed or got you.
-function rollSummary(rolls) {
-  const count = k => rolls.filter(r => r.result === k).length, moves = rolls.flatMap(rollMoves)
+// Results at a glance: how every round went, and how many moves landed or got you.
+function rollSummary(rolls, taps) {
+  const went = [...taps.filter(Boolean), ...rolls.filter(r => !r.round).map(r => r.result)], count = k => went.filter(x => x === k).length, moves = rolls.flatMap(rollMoves)
   const landed = moves.filter(m => m.outcome === 'landed').length, caught = moves.filter(m => m.outcome === 'caughtBy').length
-  return `<div class="tags sum-chips"><span class="tag">${plural(rolls.length, 'roll')}</span>${[['worked', 'good'], ['partial', 'mid'], ['broke', 'bad']].map(([k, c]) => count(k) ? `<span class="tag ${c}">${count(k)} ${RESULTS[k].label.toLowerCase()}</span>` : '').join('')}${landed ? `<span class="tag good">${plural(landed, 'move')} landed</span>` : ''}${caught ? `<span class="tag bad">Caught ${caught}×</span>` : ''}</div>`
+  return `<div class="tags sum-chips"><span class="tag">${plural(went.length, went.length > rolls.length ? 'round' : 'roll')}</span>${[['worked', 'good'], ['partial', 'mid'], ['broke', 'bad']].map(([k, c]) => count(k) ? `<span class="tag ${c}">${count(k)} ${RESULTS[k].label.toLowerCase()}</span>` : '').join('')}${landed ? `<span class="tag good">${plural(landed, 'move')} landed</span>` : ''}${caught ? `<span class="tag bad">Caught ${caught}×</span>` : ''}</div>`
 }
 
 const PLAN_LOOK = { 'Stuck to it': 'good', 'Partly': 'mid', 'Went another way': 'bad' }
@@ -127,7 +126,7 @@ const garminLine = x => x.garmin ? `<p class="small muted">Garmin${garminFacts(x
 function entryCard(s) {
   const d = parseD(s.date), rolls = S.roll.filter(r => r.sessionId === s.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
   const games = S.round.filter(g => g.sessionId === s.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-  const drilled = (s.drilled || []).map(techById).filter(Boolean), photos = s.photos || []
+  const drilled = (s.drilled || []).map(techById).filter(Boolean), photos = s.photos || [], taps = roundResults(s)
   const reps = (s.reps || []).filter(r => r.count && techById(r.techId))
   const facts = [s.minutes && s.minutes + ' min', +s.rounds && plural(+s.rounds, 'round'), s.rpe && `effort ${s.rpe}/10`, s.feel && 'felt ' + s.feel.toLowerCase()].filter(Boolean)
   const body = [s.energy && `Energy ${ENERGY[s.energy].toLowerCase()}`, s.sleep && `Sleep ${SLEEP[s.sleep].toLowerCase()}`].filter(Boolean)
@@ -141,7 +140,7 @@ function entryCard(s) {
       ${body.length || injuriesOf(s).length ? `<div class="tags">${body.map(b => `<span class="tag">${esc(b)}</span>`).join('')}${injuriesOf(s).map(i => `<span class="tag bad">Around ${esc(injuryName(i).toLowerCase())}</span>`).join('')}</div>` : ''}
       ${s.plan ? `<p class="log-plan"><span class="tag pos">Plan</span> ${esc(s.plan)}${s.planHit ? ` <span class="tag ${PLAN_LOOK[s.planHit] || ''}">${esc(s.planHit)}</span>` : ''}${techById(s.planTechId) && PLAN_RESULT[s.planResult] ? ` <span class="tag ${s.planResult === 'landed' ? 'good' : ''}">${esc(techById(s.planTechId).name)}: ${PLAN_RESULT[s.planResult].toLowerCase()}</span>` : ''}</p>` : ''}
       ${games.length ? `<div class="log-rolls">${games.map(g => roundMini(g)).join('')}</div>` : ''}
-      ${rolls.length ? `<div class="log-rolls">${rollSummary(rolls)}${rolls.map(rollMini).join('')}</div>` : ''}
+      ${rolls.length || taps.some(Boolean) ? `<div class="log-rolls">${rollSummary(rolls, taps)}${rolls.map(rollMini).join('')}</div>` : ''}
       ${(s.focus || []).length || drilled.length ? `<div class="tags">${(s.focus || []).map(p => `<span class="tag pos">${esc(p)}</span>`).join('')}${drilled.map(t => `<span class="tag">${esc(t.name)}</span>`).join('')}</div>` : ''}
       ${reps.length ? `<p class="small">Reps: ${reps.map(r => `${r.count} × ${esc(techById(r.techId).name.toLowerCase())}`).join(', ')}</p>` : ''}
       ${(s.wentWell || []).length || (s.trouble || []).length ? `<div class="tags">${(s.wentWell || []).map(a => `<span class="tag good">✓ ${esc(a)}</span>`).join('')}${(s.trouble || []).map(a => `<span class="tag bad">✗ ${esc(a)}</span>`).join('')}</div>` : ''}
@@ -149,7 +148,7 @@ function entryCard(s) {
       ${s.reflectA ? `<p class="prompt-q">${esc(s.reflectQ)}</p><p class="small" style="max-width:70ch">${clamp(s.reflectA)}</p>` : ''}
       ${s.coachQ ? `<p class="coach-q"><span class="tag pos">Ask coach</span> ${esc(s.coachQ)}${s.coachAnswered ? ' <span class="small muted">(answered)</span>' : s.coachAsked ? ' <span class="small muted">(asked)</span>' : ''}</p>${s.coachA ? `<p class="small" style="max-width:70ch">${clamp(s.coachA)}</p>` : ''}` : ''}
       <div class="row-actions">
-        <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Add roll notes</button>
+        <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Tell about a round</button>
         <button class="btn sm ghost" data-act="new-round" data-session="${s.id}">Add a positional round</button>
         <button class="btn sm ghost" data-act="edit-session" data-id="${s.id}">Edit</button>
       </div>
@@ -181,16 +180,8 @@ function bodyCheck(s) {
   </div>`
 }
 
-// Tapping a picked energy or sleep chip again clears it, so the tags stay optional.
 function wireBodyCheck(form) {
-  const picked = {}
-  $$('[data-untoggle]:checked', form).forEach(i => picked[i.name] = i.value)
-  form.addEventListener('click', e => {
-    const input = e.target.closest('[data-untoggle]')
-    if (!input) return
-    if (picked[input.name] === input.value) { input.checked = false; picked[input.name] = '' }
-    else picked[input.name] = input.value
-  })
+  wireUntoggle(form)
   $('[data-around]', form)?.addEventListener('change', e => { $('[data-injury-pick]', form).hidden = !e.target.checked })
 }
 
@@ -245,29 +236,65 @@ function repRow(i, rep = { techId: 'c:shrimp', count: '' }) {
     <button type="button" class="mini" data-remove-row>Remove</button></div>`
 }
 
-function rollRow(i, preset) {
-  const k = name => `r${i}_${name}`
-  const seqOptions = [{ value: '', label: 'None' }, ...S.seq.map(s => ({ value: s.id, label: s.name }))], seq = seqById(preset.seqId)
-  return `<div class="ql-roll" data-row="${i}">
-    <div class="ql-roll-head"><h3 data-row-title>Roll</h3><button type="button" class="mini" data-remove-row>Remove</button></div>
-    ${partnerPicker(k(''))}
-    <div class="grid2">
-      ${field('Belt', selectEl(k('level'), BELTS, 'Blue'))}
-      ${field('Size', selectEl(k('size'), [{ value: '', label: 'Not noted' }, ...SIZES], ''))}
-    </div>
-    <fieldset><legend>What happened, move by move</legend>${describeBox(k(''))}${chainBuilder(k(''), seq ? { position: seq.position, role: seq.role } : {}, preset.position)}</fieldset>
-    <fieldset><legend>Result</legend><div class="chips">${Object.entries(RESULTS).map(([v, o]) => `<label class="chip r-${v}"><input type="radio" name="${k('result')}" value="${v}" data-result><span>${o.label}</span></label>`).join('')}</div></fieldset>
-    <details class="more" ${preset.seqId ? 'open' : ''}><summary>Sequence you ran</summary><div class="grid2">${field('Sequence', selectEl(k('seqId'), seqOptions, preset.seqId, 'data-seq'))}${field('Step it reached', `<select name="${k('nodeId')}" data-node>${stepOptions(preset.seqId, '')}</select>`)}</div></details>
-    <fieldset data-why hidden><legend>Why it went wrong</legend>${chipsEl(k('reasons'), REASONS, [])}</fieldset>
-    ${field('What happened', `<textarea name="${k('what')}" rows="2" placeholder="Where it started and where it fell apart"></textarea>`)}
-    ${field('Try next time', `<input type="text" name="${k('tryNext')}" placeholder="One thing to test">`)}
-  </div>`
+// ---------- Your rounds: one tap each, then a few questions about the ones you pick ----------
+
+const roundTap = (i, result) => `<div class="tap-round" data-tap="${i}" role="group" aria-label="Round ${i + 1}"><span>Round ${i + 1}</span>${resultChips(`r${i}_result`, result)}</div>`
+
+function toldRound(i, hint) {
+  const t = tellFields(`r${i}_`, {}, { it: `round ${i + 1}`, hint })
+  return `<div class="ql-roll" data-row="${i}"><div class="ql-roll-head"><h3>Round ${i + 1}</h3><button type="button" class="mini" data-remove-row>Remove</button></div>
+    ${t.who}${t.where}${t.what}${t.next}${ask(`r${i}_again`, '<button type="button" class="link small" data-again>Tell me about another round</button>')}${t.more}</div>`
+}
+
+// The rows follow the number of rounds you set, the question about the best one follows your taps.
+function wireYourRounds(form, { hint, usual, done, goTo }) {
+  const taps = $('#s-taps', form), told = $('#s-rolls', form), pick = $('[data-pick]', form), number = form.elements.rounds
+  const rated = () => $$('[data-tap]', taps).filter(t => $('input:checked', t)).map(t => +t.dataset.tap)
+  const picks = () => {
+    const open = rated().filter(i => !done.includes(i + 1)), on = $$('[data-row]', told).map(r => +r.dataset.row)
+    pick.hidden = !open.length
+    $('[data-picks]', pick).innerHTML = open.map(i => `<button type="button" class="pick-chip" data-tell="${i}" aria-pressed="${on.includes(i)}">Round ${i + 1}${on.includes(i) ? ' ✓' : ''}</button>`).join('')
+  }
+  const rows = (wanted = +number.value) => {
+    const n = Math.min(40, Math.max(wanted, ...rated().map(i => i + 1))), now = $$('[data-tap]', taps)
+    now.slice(n).forEach(t => t.remove())
+    for (let i = now.length; i < n; i++) taps.insertAdjacentHTML('beforeend', roundTap(i))
+    picks()
+  }
+  number.addEventListener('input', () => rows())
+  taps.addEventListener('change', picks)
+  $('[data-one-more]', form).addEventListener('click', () => { number.value = $$('[data-tap]', taps).length + 1; rows() })
+  form.addEventListener('click', e => {
+    const tell = e.target.closest('[data-tell]')
+    if (e.target.closest('[data-again]')) goTo('rounds')
+    if (!tell) return
+    const i = +tell.dataset.tell
+    if (!$(`[data-row="${i}"]`, told)) {
+      told.insertAdjacentHTML('beforeend', toldRound(i, hint))
+      // The questions word themselves by how the round went.
+      $(`[data-tap="${i}"] input:checked`, taps).dispatchEvent(new Event('change', { bubbles: true }))
+      picks()
+    }
+    goTo(`r${i}_who`)
+  })
+  rows(+number.value || usual)
+  return { picks, left: () => rated().some(i => !done.includes(i + 1) && !$(`[data-row="${i}"]`, told)) }
 }
 
 export const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
 
-// Class, one question at a time: what it was, how hard, your focus, then what you'll want to remember.
-const CLASS_QUESTIONS = [['class'], ['effort'], ['focus'], ['worked', 'went-well'], ['fix', 'trouble'], ['note'], ['rolls']]
+// Class, one question at a time: what it was, how hard, your rounds, then what you'll want to remember. The
+// rounds you tell about ask their own questions, and those already cover what worked or what to fix.
+function classQuestions(form, left) {
+  const rows = $$('[data-row]', form).map(row => +row.dataset.row), went = i => form.elements[`r${i}_result`]?.value
+  const told = rows.flatMap((i, j) => {
+    const steps = tellSteps(`r${i}_`, went(i))
+    if (left() && j === rows.length - 1) steps.at(-1).push(`r${i}_again`)
+    return steps
+  })
+  return [['class'], ['effort'], ...($('[data-tap]', form) ? [['rounds']] : []), ...told, ['focus'],
+    ...(rows.some(i => went(i) === 'worked') ? [] : [['worked', 'went-well']]), ...(rows.some(i => went(i) !== 'worked') ? [] : [['fix', 'trouble']]), ['note']]
+}
 const oneByOne = () => S.settings.askOneByOne !== false
 
 function sessionForm(id, date, asking = !id && oneByOne()) {
@@ -280,15 +307,13 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
   }
   if (!s) return
   const block = (!id || (asking && !s.reflectA)) && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
-  const lastRoll = [...S.roll].sort(byDateDesc)[0] || { position: 'Half guard', role: 'Top', seqId: '' }
-  const rollPreset = { position: lastRoll.position, role: lastRoll.role, seqId: seqById(lastRoll.seqId) ? lastRoll.seqId : '' }
   const existingRolls = id ? S.roll.filter(r => r.sessionId === id) : [], existingRounds = id ? S.round.filter(g => g.sessionId === id) : []
   const keptPhotos = [...(s.photos || [])], newFiles = []
   // Simple mode folds everything past the note into one "Add more detail". An entry that already
   // has detail opens it, so nothing you wrote is ever hidden.
   const mode = logMode(), simple = mode === 'simple', firstRun = !asking && !id && !S.settings.logMode && !S.session.length
-  const showDetail = id && (hasDetail(s) || existingRolls.length)
-  let rows = 0, games = 0
+  const showDetail = id && hasDetail(s)
+  let games = 0, guide
 
   openSheet(id ? 'Edit training' : 'Log training', `<div class="log-form" data-log-form data-mode="${mode}">
     ${firstRun ? `<div class="first-run" data-first-run><p><b>How much do you want to log?</b> You can change this any time.</p>
@@ -301,7 +326,13 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         ${field('Minutes on the mat', `<input type="number" name="minutes" id="s-min" min="0" max="600" step="5" inputmode="numeric" value="${esc(s.minutes)}">`)}
         ${field(simple ? 'Rounds of sparring' : 'Rounds rolled', `<input type="number" name="rounds" id="s-rounds" min="0" max="40" inputmode="numeric" value="${esc(s.rounds)}">`)}
       </div>`) + ask('effort', effortPicker(s.rpe)))}
-    ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
+    ${step(2, 'Your rounds', ask('rounds', `<fieldset><legend>How did your rounds go?</legend><p class="hint">Skip any you don’t remember.</p>
+        <div class="tap-rounds" id="s-taps">${roundResults(s).map((x, i) => roundTap(i, x)).join('')}</div>
+        <button type="button" class="link small" data-one-more>One more round</button></fieldset>
+      <fieldset data-pick hidden><legend>Which one taught you the most?</legend><p class="hint">Tap it for a few questions about just that one, or save.</p><div class="pick-chips" data-picks></div></fieldset>`) + `
+      ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${r.round ? `Round ${r.round}: ` : ''}${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit what you told about a round from the journal.</p></div>` : ''}
+      <div class="ql-rolls" id="s-rolls"></div>`)}
+    ${step(3, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
     <details class="more" ${(s.photos || []).length ? 'open' : ''}><summary>Add a photo</summary><div>
       <div class="photos" id="s-photos"></div>
       <label class="btn sm ghost file-btn">Add photos<input type="file" id="s-file" accept="image/*" multiple></label>
@@ -311,8 +342,8 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       <div class="ql-rolls" id="s-games"></div>
       <div><button type="button" class="btn sm ghost" id="s-add-game">+ Add a positional round</button></div>
     </div></details>
-    <details class="more add-detail" data-add-detail ${!simple || showDetail ? 'open' : ''}><summary>Add more detail <span class="hint">plan, energy, drills, reflection, rolls</span></summary><div>
-      ${step(3, 'How it went', bodyCheck(s) + howItWent(s))}
+    <details class="more add-detail" data-add-detail ${!simple || showDetail ? 'open' : ''}><summary>Add more detail <span class="hint">plan, energy, drills, reflection</span></summary><div>
+      ${step(4, 'How it went', bodyCheck(s) + howItWent(s))}
       <details class="more" ${id && (withoutNote(s.focus, s, 'noteFocus').length || withoutNote(s.drilled, s, 'noteMoves').length) ? 'open' : ''}><summary>What class covered: positions and moves drilled <span class="hint">or just name them in your note</span></summary><div>
         ${focusPicker(withoutNote(s.focus, s, 'noteFocus'), withoutNote(s.drilled, s, 'noteMoves'))}
       </div></details>
@@ -321,23 +352,23 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         <div><button type="button" class="btn sm ghost" id="s-add-rep">+ Add reps</button></div>
       </div></details>
       <details class="more" ${s.reflectA || s.coachQ ? 'open' : ''}><summary>${about ? 'A question for your coach' : 'Think it through: reflection and a question for your coach'}</summary><div>${thinkItThrough(s, about)}</div></details>
-      ${step(4, simple ? 'Rolls' : 'Key exchanges', ask('rolls', `<p class="hint">${simple ? 'One note per roll you want to remember' : 'One note per exchange that mattered'}. A roll without a result isn’t saved.</p>
-        ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit saved rolls from the journal.</p></div>` : ''}
-        <div class="ql-rolls" id="s-rolls"></div>
-        <div><button type="button" class="btn sm ghost" id="s-add-roll">+ Add a roll</button></div>`))}
     </div></details>
     ${partnerDatalist()}</div>
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save',
     onDelete: id ? () => { remove(s); forgetGarmin(s); removePhotos(s.photos || []); saveMany([...existingRolls, ...existingRounds].map(r => ({ ...r, sessionId: '' }))) } : null,
     onMount: form => {
-      const rollBox = $('#s-rolls', form), repBox = $('#s-reps', form), photoBox = $('#s-photos', form)
-      const renumber = () => $$('[data-row-title]', rollBox).forEach((h, j) => h.textContent = 'Roll ' + (j + 1))
-      const addRoll = preset => { rollBox.insertAdjacentHTML('beforeend', rollRow(rows++, preset)); renumber() }
+      const repBox = $('#s-reps', form), photoBox = $('#s-photos', form)
       let reps = (s.reps || []).length
       wireBodyCheck(form)
       wireNoteMoves(form, s)
       wireRounds(form)
+      wireTell(form)
+      // Garmin brings a class in without its rounds, so that one offers as many as you usually do.
+      const yours = wireYourRounds(form, {
+        hint: [...S.roll].sort(byDateDesc)[0]?.position, usual: [...S.session].sort(byDateDesc).find(x => +x.rounds)?.rounds || 5, done: existingRolls.map(r => r.round),
+        goTo: name => guide ? guide.go(name) : $(`[data-ask="${name}"]`, form).scrollIntoView({ behavior: 'smooth' }),
+      })
       // A game starts as your last one did; opening the empty fold adds the first one.
       const gameBox = $('#s-games', form), addGame = () => gameBox.insertAdjacentHTML('beforeend', roundRow(games++, newRound()))
       $('#s-add-game', form).addEventListener('click', addGame)
@@ -352,36 +383,17 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         $$('.seg [data-log-mode]', form).forEach(b => b.setAttribute('aria-pressed', b.dataset.logMode === m))
         $('[data-first-run]', form)?.remove()
         $('.log-mode-row', form).hidden = false
-        if (m === 'detailed' && !$('[data-row]', rollBox)) addRoll(rollPreset)
         saveMany([{ ...S.settings, logMode: m }])
       })
 
-      $('#s-add-roll', form).addEventListener('click', () => {
-        const prev = $$('[data-row]', rollBox).pop()
-        addRoll(prev ? { position: readChain($('[data-chain]', prev)).position || rollPreset.position, seqId: prev.querySelector('[data-seq]').value } : rollPreset)
-      })
       $('#s-add-rep', form).addEventListener('click', () => repBox.insertAdjacentHTML('beforeend', repRow(reps++)))
       form.addEventListener('click', e => {
         const removeBtn = e.target.closest('[data-remove-row]')
-        if (removeBtn) { removeBtn.closest('[data-row],[data-rep],[data-game-row]').remove(); renumber() }
+        if (removeBtn) { removeBtn.closest('[data-row],[data-rep],[data-game-row]').remove(); yours.picks() }
         const dropPhoto = e.target.closest('[data-drop-photo]')
         if (dropPhoto) { const i = keptPhotos.indexOf(dropPhoto.dataset.dropPhoto); if (i >= 0) keptPhotos.splice(i, 1); dropPhoto.parentElement.remove() }
         const dropFile = e.target.closest('[data-drop-file]')
         if (dropFile) { newFiles[+dropFile.dataset.dropFile] = null; dropFile.parentElement.remove() }
-      })
-      rollBox.addEventListener('change', e => {
-        const row = e.target.closest('[data-row]'), i = row?.dataset.row
-        if (!row) return
-        if (e.target.matches('[data-seq]')) {
-          const seq = seqById(e.target.value)
-          $('[data-node]', row).innerHTML = stepOptions(e.target.value, '')
-          if (seq) setChainStart($('[data-chain]', row), seq.position, seq.role)
-        }
-        if (e.target.matches('[data-result]')) $('[data-why]', row).hidden = e.target.value === 'worked'
-        if (e.target.matches('[data-partner]')) {
-          const p = partnerProfile(e.target.value)
-          if (p) { if (p.level) row.querySelector(`[name="r${i}_level"]`).value = p.level; row.querySelector(`[name="r${i}_size"]`).value = p.size || '' }
-        }
       })
       $('[data-new-prompt]', form).addEventListener('click', () => {
         const next = PROMPTS[(PROMPTS.indexOf(form.elements.reflectQ.value) + 1) % PROMPTS.length]
@@ -398,19 +410,18 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         })
         e.target.value = ''
       })
-      if (!id && !simple && !asking) addRoll(rollPreset)
-      if (asking) askOneByOne(form, CLASS_QUESTIONS, id && s.minutes ? 1 : 0)
+      if (asking) guide = askOneByOne(form, () => classQuestions(form, yours.left), id && s.minutes ? 1 : 0)
     },
     onSubmit: async (fd, form) => {
       const date = fd.get('date')
       if (!date) { $('#form-error').textContent = 'Add the date you trained.'; return false }
-      const rows = $$('[data-row]', form)
-      const chainOf = row => readChain($('[data-chain]', row))
-      const typed = row => ['partner', 'what', 'tryNext'].some(n => (fd.get(`r${row.dataset.row}_${n}`) || '').trim()) || chainOf(row).chain.length
-      const missing = rows.findIndex(row => !fd.get(`r${row.dataset.row}_result`) && typed(row))
-      if (missing >= 0) { $('#form-error').textContent = `Pick a result for roll ${missing + 1}, or remove it.`; return false }
-      const nowhere = rows.findIndex(row => fd.get(`r${row.dataset.row}_result`) && !chainOf(row).position)
-      if (nowhere >= 0) { $('#form-error').textContent = `Pick where roll ${nowhere + 1} started.`; return false }
+      const went = i => fd.get(`r${i}_result`) || '', results = $$('[data-tap]', form).map(t => went(t.dataset.tap))
+      while (results.length && !results.at(-1)) results.pop()
+      // A round you picked but said nothing about is only its tap.
+      const said = t => t.position || t.what || t.tryNext || t.seqId || t.techId || t.reasons.length || t.styles.length
+      const told = $$('[data-row]', form).map(row => [+row.dataset.row, readTell(fd, form, `r${row.dataset.row}_`, went(row.dataset.row))]).filter(([i, t]) => said(t) || fd.get(`r${i}_partner`).trim())
+      const missing = told.find(([, t]) => !t.result)
+      if (missing) { $('#form-error').textContent = `Tap how round ${missing[0] + 1} went, or remove it.`; return false }
       // A game block nobody touched is left out; one with anything in it needs its goes counted.
       const games = $$('[data-game-row] [data-round]', form).map(box => [box.dataset.round, readRound(fd, box)]).filter(([, r]) => r.tries || r.moves.length || r.note || r.partner)
       const played = games.map(([, r]) => r)
@@ -425,7 +436,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       const sessionId = id || newId('session'), fromNote = readNoteMoves(fd)
       const session = {
         ...(id ? s : {}), id: sessionId, kind: 'session', date, type: fd.get('type'),
-        time: fd.get('time') || '', minutes: +fd.get('minutes') || 0, rounds: +fd.get('rounds') || 0, rpe: +fd.get('rpe') || '',
+        time: fd.get('time') || '', minutes: +fd.get('minutes') || 0, rounds: Math.max(+fd.get('rounds') || 0, results.length), ...(results.length || s.results ? { results } : {}), rpe: +fd.get('rpe') || '',
         // Moves and positions named in the note count as drilled and covered, alongside the picker's.
         focus: [...new Set([...fd.getAll('focus'), ...fromNote.noteFocus])], drilled: [...new Set([...fd.getAll('drilled'), ...fromNote.noteMoves])], ...fromNote,
         reps: $$('[data-rep]', form).map(r => ({ techId: fd.get(`rep${r.dataset.rep}_tech`), count: +fd.get(`rep${r.dataset.rep}_count`) || 0 })).filter(r => r.techId && r.count),
@@ -441,17 +452,12 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         energy: fd.get('energy') || '', sleep: fd.get('sleep') || '', injuryIds: fd.get('aroundInjury') ? fd.getAll('injuryIds') : [],
       }
       const partners = partnerLinker()
-      const rolls = rows.filter(row => fd.get(`r${row.dataset.row}_result`)).map((row, j) => {
-        const g = name => fd.get(`r${row.dataset.row}_${name}`) || ''
-        const rollId = newId('roll'), styles = partnerProfile(g('partner'))?.styles || [], seqId = g('seqId'), result = g('result'), tryNext = g('tryNext').trim(), chain = chainOf(row)
-        return {
-          id: rollId, kind: 'roll', date, sessionId, ...partners.link(fd, `r${row.dataset.row}_`, { level: g('level'), size: g('size'), styles, date, refId: rollId }),
-          level: g('level'), size: g('size'), styles, position: chain.position, role: chain.role,
-          seqId, nodeId: seqId ? g('nodeId') : '', techId: '', moves: chain.moves, chain: chain.chain, result,
-          reasons: result === 'worked' ? [] : fd.getAll(`r${row.dataset.row}_reasons`),
-          what: g('what').trim(), tryNext, tryStatus: tryNext ? 'open' : '', createdAt: Date.now() + j,
-        }
+      const rolls = told.map(([i, t], j) => {
+        const rollId = newId('roll')
+        return { id: rollId, kind: 'roll', date, sessionId, round: i + 1, ...t, ...partners.link(fd, `r${i}_`, { ...t, date, refId: rollId }), tryStatus: t.tryNext ? 'open' : '', createdAt: Date.now() + j }
       })
+      // Tapping a different result for a round you've told about changes that roll too.
+      const changed = existingRolls.filter(r => r.round && results[r.round - 1] && results[r.round - 1] !== r.result).map(r => ({ ...r, result: results[r.round - 1], ...(results[r.round - 1] === 'worked' ? { reasons: [] } : {}) }))
       const rounds = games.map(([p, r], j) => {
         const roundId = newId('round')
         return { ...r, ...partners.link(fd, p, { level: r.level, size: r.size, date, refId: roundId }), id: roundId, kind: 'round', date, sessionId, createdAt: Date.now() + j }
@@ -463,7 +469,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       const usedPlan = !id && plan && session.plan === plan.text
       const focusRate = fd.get('focusRate')
       const settings = { ...(focusRate ? rated(about.k, about.goal.id, focusRate, date) : {}), ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
-      saveMany([session, ...rolls, ...rounds, ...partners.recs(), ...(Object.keys(settings).length ? [{ ...S.settings, ...settings }] : [])])
+      saveMany([session, ...rolls, ...changed, ...rounds, ...partners.recs(), ...(Object.keys(settings).length ? [{ ...S.settings, ...settings }] : [])])
       const extras = [rolls.length && plural(rolls.length, 'roll'), rounds.length && plural(rounds.length, 'positional round')].filter(Boolean)
       toast(extras.length ? `Training and ${extras.join(' and ')} saved` : 'Training saved')
     },
@@ -516,7 +522,7 @@ function activityForm(id, date, type) {
     onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
     onMount: form => {
       form.addEventListener('change', e => { if (e.target.name === 'type') $('[data-distance]', form).hidden = !DISTANCE_TYPES.includes(e.target.value) })
-      if (!id && oneByOne()) askOneByOne(form, [['type'], ['time'], ['effort'], ['note']])
+      if (!id && oneByOne()) askOneByOne(form, () => [['type'], ['time'], ['effort'], ['note']])
     },
     onSubmit: fd => {
       const date = fd.get('date')
@@ -569,7 +575,7 @@ export function runForm(id, date) {
       }
       form.addEventListener('input', show)
       show()
-      if (!id && oneByOne()) askOneByOne(form, [['run'], ['effort'], ['note']])
+      if (!id && oneByOne()) askOneByOne(form, () => [['run'], ['effort'], ['note']])
     },
     onSubmit: fd => {
       const date = fd.get('date'), minutes = runMinutes(fd), rpe = +fd.get('rpe') || ''

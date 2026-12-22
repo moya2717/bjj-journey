@@ -5,7 +5,7 @@
 // to where that move lands (the Live roll game's transitions), so the likely next moves are on screen.
 import { S, cached, save } from './store.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from './vocab.js'
-import { $, byDateDesc, esc, fmtDate, today, toast } from './util.js'
+import { $, byDateDesc, esc, fmtDate, today, toast, topKeys } from './util.js'
 import { MOVE_OUTCOMES, allTechs, rollMoves, sparred, techById, techUsage } from './model.js'
 import { describe, fits, flip, key, landing, menuFor } from './sim.js'
 import { homeFor, saveChain } from './views/sim.js'
@@ -217,15 +217,26 @@ export const rollFlow = r => r.chain?.length && r.position ? flowHtml({ pos: r.p
 
 const chip = (t, who) => `<button type="button" class="pick-chip ${who}" data-ch="add" data-id="${esc(t.id)}" data-who="${who}">${esc(t.name)}</button>`
 
+// Where your rolls usually turn, most often first: the likely answer is one tap, position and side together.
+export const usualSpots = () => cached('usualSpots', () => {
+  const n = {}
+  ;[...sparred()].sort(byDateDesc).filter(r => r.position === 'Standing' || r.position && flip(r.role) !== r.role).slice(0, 60).forEach(r => { const k = key(r.position, r.role); n[k] = (n[k] || 0) + 1 })
+  return topKeys(n, 6)
+})
+
 function positionStep(state) {
   const pick = state.pickPos, question = state.steps.length ? 'Where did it go?' : 'Where did it start?'
   // Once a position is picked, the grid folds away so the two sides sit right under your thumb.
   if (pick) return `<p class="pick-step"><span class="step-n small-n">1</span>${question} <b>${esc(pick)}</b> <button type="button" class="link small" data-ch="repick">Change</button></p>
     <p class="pick-step"><span class="step-n small-n">2</span>Which side were you on?</p>
     <div class="role-grid">${['Top', 'Bottom'].map(r => `<button type="button" class="pos-btn role" data-ch="role" data-v="${r}"><b>${r}</b><span class="small muted">${esc(describe({ pos: pick, role: r }))}</span></button>`).join('')}</div>`
+  const usual = state.all ? [] : usualSpots(), cancel = state.pos ? '<div><button type="button" class="link small" data-ch="cancel">Keep the position you had</button></div>' : ''
+  if (usual.length) return `<p class="pick-step">${question} <span class="hint">Your usual spots first</span></p>
+    <div class="pos-grid">${usual.map(k => k.split('|')).map(([p, r]) => `<button type="button" class="pos-btn" data-ch="spot" data-v="${esc(p)}" data-role="${esc(r)}">${esc(p)}<span class="small muted">${r === 'Neutral' ? 'on the feet' : `you on ${r.toLowerCase()}`}</span></button>`).join('')}</div>
+    <div><button type="button" class="btn sm ghost" data-ch="all">Somewhere else</button></div>${cancel}`
   return `<p class="pick-step"><span class="step-n small-n">1</span>${question}</p>
     <div class="pos-grid">${POSITIONS.map(p => `<button type="button" class="pos-btn ${p === state.hint ? 'hint' : ''}" data-ch="pos" data-v="${esc(p)}">${esc(p)}${p === state.hint ? ' <span class="small muted">last time</span>' : ''}</button>`).join('')}</div>
-    ${state.pos ? '<div><button type="button" class="link small" data-ch="cancel">Keep the position you had</button></div>' : ''}`
+    ${cancel}`
 }
 
 function builderHtml(state) {
@@ -319,6 +330,8 @@ export function wireChains(form) {
         box.innerHTML = builderHtml({ ...state, pickPos: v })
         box.dataset.pick = v
         return
+      case 'spot': return finishPosition(box, state, v, btn.dataset.role)
+      case 'all': return update(box, { ...state, all: true })
       case 'role': return finishPosition(box, state, box.dataset.pick, v)
       case 'repick': return update(box, state)
       case 'cancel': return update(box, { ...state, picking: false })
@@ -359,6 +372,7 @@ function settle(box, state, i, techId) {
 }
 
 function finishPosition(box, state, pos, role) {
+  delete state.all
   delete box.dataset.pick
   if (!state.pos || !state.steps.length) return update(box, { ...state, pos, role, picking: false })
   state.steps.push({ pos, role })

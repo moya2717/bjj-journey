@@ -11,8 +11,11 @@ import { makeZip } from '../js/zip.js'
 import { forgetGarmin, importGarmin, isGarmin, once, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
 import { loadOf, output } from '../js/load.js'
 import { focusBlock, focusGoal, rated } from '../js/focus.js'
-import { todaysFocus } from '../js/loop.js'
-import { thisWeek } from '../js/scenarios.js'
+import { todaysFocus, weekReview } from '../js/loop.js'
+import { roundResults } from '../js/model.js'
+import { hardestMatchup, monthlySeries, problemTrends } from '../js/analysis.js'
+import { usualSpots } from '../js/picker.js'
+import { candidates, thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
 import { loadPlan } from '../js/loadplan.js'
 import { nextQuestion, skipped } from '../js/ask.js'
@@ -311,6 +314,25 @@ await fresh(); const beat = (id, avgHr, maxHr) => run(id, '2026-12-01', { rpe: '
 await saveMany([beat('a', 120, 190), beat('b', 152, 190), beat('c', 171, 190), beat('d', 152, 240)]); const [ha, hb, hc] = S.activity.map(loadOf)
 check('without an effort tap, heart rate sets a run’s effort, and one wild reading is ignored', ha === 30 && hb === 60 && hc === 80)
 check('your own tap always wins', loadOf({ ...S.activity[0], rpe: 9 }) === 90)
+
+// ---------- How each round went ----------
+const roll = (id, date, more) => ({ id, kind: 'roll', date, sessionId: '', partner: '', level: 'Unknown', position: '', role: '', result: 'broke', reasons: [], what: '', tryNext: '', ...more })
+const TAPPED = ['worked', '', 'broke', 'worked', 'partial']
+await fresh(); await saveMany([cls('e1', today(), { rpe: '', notes: '', results: TAPPED }), roll('t3', today(), { sessionId: 'e1', round: 3, result: 'partial', position: 'Mount', role: 'Bottom' })])
+check('a round you told more about has the last word', roundResults(S.session[0]).join() === 'worked,,partial,worked,partial' && S.session[0].results.join() === TAPPED.join())
+check('every round counts once in its week', (w => w.n === 4 && w.worked === 2 && w.partial === 2 && w.broke === 0)(weekReview().rolls))
+await save({ ...S.roll[0], sessionId: '' }); check('a roll whose class is gone still counts', weekReview().rolls.n === 5)
+await exportBackup(); const TAPS = shared.file; await fresh(); await importBackup(TAPS); await reload(); check('round taps come back from a backup', S.session[0].results.join() === TAPPED.join())
+check('an older class has no taps, and says nothing', roundResults(cls('old', '2026-01-01')).length === 0)
+
+// A month where every round is tapped must read the same as one where only the told rounds were kept.
+const months = [...Array(12)].flatMap((_, i) => [cls('m' + i, daysAgo(i * 4)), roll('n' + i, daysAgo(i * 4), { sessionId: 'm' + i, round: 1, level: i % 2 ? 'Purple' : 'Blue', result: i % 3 ? 'broke' : 'worked', position: 'Half guard', role: 'Bottom', reasons: i % 3 ? ['Frames'] : [] })])
+const reads = () => JSON.stringify([monthlySeries(3), problemTrends(), hardestMatchup(S.roll)])
+await fresh(); await saveMany(months.map(x => ({ ...x }))); const UNTAPPED = reads(); await saveMany(S.session.map(s => ({ ...s, results: TAPPED }))); check('taps don’t move your success rate, trends or matchups', reads() === UNTAPPED)
+await fresh(); await saveMany(['Mount|Bottom', 'Half guard|Top', 'Half guard|Top', 'Standing|Neutral', '|'].map((k, i) => roll('u' + i, daysAgo(i), { position: k.split('|')[0], role: k.split('|')[1] }))); check('your usual spots come most often first, and blanks don’t count', usualSpots()[0] === 'Half guard|Top' && usualSpots().length === 3)
+await fresh(); await save(roll('b1', today(), { round: 2 })); check('a round with no position is never a situation to study', !candidates().length)
+await save(roll('b2', daysAgo(1), { result: 'worked', tryNext: 'Hip in first', tryStatus: 'open' })); check('an idea without a position still reads right', candidates()[0]?.prompt === 'You planned to test “Hip in first”. How will you set it up in your next roll?')
+check('a class with only round taps isn’t asked about again', (await asks(19, cls('g', daysAgo(1), { notes: '', results: ['worked'] }), backed)).key === 'trained')
 
 // The new settings travel in a backup.
 await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file

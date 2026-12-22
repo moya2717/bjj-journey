@@ -313,7 +313,7 @@ function dataPanel() {
   return `<section class="panel wide"><h2>Settings and backups</h2>
     <div class="settings-list">
       <label class="setting"><span>When you log something <span class="hint">The questions lead you through the same form, and you can save at any point</span></span>${selectEl('', [{ value: '1', label: 'One question at a time' }, { value: '', label: 'The whole form' }], S.settings.askOneByOne === false ? '' : '1', 'id="one-by-one"')}</label>
-      <label class="setting"><span>Whole form <span class="hint">Simple asks for a note; Detailed adds plans, drills and rolls move by move</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'detailed', label: 'Detailed' }], logMode(), 'id="log-mode"')}</label>
+      <label class="setting"><span>Whole form <span class="hint">Simple keeps it to your rounds and a note; Detailed opens everything</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'detailed', label: 'Detailed' }], logMode(), 'id="log-mode"')}</label>
       <label class="setting"><span>Weekly session target</span><input type="number" id="weekly-target" min="1" max="14" inputmode="numeric" value="${esc(S.settings.weeklyTarget || 3)}"></label>
       <label class="setting"><span>Run distances in</span>${selectEl('', [{ value: 'mi', label: 'Miles' }, { value: 'km', label: 'Kilometers' }], distUnit(), 'id="dist-unit"')}</label>
       <label class="setting"><span>Look</span>${selectEl('', [{ value: '', label: 'Match my phone' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }], S.settings.theme || '', 'id="theme"')}</label>

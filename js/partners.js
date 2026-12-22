@@ -37,7 +37,7 @@ export function unprofiled() {
 export function partnerPicker(prefix, value = '', { label = 'Partner (optional)', note = '', id = '' } = {}) {
   return `<div class="partner-pick" data-partner-pick="${esc(prefix)}">
     <label class="field"><span class="field-label">${esc(label)}</span><input type="text" name="${prefix}partner" ${id ? `id="${id}"` : ''} list="partner-list" autocomplete="off" value="${esc(value)}" placeholder="Name or nickname" data-partner></label>
-    ${recentPartners().length ? `<div class="pick-chips partner-chips">${recentPartners().slice(0, 6).map(n => `<button type="button" class="pick-chip" data-pick-partner="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+    ${recentPartners().length ? `<div class="pick-chips partner-chips">${recentPartners().slice(0, 6).map(n => `<button type="button" class="pick-chip" data-pick-partner="${esc(n)}" data-answer>${esc(n)}</button>`).join('')}</div>` : ''}
     <label class="new-partner" data-new-partner hidden><input type="checkbox" name="${prefix}newPartner" value="1" checked> <span>Save <b data-new-name></b> as a training partner</span></label>
     <label class="field" data-partner-note hidden><span class="field-label">Note for <span data-note-name></span> <span class="hint">optional, goes on their profile</span></span>
       <input type="text" name="${prefix}partnerNote" value="${esc(note)}" placeholder="Loves the over-under; keep elbows tight"></label>

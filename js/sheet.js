@@ -55,6 +55,18 @@ function wireSteppers(form) {
   form.addEventListener('click', e => { const b = e.target.closest('[data-by]'); stop(); if (b && !held) bump(b); held = false })
 }
 
+// Tapping a picked data-untoggle chip again clears it, so an answer can stay blank.
+export function wireUntoggle(form) {
+  const picked = {}
+  $$('[data-untoggle]:checked', form).forEach(i => picked[i.name] = i.value)
+  form.addEventListener('click', e => {
+    const input = e.target.closest('[data-untoggle]')
+    if (!input) return
+    if (picked[input.name] === input.value) { input.checked = false; picked[input.name] = ''; input.dispatchEvent(new Event('change', { bubbles: true })) }
+    else picked[input.name] = input.value
+  })
+}
+
 // Single-move fields and the roll chain builder live in picker.js.
 export { techSelect } from './picker.js'
 
@@ -120,37 +132,48 @@ export function armDelete(button, onConfirm) {
 }
 
 // Walks through a form one question at a time. It's the same form with everything else out of sight, so
-// Save works at any point and "Show the whole form" is one tap. `steps` lists the data-ask names each question
-// shows. A question that's only a row of choices moves on when you tap one.
+// Save works at any point and "Show the whole form" is one tap. `steps` is asked again at every turn, so what
+// comes next can follow from your answers: it returns the data-ask names each question shows. A question
+// that's only a row of choices moves on when you tap one, and so does anything marked data-answer.
+// Hands back go(name), which jumps to a question.
 export function askOneByOne(form, steps, from = 0) {
-  const body = $('.sheet-body', form), save = $('[type=submit]', form), asked = steps.map(names => names.map(n => $(`[data-ask="${n}"]`, body)).filter(Boolean)).filter(els => els.length)
+  const body = $('.sheet-body', form), save = $('[type=submit]', form)
+  const asked = () => steps().map(names => names.map(n => $(`[data-ask="${n}"]`, body)).filter(Boolean)).filter(els => els.length)
   body.insertAdjacentHTML('beforeend', `<div class="ask-nav"><button type="button" class="btn ghost" data-go="-1">Back</button><span class="small muted" aria-live="polite"></span><button type="button" class="btn" data-go="1">Next</button></div>
     <button type="button" class="link small ask-all">Show the whole form</button>`)
   const nav = $('.ask-nav', body), all = $('.ask-all', body), [back, next] = $$('button', nav)
-  $$('details', body).filter(d => asked.flat().some(el => d.contains(el))).forEach(d => d.open = true)
-  let at = Math.min(from, asked.length - 1)
+  let at = 0
+  const count = () => {
+    const n = asked().length
+    back.disabled = !at
+    next.hidden = at >= n - 1
+    save.classList.toggle('ghost', !next.hidden)
+    $('span', nav).textContent = `${at + 1} of ${n}`
+  }
   const keep = [nav, all, $('.form-error', body)], show = to => {
-    at = Math.max(0, Math.min(asked.length - 1, to))
-    const on = [...asked[at], ...keep]
+    const list = asked()
+    at = Math.max(0, Math.min(list.length - 1, to))
+    const on = [...list[at], ...keep]
+    $$('details', body).filter(d => list[at].some(el => d.contains(el))).forEach(d => d.open = true)
     $$('*', body).forEach(n => n.toggleAttribute('data-off', !on.some(el => el?.contains(n) || n.contains(el))))
     body.dataset.asking = ''
-    back.disabled = !at
-    next.hidden = at === asked.length - 1
-    save.classList.toggle('ghost', !next.hidden)
-    $('span', nav).textContent = `${at + 1} of ${asked.length}`
+    count()
     body.scrollTop = 0
   }
   const stop = () => { $$('[data-off]', body).forEach(n => n.removeAttribute('data-off')); delete body.dataset.asking; save.classList.remove('ghost'); nav.remove(); all.remove() }
+  const moveOn = () => { const here = at; setTimeout(() => nav.isConnected && at === here && !next.hidden && show(at + 1), 220) }
   nav.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(at + +b.dataset.go) })
   all.addEventListener('click', stop)
-  // Enter goes to the next question; on the last one it saves.
-  body.addEventListener('keydown', e => { if (e.key === 'Enter' && nav.isConnected && !next.hidden && e.target.matches('input')) { e.preventDefault(); show(at + 1) } })
+  // Enter goes to the next question; on the last one it saves. In a search box it picks the top match.
+  body.addEventListener('keydown', e => { if (e.key === 'Enter' && nav.isConnected && !next.hidden && e.target.matches('input:not([type=search])')) { e.preventDefault(); show(at + 1) } })
+  body.addEventListener('click', e => { if (nav.isConnected && e.target.closest('[data-answer]')) moveOn() })
   body.addEventListener('change', e => {
-    if (!nav.isConnected || next.hidden || e.target.type !== 'radio') return
-    const inputs = asked[at].flatMap(el => $$('input,textarea,select', el)), here = at
-    if (inputs.every(i => i.type === 'radio' && i.name === e.target.name)) setTimeout(() => nav.isConnected && at === here && show(at + 1), 220)
+    if (!nav.isConnected) return
+    count()
+    if (e.target.type === 'radio' && e.target.checked && asked()[at].flatMap(el => $$('input,textarea,select', el)).every(i => i.type === 'radio' && i.name === e.target.name)) moveOn()
   })
-  show(at)
+  show(from)
+  return { go: name => { const i = asked().findIndex(els => els.some(el => el.dataset.ask === name)), el = $(`[data-ask="${name}"]`, body); nav.isConnected ? show(i) : el.scrollIntoView({ behavior: 'smooth' }) } }
 }
 export const ask = (name, html) => `<div class="ask-part" data-ask="${name}">${html}</div>`
 

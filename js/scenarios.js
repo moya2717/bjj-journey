@@ -17,9 +17,11 @@ export const scenarioLog = () => S.settings.scenarioLog || []
 const where = (pos, role) => pos + (role && role !== 'Neutral' ? ' ' + role.toLowerCase() : '')
 const when = date => date >= daysAgo(6) ? (date === today() ? 'today' : 'last ' + parseD(date).toLocaleDateString(undefined, { weekday: 'long' })) : fmtDate(date)
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
+const inSpot = r => r.position ? ` in ${lower(where(r.position, r.role))}` : ''
 
 // Your answers from a sequence come first; otherwise the moves the Live roll map has from here, best known first.
 function nextMoves(pos, role, seqId, nodeId) {
+  if (!pos) return null
   const seq = seqById(seqId), node = seq?.nodes.find(n => n.id === nodeId)
   if (node) {
     const kids = seq.nodes.filter(n => n.parentId === node.id)
@@ -60,7 +62,8 @@ export const candidates = () => cached('scenarios', () => {
       coachQ: `I keep getting caught by the ${lower(t.name)} from ${where(r.position, r.role)}. What’s my first defence?` })
   })
 
-  recent.filter(r => r.result !== 'worked').forEach(r => {
+  // A round you didn't place has nothing to ask about.
+  recent.filter(r => r.result !== 'worked' && r.position).forEach(r => {
     const move = techById(rollTechId(r)), reason = r.reasons?.[0]
     out.push({ at: r, id: `roll:${r.id}`, tag: `${where(r.position, r.role)} · ${when(r.date)}`,
       prompt: `${where(r.position, r.role)}, ${when(r.date)}: ${move ? `your ${lower(move.name)}` : 'the round'} ${r.result === 'broke' ? 'broke down' : 'only partly worked'}${reason ? ` (cause: ${lower(reason)})` : ''}. What would you do now?`,
@@ -71,11 +74,11 @@ export const candidates = () => cached('scenarios', () => {
   })
 
   S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open' && !(r.date >= daysAgo(59) && r.result !== 'worked')).sort(byDateDesc).forEach(r => {
-    out.push({ at: r, id: `try:${r.id}`, tag: `${where(r.position, r.role)} · experiment`,
-      prompt: `You planned to test “${r.tryNext}” in ${lower(where(r.position, r.role))}. How will you set it up in your next roll?`,
+    out.push({ at: r, id: `try:${r.id}`, tag: r.position ? `${where(r.position, r.role)} · experiment` : 'Experiment',
+      prompt: `You planned to test “${r.tryNext}”${inSpot(r)}. How will you set it up in your next roll?`,
       what: r.what || '', fix: fixFor(r.reasons?.[0]), next: nextMoves(r.position, r.role, r.seqId, r.nodeId),
       focus: { text: r.tryNext, techId: rollTechId(r) || '', seqId: r.seqId || '' },
-      coachQ: `I want to test “${r.tryNext}” in ${lower(where(r.position, r.role))}. Any details I should know?` })
+      coachQ: `I want to test “${r.tryNext}”${inSpot(r)}. Any details I should know?` })
   })
 
   // Your focus position goes first: your own rolls from there, then the mistakes people make there.

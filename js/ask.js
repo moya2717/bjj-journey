@@ -13,7 +13,7 @@ const skips = date => S.settings.askSkip?.[date] || []
 export const skipped = (key, date) => Object.fromEntries([daysAgo(1), today()].map(d => [d, [...skips(d), ...(d === date ? [key] : [])]]))
 
 const trained = date => S.session.some(s => s.date === date) || S.activity.some(a => a.date === date)
-const bare = s => ![s.rpe, s.worked, s.struggled, s.notes, s.lesson, s.reflectA].some(Boolean) && !S.roll.some(r => r.sessionId === s.id)
+const bare = s => ![s.rpe, s.worked, s.struggled, s.notes, s.lesson, s.reflectA, ...(s.results || [])].some(Boolean) && !S.roll.some(r => r.sessionId === s.id)
 const when = date => date === today() ? 'today' : date === daysAgo(1) ? 'yesterday' : `on ${parseD(date).toLocaleDateString(undefined, { weekday: 'long' })}`
 
 const KINDS = [['BJJ class', 'new-session'], ['Run', 'new-run'], ['Lift', 'new-lift'], ['Ski day', 'new-activity', 'Skiing'], ['Something else', 'new-activity']]
