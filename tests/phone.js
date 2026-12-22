@@ -1,6 +1,6 @@
 // A stand-in phone for the tests: just enough IndexedDB to load, save, fill up and be wiped.
 const later = fn => setTimeout(fn, 0)
-const ask = (work, tx) => { const r = {}; later(() => { try { r.result = work(); r.onsuccess?.() } catch (e) { r.error = e; r.onerror?.(); if (tx) tx.failed = e } }); return r }
+const ask = (work, tx) => { const r = {}; if (tx) tx.open++; later(() => { if (tx) tx.open--; try { r.result = work(); r.onsuccess?.() } catch (e) { r.error = e; r.onerror?.(); if (tx) tx.failed = e } }); return r }
 
 export function newPhone() {
   const stores = {}, phone = { full: false }
@@ -11,7 +11,7 @@ export function newPhone() {
   })
   const db = {
     createObjectStore: name => { stores[name] = new Map() },
-    transaction: () => { const tx = {}; tx.objectStore = name => ({ ...objectStore(name, tx), transaction: tx }); setTimeout(() => tx.failed ? (tx.error = tx.failed, tx.onabort?.()) : tx.oncomplete?.(), 2); return tx },
+    transaction: () => { const tx = { open: 0 }; tx.objectStore = name => ({ ...objectStore(name, tx), transaction: tx }); const end = () => tx.open ? later(end) : tx.failed ? (tx.error = tx.failed, tx.onabort?.()) : tx.oncomplete?.(); setTimeout(end, 2); return tx },
   }
   globalThis.indexedDB = { open: () => { const r = { result: db }; later(() => { if (!stores.records) r.onupgradeneeded?.(); r.onsuccess?.() }); return r } }
   return phone

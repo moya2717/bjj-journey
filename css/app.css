@@ -842,7 +842,7 @@ dialog::backdrop{background:rgba(5,12,18,.45)}
   --paper:#EEF2F6; --surface:#FFFFFF; --surface-2:#F3F6F9; --ink:#0F1923; --muted:#4F5D6B; --line:#D3DCE4; --line-strong:#AAB7C3;
   --mat:#0E7490; --mat-ink:#FFFFFF; --mat-soft:#D7F0F6; --neon:#0891B2; --neon-2:#C026D3;
   --heat0:#E1E8EE; --heat1:#B4E2EC; --heat2:#5FC2D8; --heat3:#0E7C98; --heat4:#0E7490;
-  --g-off:#0E7490; --g-ctl:#B45309; --g-def:#9333EA; --l-mat:#0E7490; --l-run:#C026D3; --l-other:#D97706;
+  --g-off:#0E7490; --g-ctl:#B45309; --g-def:#9333EA; --l-mat:#0E7490; --l-run:#C026D3; --l-other:#D97706; --l-lift:#4D7C0F;
   --edge:color-mix(in srgb,var(--neon) 12%,rgba(15,25,35,.06)); --edge-strong:color-mix(in srgb,var(--neon) 28%,transparent);
   --glow-strength:1;
   --glow:0 0 0 1px color-mix(in srgb,var(--neon) calc(45% * var(--glow-strength)),transparent),0 6px 18px color-mix(in srgb,var(--neon) calc(14% * var(--glow-strength)),transparent);
@@ -854,7 +854,7 @@ dialog::backdrop{background:rgba(5,12,18,.45)}
     --mat:#22D3EE; --mat-ink:#031418; --mat-soft:#0A2A33; --neon:#22D3EE; --neon-2:#E879F9;
     --worked:#34D399; --partial:#FBBF24; --broke:#FB7185; --worked-soft:#0F2E25; --partial-soft:#33280C; --broke-soft:#3A1620;
     --heat0:#141D29; --heat1:#0B3B47; --heat2:#0E6578; --heat3:#1597AE; --heat4:#22D3EE;
-    --g-off:#22D3EE; --g-ctl:#FBBF24; --g-def:#C084FC; --l-mat:#22D3EE; --l-run:#E879F9; --l-other:#FBBF24;
+    --g-off:#22D3EE; --g-ctl:#FBBF24; --g-def:#C084FC; --l-mat:#22D3EE; --l-run:#E879F9; --l-other:#FBBF24; --l-lift:#A3E635;
     --edge:color-mix(in srgb,var(--neon) 14%,transparent); --edge-strong:color-mix(in srgb,var(--neon) 30%,transparent);
     --glow:0 0 0 1px color-mix(in srgb,var(--neon) calc(60% * var(--glow-strength)),transparent),0 0 22px color-mix(in srgb,var(--neon) calc(28% * var(--glow-strength)),transparent);
     --soft-glow:drop-shadow(0 0 4px color-mix(in srgb,var(--neon) calc(70% * var(--glow-strength)),transparent));
@@ -865,7 +865,7 @@ dialog::backdrop{background:rgba(5,12,18,.45)}
     --mat:#22D3EE; --mat-ink:#031418; --mat-soft:#0A2A33; --neon:#22D3EE; --neon-2:#E879F9;
     --worked:#34D399; --partial:#FBBF24; --broke:#FB7185; --worked-soft:#0F2E25; --partial-soft:#33280C; --broke-soft:#3A1620;
     --heat0:#141D29; --heat1:#0B3B47; --heat2:#0E6578; --heat3:#1597AE; --heat4:#22D3EE;
-    --g-off:#22D3EE; --g-ctl:#FBBF24; --g-def:#C084FC; --l-mat:#22D3EE; --l-run:#E879F9; --l-other:#FBBF24;
+    --g-off:#22D3EE; --g-ctl:#FBBF24; --g-def:#C084FC; --l-mat:#22D3EE; --l-run:#E879F9; --l-other:#FBBF24; --l-lift:#A3E635;
     --edge:color-mix(in srgb,var(--neon) 14%,transparent); --edge-strong:color-mix(in srgb,var(--neon) 30%,transparent);
     --glow:0 0 0 1px color-mix(in srgb,var(--neon) calc(60% * var(--glow-strength)),transparent),0 0 22px color-mix(in srgb,var(--neon) calc(28% * var(--glow-strength)),transparent);
     --soft-glow:drop-shadow(0 0 4px color-mix(in srgb,var(--neon) calc(70% * var(--glow-strength)),transparent));
@@ -880,7 +880,8 @@ dialog::backdrop{background:rgba(5,12,18,.45)}
 .chart .dot{stroke:var(--neon)}
 .chart .l0,.key .l0{fill:var(--l-mat);background:var(--l-mat)}
 .chart .l1,.key .l1{fill:var(--l-run);background:var(--l-run)}
-.chart .l2,.key .l2{fill:var(--l-other);background:var(--l-other)}
+.chart .l2,.key .l2{fill:var(--l-lift);background:var(--l-lift)}
+.chart .l3,.key .l3{fill:var(--l-other);background:var(--l-other)}
 .seg button[aria-pressed="true"]{background:var(--mat-soft);color:var(--mat);box-shadow:inset 0 0 0 1px var(--mat)}
 
 /* Grids never grow past the screen: their columns may shrink below their content's width. */
@@ -1496,10 +1497,10 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 :root[data-palette="blue"],[data-palette="blue"]{--paper:light-dark(#EAF2FF,#030A18); --surface:light-dark(#FDFDFF,#061328); --surface-2:light-dark(#F1F6FE,#0A1C37); --ink:light-dark(#071830,#E3EEFF); --muted:light-dark(#465C7D,#8DA5C9); --line:light-dark(#CDDCF2,#152946); --line-strong:light-dark(#A2B7D5,#2E4362); --mat:light-dark(#1D4ED8,#6FA8FF); --mat-ink:light-dark(#FFFFFF,#060D1A); --mat-soft:light-dark(#E0E9FD,#0F1F37); --neon:light-dark(#2F66E2,#6FA8FF); --neon-2:light-dark(#0E7490,#67E8F9); --heat0:light-dark(#E3E8F0,#0A1C37); --heat1:light-dark(#B5C9EE,#1E375E); --heat2:light-dark(#87A7EA,#34568B); --heat3:light-dark(#2C5DDB,#5989D3); --heat4:light-dark(#1D4ED8,#6FA8FF); --g-off:light-dark(#1D4ED8,#6FA8FF); --g-ctl:light-dark(#B45309,#FBBF24); --g-def:light-dark(#BE185D,#F472B6); --l-mat:light-dark(#1D4ED8,#6FA8FF); --l-run:light-dark(#0E7490,#67E8F9); --l-other:light-dark(#D97706,#FBBF24); --chrome:light-dark(#ECF1FE,#0E1F3A);
   --st-sky:#071121; --st-sky-2:#0B1E3A; --st-0:#334662; --st-dim:#243753; --st-halo:#142642; --st-halo-line:#213654; --st-ink:#E2ECFA; --st-muted:#93A7C6; --st-glow:#6FA8FF; --glow-strength:0.75}
 /* Black, neon */
-:root[data-palette="black"],[data-palette="black"]{--paper:#000000; --surface:#0A0B0D; --surface-2:#121417; --ink:#EBEDF1; --muted:#A0A4AA; --line:#26292F; --line-strong:#3D424A; --mat:#F4F4F6; --mat-ink:#0A0B0D; --mat-soft:#0C0C0C; --neon:#F4F4F6; --neon-2:#A5ADBA; --heat0:#121417; --heat1:#3C3E41; --heat2:#595B5E; --heat3:#C1C1C4; --heat4:#F4F4F6; --g-off:#F4F4F6; --g-ctl:#FBBF24; --g-def:#22D3EE; --l-mat:#F4F4F6; --l-run:#A5ADBA; --l-other:#FBBF24; --chrome:#1C1D1F; --worked:#34D399; --partial:#FBBF24; --broke:#FB7185; --worked-soft:#0F2E25; --partial-soft:#33280C; --broke-soft:#3A1620; --shadow-1:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.22); --shadow-2:0 4px 10px rgba(0,0,0,.35),0 18px 44px rgba(0,0,0,.45); color-scheme:dark;
+:root[data-palette="black"],[data-palette="black"]{--paper:#000000; --surface:#0A0B0D; --surface-2:#121417; --ink:#EBEDF1; --muted:#A0A4AA; --line:#26292F; --line-strong:#3D424A; --mat:#F4F4F6; --mat-ink:#0A0B0D; --mat-soft:#0C0C0C; --neon:#F4F4F6; --neon-2:#A5ADBA; --heat0:#121417; --heat1:#3C3E41; --heat2:#595B5E; --heat3:#C1C1C4; --heat4:#F4F4F6; --g-off:#F4F4F6; --g-ctl:#FBBF24; --g-def:#22D3EE; --l-mat:#F4F4F6; --l-run:#A5ADBA; --l-other:#FBBF24; --l-lift:#A3E635; --chrome:#1C1D1F; --worked:#34D399; --partial:#FBBF24; --broke:#FB7185; --worked-soft:#0F2E25; --partial-soft:#33280C; --broke-soft:#3A1620; --shadow-1:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.22); --shadow-2:0 4px 10px rgba(0,0,0,.35),0 18px 44px rgba(0,0,0,.45); color-scheme:dark;
   --st-sky:#0F1114; --st-sky-2:#1C1F23; --st-0:#42454A; --st-dim:#33363B; --st-halo:#24272B; --st-halo-line:#32353B; --st-ink:#E9EBEE; --st-muted:#A3A6AC; --st-glow:#F4F4F6; --glow-strength:0.55}
 /* White, neon */
-:root[data-palette="white"],[data-palette="white"]{--paper:#F0F2F4; --surface:#FDFDFF; --surface-2:#F4F6F8; --ink:#16181C; --muted:#585B61; --line:#D8DBDF; --line-strong:#B2B5BB; --mat:#18181B; --mat-ink:#FFFFFF; --mat-soft:#DEDEE0; --neon:#18181B; --neon-2:#5B6270; --heat0:#E6E8EA; --heat1:#B3B5B7; --heat2:#818285; --heat3:#252629; --heat4:#18181B; --g-off:#18181B; --g-ctl:#B45309; --g-def:#0E7490; --l-mat:#18181B; --l-run:#5B6270; --l-other:#D97706; --chrome:#EBEBED; --worked:#1B6E4C; --partial:#A86F07; --broke:#BF262C; --worked-soft:#DCEFE5; --partial-soft:#F5E9CF; --broke-soft:#F6DCDD; --shadow-1:0 1px 2px rgba(21,32,42,.05),0 4px 14px rgba(21,32,42,.06); --shadow-2:0 2px 6px rgba(21,32,42,.08),0 14px 36px rgba(21,32,42,.16); color-scheme:light;
+:root[data-palette="white"],[data-palette="white"]{--paper:#F0F2F4; --surface:#FDFDFF; --surface-2:#F4F6F8; --ink:#16181C; --muted:#585B61; --line:#D8DBDF; --line-strong:#B2B5BB; --mat:#18181B; --mat-ink:#FFFFFF; --mat-soft:#DEDEE0; --neon:#18181B; --neon-2:#5B6270; --heat0:#E6E8EA; --heat1:#B3B5B7; --heat2:#818285; --heat3:#252629; --heat4:#18181B; --g-off:#18181B; --g-ctl:#B45309; --g-def:#0E7490; --l-mat:#18181B; --l-run:#5B6270; --l-other:#D97706; --l-lift:#4D7C0F; --chrome:#EBEBED; --worked:#1B6E4C; --partial:#A86F07; --broke:#BF262C; --worked-soft:#DCEFE5; --partial-soft:#F5E9CF; --broke-soft:#F6DCDD; --shadow-1:0 1px 2px rgba(21,32,42,.05),0 4px 14px rgba(21,32,42,.06); --shadow-2:0 2px 6px rgba(21,32,42,.08),0 14px 36px rgba(21,32,42,.16); color-scheme:light;
   --st-sky:#0F1114; --st-sky-2:#1C1F23; --st-0:#42454A; --st-dim:#33363B; --st-halo:#24272B; --st-halo-line:#32353B; --st-ink:#E9EBEE; --st-muted:#A3A6AC; --st-glow:#18181B; --glow-strength:0.45}
 /* Pink, matte */
 :root:not([data-palette])[data-finish="matte"],:root[data-palette="pink"][data-finish="matte"],[data-palette="pink"][data-finish="matte"]{--paper:light-dark(#EEEAF1,#1C161F); --surface:light-dark(#FAF6FC,#251F29); --surface-2:light-dark(#F2EEF5,#2E2733); --ink:light-dark(#231F26,#E8E4EB); --muted:light-dark(#5E5663,#AEA5B4); --line:light-dark(#D9D3DC,#3C3441); --line-strong:light-dark(#B4AEB8,#564D5D); --mat:light-dark(#954E71,#D589B0); --mat-ink:light-dark(#FFFFFF,#120917); --mat-soft:light-dark(#EFE1EA,#2F222E); --neon:light-dark(#954E71,#D589B0); --neon-2:light-dark(#64519E,#B8B2D5); --heat0:light-dark(#EAE6EE,#2E2733); --heat1:light-dark(#D9C3D1,#4F3B4C); --heat2:light-dark(#C6A0B4,#745168); --heat3:light-dark(#9C5A7A,#B17495); --heat4:light-dark(#954E71,#D589B0); --g-off:light-dark(#954E71,#D589B0); --g-ctl:light-dark(#93634A,#D0B47A); --g-def:light-dark(#4A6F7D,#84C3D0); --l-mat:light-dark(#954E71,#D589B0); --l-run:light-dark(#64519E,#B8B2D5); --l-other:light-dark(#936540,#D0B47A); --chrome:light-dark(#F5EDF5,#2E2530);
@@ -1590,3 +1591,29 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .bottombar .plus span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--mat);color:var(--mat-ink);font-size:1.9rem;font-weight:500;line-height:1;box-shadow:var(--glow)}
 #app>.callout,#app>.panel{margin-bottom:12px}
 .focus-choices{margin-bottom:14px}
+
+/* ---------- Arrows for numbers, lifts, and the week's load range ---------- */
+.steppers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.steppers.two{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center}
+.stepper{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:4px;min-width:0}
+.step-arrow{min-height:44px;border:1px solid var(--edge-strong,var(--line));border-radius:var(--r-sm);background:var(--surface-2);color:var(--mat);cursor:pointer;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.step-arrow:active{background:var(--mat-soft);transform:scale(.97)}
+.step-arrow svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.stepper input{width:100%;border:0;background:none;text-align:center;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 0;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lift{border:1px solid var(--edge);border-radius:var(--r);padding:12px;margin-bottom:10px;background:var(--surface-2)}
+.lift .step-arrow{background:var(--surface)}
+.lift .history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lift .mini{min-height:44px}
+.lift .hint{margin-bottom:8px}
+.lift-lines{margin:6px 0 0;padding-left:18px}
+[data-own]{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+[data-own][hidden],[data-names] [hidden],[data-repeat][hidden]{display:none}
+.range{position:relative;display:block;height:14px;border-radius:7px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin:6px 0}
+.range-zone{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--worked) 38%,transparent)}
+.range-fill{position:absolute;left:0;top:4px;bottom:4px;border-radius:0 3px 3px 0;background:var(--neon)}
+.range.high .range-fill{background:var(--partial)}
+.range.over .range-fill{background:var(--broke)}
+.hero-load{display:block;margin-top:12px}
+.plan-load{display:flex;flex-direction:column;gap:8px}
+.plan-num b{font-size:1.9rem;font-stretch:85%;font-weight:800}

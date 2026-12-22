@@ -28,6 +28,33 @@ export function radioChips(name, options, value) {
     `<label class="chip"><input type="radio" name="${name}" value="${esc(o)}" ${o === value ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`
 }
 
+// A number you set with arrows. Hold one to keep going. Tap the number itself if you'd rather type.
+export const stepper = (name, label, value, { step = 1, min = 0, max = 999 } = {}) => {
+  const arrow = (by, word, d) => `<button type="button" class="step-arrow" data-by="${by}" aria-label="${word} ${esc(label.toLowerCase())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`
+  return `<div class="stepper" role="group" aria-label="${esc(label)}"><span class="field-label">${esc(label)}</span>${arrow(step, 'More', 'M5 15l7-7 7 7')}
+    <input type="number" name="${name}" value="${esc(value)}" min="${min}" max="${max}" step="any" inputmode="decimal" aria-label="${esc(label)}">${arrow(-step, 'Less', 'M5 9l7 7 7-7')}</div>`
+}
+
+function wireSteppers(form) {
+  let wait, held = false
+  const bump = b => {
+    const input = b.parentElement.querySelector('input'), by = +b.dataset.by, size = Math.abs(by), now = +input.value || 0
+    // From a typed 47, the arrows go to 50 or 45: always a round step.
+    const next = by > 0 ? Math.floor(now / size + 1e-9) * size + size : Math.ceil(now / size - 1e-9) * size - size
+    input.value = Math.min(+input.max, Math.max(+input.min, next))
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  const stop = () => { clearTimeout(wait); clearInterval(wait) }
+  form.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-by]')
+    stop(); held = false
+    if (b) wait = setTimeout(() => { held = true; bump(b); wait = setInterval(() => bump(b), 110) }, 420)
+  })
+  ;['pointerup', 'pointercancel', 'pointerleave'].forEach(t => form.addEventListener(t, stop))
+  form.addEventListener('contextmenu', e => { if (e.target.closest('[data-by]')) e.preventDefault() })
+  form.addEventListener('click', e => { const b = e.target.closest('[data-by]'); stop(); if (b && !held) bump(b); held = false })
+}
+
 // Single-move fields and the roll chain builder live in picker.js.
 export { techSelect } from './picker.js'
 
@@ -213,6 +240,7 @@ export function openSheet(title, body, { submitLabel = 'Save', onSubmit, onMount
   wireFindAdd(form)
   wireFocusPickers(form)
   wireChains(form)
+  wireSteppers(form)
   wireDescribe(form)
   wirePartnerPicks(form)
   onMount?.(form)

@@ -8,7 +8,8 @@ import { focusBlock, focusGoal, rated } from '../js/focus.js'
 import { todaysFocus } from '../js/loop.js'
 import { thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
-import { daysAgo, isoDate, parseD, today } from '../js/util.js'
+import { loadPlan } from '../js/loadplan.js'
+import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
 
 const HEAD = 'Activity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR,Max HR,Avg Pace,Total Ascent,Total Descent,Moving Time,Elapsed Time'
@@ -166,9 +167,11 @@ const busy = Array.from({ length: 70 }, (_, i) => train(i + 1)).flat()
 await fresh(); check('an empty journal gets a start, not a verdict', pick(today()).kind === 'start')
 await saveMany(busy)
 let days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]), kinds = k => days.filter(([, p]) => p.kind === k).length
-check('a heavy but usual month is never called too much', kinds('rest') === 0 && !days.some(([, p]) => p.title.includes('light')))
+const lighter = days.filter(([d]) => loadPlan(d).mode === 'light')
+check('a heavy but usual month is never called too much', days.every(([d, p]) => (p.kind !== 'rest' && !p.title.includes('light')) || loadPlan(d).mode === 'light'))
+check('one week in four is a lighter one, start to end', lighter.length <= 7 + 6 && lighter.every(([, p]) => /lighter week/.test(p.why)))
 check('neither BJJ nor running always wins', kinds('class') >= 8 && kinds('run') >= 8)
-check('one long run a week, on its day', days.filter(([d, p]) => p.title.startsWith('Long run')).length === 4 && days.every(([d, p]) => !p.title.startsWith('Long run') || parseD(d).getDay() === 0))
+check('one long run a week, on its day', days.filter(([d]) => parseD(d).getDay() === 0).every(([d, p]) => p.title.startsWith('Long run') || loadPlan(d).mode === 'light') && days.every(([d, p]) => !p.title.startsWith('Long run') || parseD(d).getDay() === 0))
 check('no class on a day that never has one', days.every(([d, p]) => p.kind !== 'class' || ![0, 6].includes(parseD(d).getDay())))
 const on = (n, distance) => { const d = parseD(today()); d.setDate(d.getDate() + n); return { id: 'race', date: isoDate(d), distance, name: '' } }
 await save({ ...S.settings, races: [on(0, '10K')] }); check('race day', pick(today()).kind === 'race')
@@ -182,6 +185,28 @@ await fresh(); await saveMany(Array.from({ length: 70 }, (_, i) => train(i + 1, 
 days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]); check('your usual days off stay off', days.filter(([d]) => [0, 6].includes(parseD(d).getDay())).every(([, p]) => p.kind === 'rest'))
 await fresh(); await saveMany(busy.filter(x => x.date < daysAgo(9))); check('back after a gap: ease in', /ease back in/.test(pick(today()).why))
 await fresh(); await saveMany([...busy.filter(x => x.kind === 'session')]); check('no runs logged: no runs suggested', Array.from({ length: 14 }, (_, i) => pick(daysAgo(i))).every(p => p.kind !== 'run'))
+
+// ---------- How much to train this week ----------
+const monday = i => { const d = weekStart(new Date()); d.setDate(d.getDate() - 7 * i); return d }, dayOf = (i, n) => { const d = monday(i); d.setDate(d.getDate() + n); return isoDate(d) }
+// Weeks of the same three classes: 3 × 90 min × effort 6 = 1,620. `sizes` scales each week, newest first.
+const weeksOf = sizes => sizes.flatMap((x, i) => x ? [0, 2, 4].map(n => cls(`w${i}_${n}`, dayOf(i + 1, n), { rpe: 6, minutes: 90 * x })) : [])
+const planFor = async (sizes, ...now) => { await fresh(); await saveMany([...weeksOf(sizes), ...now]); return loadPlan() }
+const usualW = 1620, about = (a, b) => Math.abs(a - b) < 1
+let p = await planFor([1, 1]); check('under three weeks: no range yet', !p.known && p.weeks === 2)
+p = await planFor([1, 1, .6, 1, 1]); check('most weeks aim for 90 to 110% of usual', p.mode === 'build' && about(p.usual, usualW) && about(p.low, usualW * .9) && about(p.high, usualW * 1.1))
+p = await planFor([1, 1, 1, .6, 1]); check('after three steady weeks, a lighter one', p.mode === 'light' && p.high < usualW * .9)
+await save({ ...S.settings, lightSkip: p.from }); check('which you can skip', loadPlan().mode === 'build')
+p = await planFor([1, 1, 1, 1, .6, 1]); check('and it asks once, not every week', p.mode === 'build')
+p = await planFor([.4, 1, 1, 1]); check('after a light week: back to usual, not past it', p.mode === 'back' && about(p.high, usualW))
+p = await planFor([1, 1, .6, 1, 1], cls('big', dayOf(0, 0), { rpe: 9, minutes: 300 })); check('far past usual says so', p.state === 'over' && p.left === 0)
+p = await planFor([1, 1, .6, 1, 1], { id: 'hurt', kind: 'injury', bodyPart: 'Knee', side: 'L', severity: 2, startDate: daysAgo(2) }); check('an injury lowers the range', p.mode === 'hurt' && p.high < usualW)
+p = await planFor([1, 1, .6, 1, 1], ...[1, 2, 3, 4].map(i => run('j' + i, dayOf(i, 1), { minutes: 40, rpe: 5 })), run('jump', dayOf(0, 0), { minutes: 90, rpe: 6 })); check('a jump in running shows, though the total is fine', p.state === 'under' && p.types.filter(t => t.jump).map(t => t.name).join() === 'Runs')
+p = await planFor([1, 1, .6, 1, 1], ...[0, 0].map((n, i) => ({ id: 'l' + i, kind: 'activity', type: 'Strength training', date: dayOf(0, 0), minutes: 40, rpe: 5, exercises: [{ name: 'Squat', sets: 3, reps: 8, weight: 135 }] }))); check('lifts count on their own line', p.types[2].name === 'Lifts' && p.types[2].now === 400)
+await exportBackup(); const LIFTS = shared.file; await fresh(); await importBackup(LIFTS); await reload(); check('sets and reps come back from a backup', S.activity[0].exercises[0].weight === 135)
+await fresh(); const beat = (id, avgHr, maxHr) => run(id, '2026-12-01', { rpe: '', intensity: 'Moderate', minutes: 10, garmin: { key: id, avgHr, maxHr } })
+await saveMany([beat('a', 120, 190), beat('b', 152, 190), beat('c', 171, 190), beat('d', 152, 240)]); const [ha, hb, hc] = S.activity.map(loadOf)
+check('without an effort tap, heart rate sets a run’s effort, and one wild reading is ignored', ha === 30 && hb === 60 && hc === 80)
+check('your own tap always wins', loadOf({ ...S.activity[0], rpe: 9 }) === 90)
 
 // The new settings travel in a backup.
 await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file

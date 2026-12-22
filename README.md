@@ -85,9 +85,20 @@ Importing the same file again fills in mat time and rolls that an earlier import
 
 The **+** button records running, strength training, yoga, mobility, recovery and other sports, with time, duration, distance and intensity. They appear on the calendar as hollow dots and in Stats, but never toward mat hours.
 
-**Effort.** Every class and run asks how hard it was, from 1 to 10. It's one tap and optional. Load is minutes × effort; a class without a tap counts as a typical one for its kind.
+**Lifts** take sets, reps and weight, set with arrows. Hold an arrow to keep going, or tap the number to type it. Each exercise starts from the numbers you used last time, and **Same as** repeats your whole last lift.
 
-**Training load** (You → Profile → Training load, and Home's "this week") counts BJJ only: mat sessions, drilling and competition. Runs and other training stay tracked, with their own Running tile, distance and pace. Tap **All training (incl. runs & other)** on the load chart to see everything stacked by type; the choice is remembered, and the week-over-week spike warning follows it. Readiness on Home always counts runs and other training, since fatigue is fatigue, and says so in its reason ("big run yesterday", "runs included").
+**Effort.** Everything you log asks how hard it was, from 1 to 10. It's one tap and optional, and it makes the training load right. Without a tap, a run or ride uses Garmin's heart rate against your own highest, and a class or lift counts as a typical one for its kind.
+
+**Training load** (Home → This week, or You → Profile → Training load) is minutes × effort, added up over BJJ, runs, lifts, ski days and the rest. From three full weeks on, it gives you a range to aim for each week, worked out from your own usual week (the average of your best three of the last four):
+
+| Week | Aim for |
+|---|---|
+| Most weeks | 90 to 110% of usual |
+| Every fourth, after steady ones | 60 to 85%, a lighter week (you can skip it) |
+| After a week well under usual | 70 to 100% |
+| With a moderate or severe injury active | 60 to 90% |
+
+Past 130% it tells you to rest. It also shows each activity against its own usual, because a jump in running alone can cause trouble while the total looks fine. The daily suggestion follows the range. These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
 
 **Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up on Home under "What should I work on next?".
 
@@ -189,7 +200,8 @@ js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/today.js           the day's suggestion: class, run or rest
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
-js/load.js            training load (BJJ only, or all training) and run stats
+js/load.js            training load and run stats
+js/loadplan.js        how much to train this week, from your own last weeks
 js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources
 js/resources.js       curated learning links shown in Resources

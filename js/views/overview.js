@@ -9,10 +9,13 @@ import { UI } from '../ui.js'
 import { thisWeek as scenarioWeek } from '../scenarios.js'
 import { goalStatus } from '../goals.js'
 import { activeInjuries, duration, injuriesOf, injuryName } from '../body.js'
-import { fmtDist, loadAll, loadTrend, runStats } from '../load.js'
+import { fmtDist, runStats } from '../load.js'
+import { loadPlan } from '../loadplan.js'
+import { planLine, rangeBar } from './loadplan.js'
 import { WIDGETS, homeWidgets } from './athlete.js'
 import { wireGarmin } from './garmin.js'
 import { gameName } from '../rounds.js'
+import { liftLines } from './lifts.js'
 import { checkin, todayCard } from './today.js'
 import { focusStrip } from './focus.js'
 import { nextPlan, readiness, recentNotes, reviewDue, todaysFocus } from '../loop.js'
@@ -63,20 +66,19 @@ function gameTiles() {
 // The hero: this week's sessions against your target, mat hours, run distance and load.
 function thisWeek() {
   const from = isoDate(weekStart(new Date())), week = S.session.filter(s => s.date >= from)
-  const target = S.settings.weeklyTarget || 3, t = loadTrend(), r = runStats()
+  const target = S.settings.weeklyTarget || 3, p = loadPlan(), r = runStats()
   const ring = Math.min(1, week.length / target), C = 2 * Math.PI * 26
-  return `<button class="hero ${t.spike ? 'spike' : ''}" data-act="goto" data-view="athlete" data-anchor="load">
-    <span class="hero-head"><span class="hero-title">This week</span><span class="hero-more">Profile →</span></span>
+  return `<button class="hero ${p.state === 'over' ? 'spike' : ''}" data-act="goto" data-view="athlete" data-anchor="load">
+    <span class="hero-head"><span class="hero-title">This week</span><span class="hero-more">Load →</span></span>
     <span class="hero-body">
       <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26"/>${ring ? `<circle class="fill" cx="32" cy="32" r="26" stroke-dasharray="${(ring * C).toFixed(1)} ${C.toFixed(1)}"/>` : ''}<text x="32" y="37" text-anchor="middle">${week.length}/${target}</text></svg>
       <span class="hero-stats">
         <span><b>${week.length}</b> ${week.length === 1 ? 'session' : 'sessions'}, target ${target}</span>
         <span><b>${hrs(sum(week, 'minutes'))}</b> mat hrs</span>
-        ${isSimple() ? '' : `<span><b>${fmtDist(r.week.dist)}</b> ${r.unit} run</span>
-        <span><b>${t.ratio == null ? '—' : pct(t.ratio)}</b> of usual ${loadAll() ? '' : 'BJJ '}load</span>`}
+        ${r.n ? `<span><b>${fmtDist(r.week.dist)}</b> ${r.unit} run</span>` : ''}
       </span>
     </span>
-    ${t.spike ? '<span class="hero-warn">Load is well above your 4-week average. Ease in.</span>' : ''}
+    <span class="hero-load">${p.known ? `<span class="w-lbl">${p.mode === 'light' ? 'Training load, lighter week' : 'Training load'}</span>${rangeBar(p)}` : ''}<span class="small">${planLine(p)}</span></span>
   </button>`
 }
 
@@ -271,7 +273,7 @@ function reviewData() {
     injuries: S.injury.filter(i => !i.endDate || i.endDate >= from).map(i => ({ where: injuryName(i), severity: ['', 'mild', 'moderate', 'severe'][i.severity || 1], started: i.startDate, healed: i.endDate || 'still active', what: trunc(i.description, 200), trainingChanges: [...(i.mods || []), i.modNotes].filter(Boolean) })),
     rolls: S.roll.filter(r => r.date >= from).sort(byDateDesc).map(r => { const seq = seqById(r.seqId); return { date: r.date, partnerBelt: r.level, partnerSize: r.size || '', partnerStyle: r.styles || [], position: r.position, role: r.role, move: name(rollTechId(r)), movesUsed: (r.moves || []).filter(m => name(m.techId)).map(m => `${name(m.techId)} (${MOVE_OUTCOMES[m.outcome] || m.outcome})`), sequence: seq ? seq.name + ': ' + nodePath(seq, r.nodeId).join(' > ') : '', result: RESULTS[r.result]?.label || r.result, causes: r.reasons || [], whatHappened: trunc(r.what, 300), tryNext: r.tryNext || '', tryNextStatus: r.tryNext ? (r.tryStatus || 'open') : '' } }),
     positionalRounds: S.round.filter(g => g.date >= from).sort(byDateDesc).map(g => ({ date: g.date, game: gameName(g), from: g.position, side: g.side, myGoal: g.goal, theirGoal: g.theirGoal, goes: g.tries, iScored: g.wins, theyScored: g.losses, partnerBelt: g.level || '', movesUsed: (g.moves || []).filter(m => name(m.techId)).map(m => `${name(m.techId)} (${MOVE_OUTCOMES[m.outcome] || m.outcome})`), note: trunc(g.note, 200) })),
-    otherTraining: S.activity.filter(a => a.date >= from).map(a => ({ date: a.date, type: a.type, minutes: a.minutes, intensity: a.intensity, notes: trunc(a.notes, 200) })),
+    otherTraining: S.activity.filter(a => a.date >= from).map(a => ({ date: a.date, type: a.type, minutes: a.minutes, intensity: a.intensity, effort: a.rpe || '', exercises: liftLines(a), notes: trunc(a.notes, 200) })),
     challenges: S.goal.map(g => ({ title: g.title, target: g.target, progress: goalStatus(g).value, status: goalStatus(g).label })),
     sequenceGaps: S.seq.flatMap(s => s.nodes.filter(n => n.who === 'them' && !s.nodes.some(c => c.parentId === n.id)).map(n => s.name + ': ' + n.label)),
   }

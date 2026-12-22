@@ -21,6 +21,7 @@ import { activeInjuries, injuryName } from '../body.js'
 import { goalsPanel } from './goals.js'
 import { goalStatus } from '../goals.js'
 import { racesList } from './today.js'
+import { planPanel } from './loadplan.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, paceOf, runStats, runs } from '../load.js'
 
 // The fighter card, then a tile per part of your profile. Each tile opens its panel as a
@@ -63,22 +64,22 @@ const signedPct = x => x == null ? '—' : (x > 0 ? '+' : '') + Math.round(x * 1
 // ---------- Training load ----------
 
 function loadPanel() {
-  if (!S.session.length && !S.activity.length) return `<section class="panel wide" id="load"><h2>Training load</h2><p class="muted">Log BJJ sessions. Your weekly and monthly load, and how this week compares with your usual, show up here.</p></section>`
-  const by = UI.loadBy || 'week', all = loadAll(), t = loadTrend(), periods = by === 'week' ? loadWeeks(8) : loadMonths(6), [mat, run, other] = periods.at(-1).minutes
+  if (!S.session.length && !S.activity.length) return `<section class="panel wide" id="load"><h2>Training load</h2><p class="muted">Log classes, runs and lifts. How much to train each week, by activity, shows up here.</p></section>`
+  const by = UI.loadBy || 'week', all = loadAll(), t = loadTrend(), periods = by === 'week' ? loadWeeks(8) : loadMonths(6), [mat, run, lift, other] = periods.at(-1).minutes
   const types = all ? LOAD_TYPES : LOAD_TYPES.slice(0, 1)
   return `<section class="panel wide" id="load">
-    <div class="history-head"><h2>Training load</h2><div class="seg" role="group" aria-label="Show load by">${['week', 'month'].map(k => `<button data-act="load-by" data-by="${k}" aria-pressed="${by === k}">By ${k}</button>`).join('')}</div></div>
-    <div class="seg load-view" role="group" aria-label="What counts as load">${[['', 'BJJ only'], ['all', 'All training (incl. runs & other)']].map(([k, l]) => `<button data-act="load-view" data-k="${k}" aria-pressed="${all === !!k}">${l}</button>`).join('')}</div>
+    <h2>Training load</h2>${planPanel()}
+    <div class="history-head" style="margin-top:18px"><h3>Over time</h3><div class="seg" role="group" aria-label="Show load by">${['week', 'month'].map(k => `<button data-act="load-by" data-by="${k}" aria-pressed="${by === k}">By ${k}</button>`).join('')}</div></div>
+    <div class="seg load-view" role="group" aria-label="What counts as load">${[['all', 'All training'], ['', 'BJJ only']].map(([k, l]) => `<button data-act="load-view" data-k="${k}" aria-pressed="${all === !!k}">${l}</button>`).join('')}</div>
     <div class="figures tight">
       ${figure(t.now, 'load this week')}
       ${figure(Math.round(t.avg), 'weekly average, last 4 weeks')}
       ${figure(`${signedPct(t.wow)} ${delta(t.last, t.before)}`, 'last week vs the one before')}
     </div>
-    ${t.spike ? `<div class="callout warn"><p><strong>Big jump this week.</strong> You’re at ${pct(t.ratio)} of your 4-week average. Load spikes over about 40% are when niggles tend to start, so an easier day or two could pay off.</p></div>` : ''}
-    ${stackedBars(periods.map(p => ({ label: p.label, counts: p.load.slice(0, types.length) })), types, { what: all ? 'Training load' : 'BJJ training load', by, classes: ['l0', 'l1', 'l2'] })}
+    ${stackedBars(periods.map(p => ({ label: p.label, counts: p.load.slice(0, types.length) })), types, { what: all ? 'Training load' : 'BJJ training load', by, classes: ['l0', 'l1', 'l2', 'l3'] })}
     ${all ? `<p class="key" aria-hidden="true">${LOAD_TYPES.map((g, i) => `<span><i class="l${i}"></i>${g}</span>`).join('')}</p>` : ''}
-    <p class="small muted" style="margin-top:8px">This ${by}: ${hrs(mat)} hrs on the mat, ${hrs(run)} hrs running, ${hrs(other)} hrs other${all ? '' : '. Runs and other training are tracked but not counted in this load'}.</p>
-    <details class="explain"><summary>How load is counted</summary><p class="small muted">Load is minutes × effort on a 1–10 scale. Your classes use the effort you tapped. Without one, a class counts as 6, an open mat 7, a private 5, drilling 4 and competition 9. Runs and activities use the effort you logged (easy 3, moderate 5, hard 7) and count only with “All training”. Readiness on Home always includes them.</p></details>
+    <p class="small muted" style="margin-top:8px">This ${by}: ${hrs(mat)} hrs on the mat, ${hrs(run)} hrs running, ${hrs(lift)} hrs lifting, ${hrs(other)} hrs other.</p>
+    <details class="explain"><summary>How load is counted</summary><p class="small muted">Load is minutes × effort on a 1–10 scale, so a 90-minute class at 6 is 540. Tap an effort each time and it’s most accurate. Without one, a run uses Garmin’s heart rate, a class counts as 6, an open mat 7, a private 5, drilling 4, competition 9 and other training 5.</p><p class="small muted">Your usual week is the average of your best three of the last four. Most weeks aim for 90 to 110% of it, and every fourth for 60 to 85%. Past 130% is a jump to rest from. These are common coaching rules, not medical advice: no formula can predict an injury, so pain and poor sleep count for more than the number.</p></details>
   </section>`
 }
 

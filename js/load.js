@@ -1,25 +1,33 @@
 // Training load and runs. Load uses the session-RPE idea: minutes × effort on a 1–10 scale.
-// Everything uses the effort you tapped. Without one, activities use their intensity and BJJ sessions
-// a typical effort for the kind of class. Runs are ordinary "Running" activities, nothing separate.
-// The load score is BJJ only unless you pick "All training": runs and other training are still
-// tracked, and readiness always counts them, since tired legs are tired legs.
+// Everything uses the effort you tapped. Without one, runs and rides use Garmin's heart rate, other
+// activities their intensity, and BJJ sessions a typical effort for the kind of class.
+// The load charts count all training unless you pick "BJJ only". The weekly range (loadplan.js) and
+// readiness always count everything, since tired legs are tired legs.
 import { S, cached } from './store.js'
 import { byDateAsc, daysAgo, isoDate, monthRange, parseD, shiftMonth, sum, weekStart, ym } from './util.js'
 
-export const LOAD_TYPES = ['Mat', 'Runs', 'Other']
+export const LOAD_TYPES = ['BJJ', 'Runs', 'Lifts', 'Other']
 const INTENSITY_RPE = { Easy: 3, Moderate: 5, Hard: 7 }
 const CLASS_RPE = { Gi: 6, 'No-gi': 6, 'Open mat': 7, Private: 5, Competition: 9, 'Drilling only': 4 }
 export const rpeIntensity = rpe => rpe <= 4 ? 'Easy' : rpe <= 7 ? 'Moderate' : 'Hard'
 
 export const isRun = a => a.kind === 'activity' && a.type === 'Running'
-export const loadAll = () => S.settings.loadView === 'all'
-const effort = x => +x.rpe || (x.kind === 'session' ? CLASS_RPE[x.type] || 6 : INTENSITY_RPE[x.intensity] || 5)
-const typeOf = x => x.kind === 'session' ? 0 : isRun(x) ? 1 : 2
+export const isLift = a => a.kind === 'activity' && a.type === 'Strength training'
+export const loadAll = () => (S.settings.loadView ?? 'all') === 'all'
+const effort = x => +x.rpe || (x.kind === 'session' ? CLASS_RPE[x.type] || 6 : heartEffort(x) || INTENSITY_RPE[x.intensity] || 5)
+const typeOf = x => x.kind === 'session' ? 0 : isRun(x) ? 1 : isLift(x) ? 2 : 3
+
+// Heart rate says how hard steady work was: 70% of your highest is about a 4, 80% a 6, 90% an 8.
+// Not for BJJ or lifting, where the rests between rounds and sets hide the effort. The third highest
+// reading is your highest, so one bad reading from the strap or watch doesn't count.
+const STEADY = ['Running', 'Cycling', 'Swimming', 'Conditioning']
+const topHeart = () => cached('topHeart', () => [...S.session, ...S.activity].map(x => +x.garmin?.maxHr || 0).filter(Boolean).sort((a, b) => b - a)[2] || 0)
+const heartEffort = x => STEADY.includes(x.type) && +x.garmin?.avgHr && topHeart() ? Math.min(9, Math.max(2, Math.round((x.garmin.avgHr / topHeart() - .5) * 20))) : 0
 
 export const loadOf = x => (+x.minutes || 0) * effort(x)
 const entries = () => cached('loadEntries', () => [...S.session, ...S.activity].map(x => ({ date: x.date, t: typeOf(x), min: +x.minutes || 0, load: loadOf(x) })))
 
-function tally(from, to) {
+export function loadBetween(from, to) {
   const list = entries().filter(e => e.date >= from && e.date <= to)
   const by = f => LOAD_TYPES.map((_, t) => Math.round(sum(list.filter(e => e.t === t), f)))
   const load = by('load')
@@ -33,11 +41,11 @@ const weekEnd = w => { const e = new Date(w); e.setDate(e.getDate() + 6); return
 // Oldest first, ending with this week (or month) so far.
 export const loadWeeks = n => Array.from({ length: n }, (_, k) => {
   const w = weekFrom(n - 1 - k)
-  return { label: w.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), ...tally(isoDate(w), weekEnd(w)) }
+  return { label: w.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), ...loadBetween(isoDate(w), weekEnd(w)) }
 })
 export const loadMonths = n => Array.from({ length: n }, (_, k) => {
   const m = shiftMonth(ym(new Date()), k - n + 1)
-  return { label: parseD(m).toLocaleDateString(undefined, { month: 'short' }), ...tally(...monthRange(m)) }
+  return { label: parseD(m).toLocaleDateString(undefined, { month: 'short' }), ...loadBetween(...monthRange(m)) }
 })
 
 // This week so far against the 4 full weeks before it, and last week against the one before.

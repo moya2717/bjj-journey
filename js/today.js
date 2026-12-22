@@ -5,6 +5,7 @@ import { S, cached } from './store.js'
 import { isoDate, parseD, plural, sum, today } from './util.js'
 import { activeInjuries, injuryName } from './body.js'
 import { distIn, distUnit, fmtDist, isRun, loadOf, paceOf } from './load.js'
+import { loadPlan } from './loadplan.js'
 import { readiness, todaysFocus } from './loop.js'
 import { focusBlock, focusGoal } from './focus.js'
 
@@ -78,6 +79,11 @@ export function pick(day, { body = {}, done = [] } = {}) {
   if (h.streak > limit && h.streak <= limit + 2) return rest(`You’ve trained ${h.streak} days in a row, more than you usually do.`)
   if (over && !h.did.off) return rest(`The last week was well above your usual, with no day off.`)
 
+  // The week's load range: past it means rest, and a lighter week means easy days until it's full.
+  const plan = loadPlan(day, done.length ? day : yesterday), light = plan.mode === 'light'
+  if (!done.length && plan.state === 'over') return rest('This week is already well past your usual load.')
+  if (!done.length && light && plan.now >= plan.high) return rest('This is your lighter week, and you’ve done enough of it.')
+
   // Class only on weekdays that have had one lately; you can run any day.
   const share = (did, usual) => usual ? clamp(1 - did / usual, -1, 1) : 0
   const habit = { class: h.habit('class', day), run: h.habit('run', day) }
@@ -97,6 +103,8 @@ export function pick(day, { body = {}, done = [] } = {}) {
     : raced ? 'You raced this week, so let your legs come back.'
     : body.light ? `Going easy today: ${body.light}.`
     : h.did.off === 6 ? 'Nothing is logged for the last week. If you had time off, ease back in.'
+    : light ? 'This is your lighter week, after a few steady ones, so keep it easy.'
+    : plan.state === 'high' ? 'This week is past the top of your load range, so keep today easy.'
     : over ? 'The last week was above your usual, so keep today easy.'
     : done.length ? 'You’ve already trained today, so keep this one easy.'
     : h.hard(yesterday) ? 'Yesterday was a hard one, so keep today easy.' : ''

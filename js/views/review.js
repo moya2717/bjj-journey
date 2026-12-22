@@ -1,6 +1,8 @@
 // Weekly review: the week filled in from your log, open coach questions, and one focus for next week.
 import { S, save } from '../store.js'
-import { $, esc, fmtDate, hrs, pct, plural, toast, today, trunc } from '../util.js'
+import { loadPlan } from '../loadplan.js'
+import { nextRange } from './loadplan.js'
+import { $, esc, fmtDate, isoDate, parseD, hrs, pct, plural, toast, today, trunc } from '../util.js'
 import { field, openSheet } from '../sheet.js'
 import { fmtDist } from '../load.js'
 import { logMode } from '../model.js'
@@ -25,7 +27,7 @@ export function view() {
       ${figure(hrs(w.minutes[0]), 'mat hours')}
       ${figure(w.ratio == null ? w.load : pct(w.ratio), w.ratio == null ? 'training load' : 'of your 4-week load')}
       ${figure(`${fmtDist(w.runs.dist)}<small> ${w.runs.unit}</small>`, plural(w.runs.n, 'run'))}
-    </div>${w.ratio > 1.4 ? '<p class="small muted">Load was well above your average. Plan an easier start to next week.</p>' : ''}</section>
+    </div>${w.ratio > 1.4 ? '<p class="small muted">Load was well above your average. Plan an easier start to next week.</p>' : ''}${w.back || new Date().getDay() === 0 ? nextRange(loadPlan(w.back ? today() : isoDate(new Date(parseD(w.to).getTime() + 1296e5)))) : ''}</section>
     ${focusPanel(done)}
     <div class="wide">
     ${part('notes', 'From your notes', '', notes)}

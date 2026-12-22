@@ -32,6 +32,7 @@ import * as dojo from './views/dojo.js'
 import * as posmap from './views/posmap.js'
 import * as focus from './views/focus.js'
 import * as daily from './views/today.js'
+import * as loadplan from './views/loadplan.js'
 
 const VIEWS = {
   overview: ['Home', overview],
@@ -93,6 +94,7 @@ const actions = Object.assign(
   hub.actions,
   opponents.actions,
   daily.actions,
+  loadplan.actions,
 )
 
 let shownView

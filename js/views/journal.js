@@ -1,8 +1,8 @@
 import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
-import { ACTIVITY_TYPES, AREAS, BELTS, ENERGY, FEELS, INTENSITIES, PLAN_HIT, PROMPTS, REASONS, RESULTS, SESSION_TYPES, SIZES, SLEEP, promptFor } from '../vocab.js'
+import { ACTIVITY_TYPES, AREAS, BELTS, ENERGY, FEELS, PLAN_HIT, PROMPTS, REASONS, RESULTS, SESSION_TYPES, SIZES, SLEEP, promptFor } from '../vocab.js'
 import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, weekStart, ym } from '../util.js'
-import { field, selectEl, chipsEl, focusPicker, radioChips, techSelect, openSheet } from '../sheet.js'
+import { field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet } from '../sheet.js'
 import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
 import { describeBox } from '../describe.js'
 import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../notemoves.js'
@@ -13,7 +13,8 @@ import { movesUsed, partnerDatalist, stepOptions } from './rolls.js'
 import { partnerLinker, partnerPicker } from '../partners.js'
 import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } from './rounds.js'
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
-import { distUnit, fmtClock, isRun, paceOf, rpeIntensity } from '../load.js'
+import { liftForm, liftLines } from './lifts.js'
+import { distUnit, fmtClock, isLift, isRun, paceOf, rpeIntensity } from '../load.js'
 import { latestTags, nextPlan } from '../loop.js'
 import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
@@ -263,7 +264,7 @@ function rollRow(i, preset) {
   </div>`
 }
 
-const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
+export const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
 
 function sessionForm(id, date) {
   const last = [...S.session].sort(byDateDesc)[0] || { type: 'Gi', minutes: 90, rounds: 5 }
@@ -476,6 +477,7 @@ function activityCard(a) {
       <div class="entry-top"><h3>${esc(a.type)}${a.time ? ` <span class="entry-time">${fmtTime(a.time)}</span>` : ''}</h3>
         <span class="entry-meta">${[a.minutes && (isRun(a) ? fmtClock(+a.minutes) : a.minutes + ' min'), a.distance && `${a.distance} ${a.unit || 'mi'}`, isRun(a) && paceOf(+a.minutes, +a.distance) && fmtClock(paceOf(+a.minutes, +a.distance)) + ' /' + (a.unit || 'mi'), a.rpe ? 'RPE ' + a.rpe : a.intensity].filter(Boolean).map(esc).join(', ')}</span></div>
       ${garminLine(a)}
+      ${liftLines(a).length ? `<ul class="small lift-lines">${liftLines(a).map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
       ${a.notes ? `<p class="small" style="margin-top:6px;max-width:70ch">${esc(a.notes)}</p>` : ''}
       <div class="row-actions"><button class="btn sm ghost" data-act="edit-activity" data-id="${a.id}">Edit</button></div>
     </div></article>`
@@ -489,24 +491,22 @@ const studyMini = v => `<article class="entry activity">
 
 const DISTANCE_TYPES = ['Running', 'Cycling', 'Swimming']
 
-// Lift and Ski day come with their type already picked.
+// A ski day comes with its type already picked. Lifts have a form of their own (lifts.js).
 function activityForm(id, date, type) {
   const last = S.activity.filter(x => type ? x.type === type : !isRun(x)).sort(byDateDesc)[0]
-  const a = id ? S.activity.find(x => x.id === id) : { date: date || today(), time: '', type: type || last?.type || 'Strength training', minutes: last?.minutes || { 'Strength training': 45, Skiing: 180 }[type] || 30, distance: '', unit: last?.unit || 'mi', intensity: last?.intensity || 'Moderate', notes: '' }
+  const a = id ? S.activity.find(x => x.id === id) : { date: date || today(), time: '', type: type || last?.type || 'Strength training', minutes: last?.minutes || (type === 'Skiing' ? 180 : 30), distance: '', unit: last?.unit || 'mi', rpe: '', notes: '' }
   if (!a) return
-  openSheet(id ? 'Edit activity' : { 'Strength training': 'Log a lift', Skiing: 'Log a ski day' }[type] || 'Log other activity', `
+  openSheet(id ? 'Edit activity' : type === 'Skiing' ? 'Log a ski day' : 'Log other activity', `
     ${type ? `<input type="hidden" name="type" value="${esc(type)}">` : `<p class="hint">Training outside BJJ. It shows on your calendar and in your training load, but doesn’t count toward mat hours.${id ? '' : ` Went for a run? <button type="button" class="link" data-act="new-run" data-date="${esc(a.date)}">Log a run</button> to get your pace.`}</p>
     <fieldset><legend>Activity</legend>${radioChips('type', ACTIVITY_TYPES, a.type)}</fieldset>`}
-    <div class="grid3">
-      ${field('Date', `<input type="date" name="date" id="a-date" value="${esc(a.date)}" required>`)}
-      ${field('Time', `<input type="time" name="time" id="a-time" value="${esc(a.time)}">`)}
-      ${field('Minutes', `<input type="number" name="minutes" id="a-min" min="0" max="1440" step="5" inputmode="numeric" value="${esc(a.minutes)}">`)}
-    </div>
+    <div class="steppers two">${stepper('minutes', 'Minutes', Math.round(+a.minutes || 0), { step: type === 'Skiing' ? 15 : 5, max: 1440 })}
+      <div class="stack">${field('Date', `<input type="date" name="date" id="a-date" value="${esc(a.date)}" required>`)}
+      ${field('Time', `<input type="time" name="time" id="a-time" value="${esc(a.time)}">`)}</div></div>
     <div class="grid2" data-distance ${DISTANCE_TYPES.includes(a.type) ? '' : 'hidden'}>
       ${field('Distance', `<input type="number" name="distance" id="a-dist" min="0" step="0.1" inputmode="decimal" value="${esc(a.distance)}">`)}
       ${field('Unit', selectEl('unit', ['mi', 'km'], a.unit, 'id="a-unit"'))}
     </div>
-    <fieldset><legend>Intensity</legend>${radioChips('intensity', INTENSITIES, a.intensity)}</fieldset>
+    ${effortPicker(a.rpe)}
     ${field('Notes', `<textarea name="notes" id="a-notes" rows="3" placeholder="${type === 'Skiing' ? 'Where, the snow, your best run' : 'What you did, how you felt, how it carried over to the mat'}">${esc(a.notes)}</textarea>`)}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save activity',
@@ -517,13 +517,13 @@ function activityForm(id, date, type) {
     onSubmit: fd => {
       const date = fd.get('date')
       if (!date) { $('#form-error').textContent = 'Add the date.'; return false }
-      const type = fd.get('type') || 'Other sport'
+      const type = fd.get('type') || 'Other sport', rpe = +fd.get('rpe') || ''
       UI.calDay = date
       UI.calMonth = date.slice(0, 7)
       save({
         ...(id ? a : {}), id: id || newId('activity'), kind: 'activity', date, time: fd.get('time') || '', type,
         minutes: +fd.get('minutes') || 0, distance: DISTANCE_TYPES.includes(type) ? +fd.get('distance') || '' : '', unit: fd.get('unit'),
-        intensity: fd.get('intensity') || '', notes: fd.get('notes').trim(),
+        rpe, intensity: rpe ? rpeIntensity(rpe) : a.intensity || '', notes: fd.get('notes').trim(),
       })
       toast(id ? 'Activity saved' : `${type} logged`)
     },
@@ -590,7 +590,7 @@ function logSheet(date = UI.view === 'journal' ? UI.calDay : '') {
   openSheet(date && date !== today() ? `Log for ${fmtDateLong(date)}` : 'Log', `<div class="stack log-menu">
     ${item('new-session', 'Class', 'BJJ, with your notes and rolls')}
     ${item('new-run', 'Run', 'Distance, time and effort')}
-    ${item('new-activity', 'Lift', 'What you did and how hard', 'data-type="Strength training"')}
+    ${item('new-lift', 'Lift', 'Sets, reps and weight')}
     ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}
     ${item('new-thought', 'Thought', 'Your own journal, about anything')}</div>
     <div class="row-actions log-more"><button type="button" class="link small" data-act="new-roll">One roll</button><button type="button" class="link small" data-act="new-round">Positional round</button><button type="button" class="link small" data-act="new-activity" data-date="${date}">Another activity</button></div>`)
@@ -600,7 +600,8 @@ export const actions = {
   'log': el => { logSheet(el.dataset.date); return false },
   'new-run': el => runForm(null, el.dataset.date),
   'new-activity': el => activityForm(null, el.dataset.date, el.dataset.type),
-  'edit-activity': el => S.activity.find(x => x.id === el.dataset.id && isRun(x)) ? runForm(el.dataset.id) : activityForm(el.dataset.id),
+  'new-lift': el => liftForm(null, el.dataset.date),
+  'edit-activity': el => { const { id } = el.dataset, a = S.activity.find(x => x.id === id); if (a) (isRun(a) ? runForm : isLift(a) ? liftForm : activityForm)(id) },
   'new-session': el => sessionForm(null, el.dataset.date),
   'edit-session': el => sessionForm(el.dataset.id),
   'cal-month': el => { UI.calMonth = shiftMonth(UI.calMonth, +el.dataset.d) },
