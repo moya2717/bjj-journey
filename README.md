@@ -40,7 +40,7 @@ The bar at the bottom has four sections around one **+** button, which logs anyt
 | **Home** | | One question, your week, and what to bring to your next class |
 | **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
 | **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos and your links (Library) |
-| **You** | Profile · Stats | Training load, Running and races, Challenges, Compete, Injuries, Dojo and Settings (Profile) |
+| **You** | Fighter · Stats | Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
 
 Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
 
@@ -52,19 +52,29 @@ Home has three parts.
 
 **Your week**: everything you trained, by kind, with hours, load, calories and average heart rate. Only what has data shows. **Details** has the whole table.
 
-**Bring to your next class**: the one thing to work on, and how hard to go. That advice is only ever about BJJ, but it counts everything you did. Class goes lighter after a big day or a heavy week, when you check in tired, and in the last days before a race (7 for a half marathon, 4 for a 10K). The day before a race is rest. It looks at your last 28 days, so a heavy week that's normal for you counts as normal. The rules live in `js/today.js`. Add a race there or in **You → Profile → Running**.
+**Bring to your next class**: the one thing to work on, and how hard to go. That advice is only ever about BJJ, but it counts everything you did. Class goes lighter after a big day or a heavy week, when you check in tired, and in the last days before a race (7 for a half marathon, 4 for a 10K). The day before a race is rest. It looks at your last 28 days, so a heavy week that's normal for you counts as normal. The rules live in `js/today.js`. Add a race there or in **You → Stats → Running**.
 
 There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
 
+## Your fighter
+
+**You → Fighter** opens on your fighter in their room. Both grow from your log and nothing else: patches on the gi for each side of your game, furniture for class days, pennants for full weeks, books for new moves, shoes, a kettlebell and skis for the days you ran, lifted and skied, and a place on the wall for every competition and race. Tap a piece to see how you earned it. After you log something, a card shows what it added.
+
+The rules live in `js/gear.js`. Nothing is bought or random, and nothing is ever taken back: pennants count full weeks in total, so a week off doesn't reset them. Days count once and a week counts once it reaches your target, so training more than that earns nothing extra. It's worked out from your entries every time, so there is nothing new to back up except the look you pick.
+
+**Your game** is the map of the six sides of your jiu-jitsu. Tap a side for the moves behind it, what landing or drilling the next one would add, and what partners catch you with. In **Stats**, tap a week to see what was in it, or a move to see what it takes to reach its next color.
+
+The same drawing, `js/fighter.js`, is your fighter here and in Live roll.
+
 ## Logging
 
-A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Profile → Settings**.
+A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Fighter → Settings**.
 
 ## One focus
 
 **Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
-**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Profile**, under Settings.
+**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
 
 ## Moving your entries over from the claude.ai version
 
@@ -87,7 +97,7 @@ Importing the same file again fills in mat time and rolls that an earlier import
 
 **Opponents** (Journal → Rolls → Opponents) gives every partner you've named a page: your record (won–even–lost), the latest results as dots, their go-to move and your best answer, and the story of every roll with them, oldest first. Turning points are called out as they happen: a first win, three in a row, the move that caught you a third time, the day you paid it back. Your **nemesis** is the partner you've rolled 3+ times and beaten least, or whoever you pick on their page.
 
-**Dojo** is one character that grows with you. Its level is your BJJ level (see Skill tree below), the same number as on your Profile, and it wears your real belt and stripes, in a gi or a rashguard depending on which class you log most. Its look grows with level: a headband at 10, a glow at 25, sparks at 50 and a golden aura at 75; a black belt gets a red-and-gold aura. Titles follow the belt bands, and its stats are your game map. No items, no shop.
+**Your fighter’s level** is your BJJ level (see Skill tree below), and they wear your real belt and stripes, in a gi or a rash guard depending on which class you log most. A headband comes at level 10, a brighter glow at 25, sparks at 50 and gold at 75. A black belt gets a red glow. Titles follow the belt bands. **Change your look** sets skin, hair, beard and gi color, all open from the start.
 
 ## Other training
 
@@ -97,7 +107,7 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 
 **Effort.** Everything you log asks how hard it was, from 1 to 10. It's one tap and optional, and it makes the training load right. Without a tap, it comes from Garmin's heart rate against your own highest, and without that a session counts as a typical one for its kind. A lift never goes by heart rate, because a hard set barely shows in the average.
 
-**Training load** (Home → This week, or You → Profile → Training load) is minutes × effort, once per session, added up over BJJ, runs, lifts, ski days and the rest. Calories and heart rate sit beside it and are never added in: they measure the same work, so that would count a session twice. From three full weeks on, it gives you a range to aim for each week, worked out from your own usual week (the average of your best three of the last four):
+**Training load** (Home → This week, or You → Stats → Training load) is minutes × effort, once per session, added up over BJJ, runs, lifts, ski days and the rest. Calories and heart rate sit beside it and are never added in: they measure the same work, so that would count a session twice. From three full weeks on, it gives you a range to aim for each week, worked out from your own usual week (the average of your best three of the last four):
 
 | Week | Aim for |
 |---|---|
@@ -108,7 +118,7 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 
 Past 130% it tells you to rest. What Home says about class follows the range. These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
 
-**Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up in Stats under "What should I work on next?".
+**Challenges** (You → Fighter → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up in Stats under "What should I work on next?".
 
 ## Daily thoughts
 
@@ -124,7 +134,7 @@ Runs, classes, lifts, ski days and heart rate come in from one file. Either of t
 - **The zip**, for your whole history. Ask Garmin for an export of your data, and it emails you a link. On iPhone, save the zip to Files and pick the zip itself, not the folder iPhone makes when you tap it.
 
 1. Get the file onto your phone.
-2. In the app, open **You → Profile → Settings** (or the weekly review) and tap **Bring in Garmin**. Pick the file.
+2. In the app, open **You → Fighter → Settings** (or the weekly review) and tap **Bring in Garmin**. Pick the file.
 3. Check the preview, answer anything it isn't sure about, and tap **Import**.
 
 - A class or run you already logged keeps your notes and numbers and gains Garmin's heart rate. Only blanks are filled in.
@@ -146,7 +156,7 @@ The file is read on your phone and goes nowhere else.
 
 ## Compete
 
-**You → Profile → Compete:** add your next tournament to get a countdown, a prep checklist, an A-game plan (one sequence each for standing, top and bottom, suggested from your best sequences), and the rules for your belt. After the event, log each match: result, how it ended, points and what happened. Your record comes from the matches.
+**You → Fighter → Competitions:** add your next tournament to get a countdown, a prep checklist, an A-game plan (one sequence each for standing, top and bottom, suggested from your best sequences), and the rules for your belt. After the event, log each match: result, how it ended, points and what happened. Your record comes from the matches.
 
 ## My game
 
@@ -158,7 +168,7 @@ Gaps come first: key positions with no answer (“No escape logged from bottom s
 
 **Learn → My game → Skill tree** shows every move as a star, grouped by position. It starts dark. A move lights up (white) once you log it in any way: drilled, in a sequence, marked as seen, or used in a roll. Live successes raise it through the belt colors: blue at 3, purple at 10, brown at 25, black at 50. Live successes are moves landed in rolls and positional rounds, plus submission wins in competition. Being caught by a move never raises it; a move that keeps catching you gets a red marker. Drag or pinch the map, tap a position to open it, and zoom in to tap a single move. Each position shows how much of it you've explored and its best color, and **Blind spots** lists the kinds of moves you haven't touched, like “No escapes from bottom side control explored”. Advanced mode adds counts per color, live wins and catches. The thresholds live in `js/skills.js` (`THRESHOLDS`).
 
-**BJJ level** is one number from 1 to 100, shown on the Skill tree, your Profile and the Dojo. Each belt is a band (white 1–20, blue 21–40, purple 41–60, brown 61–80). Stripes raise where you start in the band, and your skill tree fills the rest. Mat time at your current belt helps a little: about 150 hours counts like a quarter of the band's moves. You can't pass the top of your band until you're promoted. Level 100 is your black belt. After that a new track starts: Black Belt Lv 1+, ten levels per degree.
+**BJJ level** is one number from 1 to 100, shown on the Skill tree and with your fighter. Each belt is a band (white 1–20, blue 21–40, purple 41–60, brown 61–80). Stripes raise where you start in the band, and your skill tree fills the rest. Mat time at your current belt helps a little: about 150 hours counts like a quarter of the band's moves. You can't pass the top of your band until you're promoted. Level 100 is your black belt. After that a new track starts: Black Belt Lv 1+, ten levels per degree.
 
 ## Live roll
 
@@ -178,8 +188,8 @@ The partners are in `js/ladder.js`, the figures' poses in `js/poses.js`, how a f
 
 Because everything lives on your phone, a lost or wiped phone means a lost journal. The app reminds you every week. A backup is a `.zip` with your journal and every photo as a normal image file:
 
-- **Back up now** (You → Profile → Settings), then choose **Save to Files** and put it in iCloud Drive.
-- To restore on a new phone, install the app, then use **Restore from a backup** in **You → Profile → Settings**.
+- **Back up now** (You → Fighter → Settings), then choose **Save to Files** and put it in iCloud Drive.
+- To restore on a new phone, install the app, then use **Restore from a backup** in **You → Fighter → Settings**.
 - Restoring adds what's missing and never replaces a newer entry with an older one.
 
 Backups include your photos.

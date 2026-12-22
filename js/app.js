@@ -5,7 +5,6 @@ import { BELT_LOOK, PALETTES, paletteOf } from './vocab.js'
 import { $, toast, today } from './util.js'
 import { currentRank } from './model.js'
 import { weeksOnTarget } from './analysis.js'
-import { watchTiers } from './skills.js'
 import * as overview from './views/overview.js'
 import * as journal from './views/journal.js'
 import * as rolls from './views/rolls.js'
@@ -29,7 +28,8 @@ import * as rounds from './views/rounds.js'
 import * as hub from './views/hub.js'
 import * as questions from './views/questions.js'
 import * as opponents from './views/opponents.js'
-import * as dojo from './views/dojo.js'
+import * as fighter from './views/fighter.js'
+import * as growth from './views/growth.js'
 import * as posmap from './views/posmap.js'
 import * as focus from './views/focus.js'
 import * as daily from './views/today.js'
@@ -50,11 +50,10 @@ const VIEWS = {
   sim: ['Live roll', sim],
   resources: ['Resources', resources],
   study: ['Study', study],
-  athlete: ['Profile', athlete],
+  athlete: ['Fighter', athlete],
   stats: ['Stats', stats],
   injuries: ['Injuries', injuries],
   compete: ['Compete', compete],
-  dojo: ['Dojo', dojo],
 }
 
 // Four sections on the bottom bar around one + button. A section has at most three tabs, and each tab
@@ -65,7 +64,7 @@ const SECTIONS = {
   journal: { label: 'Journal', tabs: { journal: ['review'], rolls: ['matchups'], thoughts: [] }, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
   // What to work on now, the game you've built, and everything there is to look up.
   learn: { label: 'Learn', tabs: { focus: ['sim', 'study'], gameplan: ['sequences', 'skills'], library: ['resources'] }, icon: '<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M9 7h7"/>' },
-  you: { label: 'You', tabs: { athlete: ['dojo', 'injuries', 'compete'], stats: [] }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
+  you: { label: 'You', tabs: { athlete: ['injuries', 'compete'], stats: [] }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
 }
 const tabOf = view => { for (const s of Object.values(SECTIONS)) for (const [tab, inside] of Object.entries(s.tabs)) if (tab === view || inside.includes(view)) return tab }
 const sectionOf = view => Object.keys(SECTIONS).find(k => tabOf(view) in SECTIONS[k].tabs)
@@ -97,6 +96,8 @@ const actions = Object.assign(
   opponents.actions,
   daily.actions,
   loadplan.actions,
+  fighter.actions,
+  growth.actions,
 )
 
 let shownView
@@ -164,7 +165,7 @@ function renderHeader() {
     `<button data-act="tab" data-view="${key}" ${key === tabOf(UI.view) ? 'aria-current="page"' : ''}>${VIEWS[key][0]}</button>`).join('')}</div>`
   const weeks = weeksOnTarget(), hits = weeks.filter(Boolean).length, target = S.settings.weeklyTarget || 3
   $('#rankbar').innerHTML = weeks.map(on => `<span class="stripe ${on ? 'on' : ''}"></span>`).join('')
-  $('#rankbar').setAttribute('aria-label', `${hits} of the last 4 weeks at your target of ${target} sessions. Open stats.`)
+  $('#rankbar').setAttribute('aria-label', `${hits} of the last 4 weeks at your target of ${target} sessions. Open training load.`)
   $('#rank-label').innerHTML = `${hits} of last 4 weeks<br>at ${target}+ sessions`
 }
 
@@ -172,7 +173,13 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]')
   const action = el && actions[el.dataset.act]
   if (!action) return
+  if (el.closest('#grew')) growth.hideGrowth()
   if (await action(el) !== false) render()
+})
+
+// Chart marks and pieces of the room are drawings that act as buttons, so the keyboard opens them too.
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[role="button"][data-act]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })) }
 })
 
 async function boot() {
@@ -182,9 +189,9 @@ async function boot() {
     $('#app').innerHTML = '<div class="empty-state"><h2>Storage is turned off</h2><p>This browser isn’t letting the journal save. On iPhone, turn off Private Browsing, or add the app to your Home Screen.</p></div>'
     return
   }
-  // A save that lights a move or raises its color gets a toast; the first look only takes note.
-  watchTiers()
-  onChange(watchTiers)
+  // Logging something shows what it added to your fighter; the first look only takes note.
+  growth.watchGrowth()
+  onChange(growth.watchGrowth)
   onChange(render)
   // Opened again the next morning, the app is often still on yesterday's screen.
   let shownOn = today()

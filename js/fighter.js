@@ -2,8 +2,10 @@
 // A body is a flat list of points: head, shoulders, hips, near elbow and hand, far elbow and hand, near
 // knee and foot, far knee and foot. side is the way the face looks (see poses.js).
 // A look is colors: { skin, hair, gi, trim, belt, bulk } and, if they have them, pants (no-gi), beard, band, bun, stripe.
+// Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
+// tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
 
-export const INK = '#160B1D' // the outline
+export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
 
 let ctx
@@ -32,28 +34,49 @@ function along(p, look, side) {
   return { sh, hip, w, spot: (u, out) => [hip[0] + up[0] * len * u + front[0] * out, hip[1] + up[1] * len * u + front[1] * out] }
 }
 
+// Where patches are sewn, so the near arm never hides one: two on the back, two on the sleeve, two on the leg.
+const PATCH = { back: [0, 1], sleeve: [2, 3], leg: [4, 5] }
+function sew(look, [upper, lower], a, b) {
+  [[look.patches?.[upper], a], [look.patches?.[lower], b]].forEach(([patch, [x, y]]) => {
+    if (!patch) return
+    const r = 2.3 + patch.level * 0.4
+    if (patch.level > 3) dot(x, y, r + 1.5, GOLD, INK)
+    dot(x, y, r, patch.color, patch.level > 3 ? '' : INK)
+    if (patch.level > 1) dot(x, y, r * 0.42, '#FFFFFF')
+  })
+}
+
 const part = {
   leg(p, look, i, k) {
     const hip = at(p, 2), knee = at(p, i), foot = at(p, i + 1), w = 14 * look.bulk
     const heel = [mix(knee[0], foot[0], 0.8), mix(knee[1], foot[1], 0.8)]
     line([heel, foot], 9, shade(look.skin, k), INK)
     line([hip, knee, heel], w, shade(look.pants || look.gi, k), INK)
+    if (k === 1) sew(look, PATCH.leg, [mix(hip[0], knee[0], 0.72), mix(hip[1], knee[1], 0.72)], [mix(knee[0], heel[0], 0.55), mix(knee[1], heel[1], 0.55)])
   },
   arm(p, look, i, k) {
     const sh = at(p, 1), elbow = at(p, i), hand = at(p, i + 1), w = 11 * look.bulk
     const cuff = [mix(elbow[0], hand[0], 0.6), mix(elbow[1], hand[1], 0.6)]
     line([cuff, hand], 7.5, shade(look.skin, k), INK)
     line([sh, elbow, cuff], w, shade(look.gi, k), INK)
+    if (k === 1) sew(look, PATCH.sleeve, [mix(sh[0], elbow[0], 0.3), mix(sh[1], elbow[1], 0.3)], [mix(elbow[0], cuff[0], 0.25), mix(elbow[1], cuff[1], 0.25)])
     dot(...hand, 5, shade(look.skin, k))
   },
   torso(p, look, side) {
     const { sh, hip, spot, w } = along(p, look, side)
     line([sh, hip], w, look.gi, INK)
     line(look.pants ? [spot(0.74, -w * 0.4), spot(0.74, w * 0.4)] : [spot(1.12, w * 0.16), spot(0.62, w * 0.42), spot(0.2, w * 0.3)], 3, look.trim) // lapel, or the stripe on a rash guard
+    sew(look, PATCH.back, spot(0.84, -w * 0.24), spot(0.48, -w * 0.24))
   },
   belt(p, look, side) {
     const { spot, w } = along(p, look, side)
-    line([spot(0.24, w * 0.4), spot(-0.06, w * 0.7)], 3.6, look.belt, INK)
+    const knot = spot(0.24, w * 0.4), tail = spot(-0.1, w * 0.74), down = t => [mix(knot[0], tail[0], t), mix(knot[1], tail[1], t)]
+    line([knot, tail], look.bar ? 4.6 : 3.6, look.belt, INK)
+    if (look.bar) line([down(0.42), down(1)], 4.6, look.bar)
+    for (let i = 0; i < (look.tape || 0); i++) { // each stripe lies across the bar
+      const [x, y] = down(0.46 + i * 0.17), dx = (tail[1] - knot[1]) * 0.15, dy = (knot[0] - tail[0]) * 0.15
+      line([[x - dx, y - dy], [x + dx, y + dy]], 1.1, '#FFFFFF')
+    }
     line([spot(0.24, w * 0.4), spot(-0.1, w * 0.36)], 3.6, look.belt, INK)
     line([spot(0.24, -w * 0.46), spot(0.24, w * 0.46)], 6, look.belt, INK)
   },
@@ -73,7 +96,7 @@ const part = {
     const eye = spot(0.5, 6.5), out = o?.tired
     if (out) line([spot(1, 4), spot(0, 8.5)], 1.8, INK)
     else dot(...eye, 1.9, INK)
-    line([spot(-6, 4.5), spot(o?.happy ? -4.6 : -6, 9)], 1.7, INK)
+    line(o?.happy ? [spot(-4.6, 2.6), spot(-6.4, 5), spot(-6.2, 7.4), spot(-4.2, 9.6)] : [spot(-6, 4.5), spot(-6, 9)], 1.7, INK)
   },
 }
 
@@ -84,7 +107,20 @@ export function near(p, look, side, only) {
   if (only !== 'leg') part.arm(p, look, 3, 1)
 }
 
+// Your fighter's own poses on the profile. The game's are in poses.js.
+export const POSE = Object.fromEntries(Object.entries({
+  stand: '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194',
+  bow: '213,82 200,98 174,124  208,124 200,146  198,126 192,148  182,158 180,194  174,158 171,194',
+  ready: '200,74 190,96 172,132  208,114 226,102  200,120 220,120  200,156 190,194  160,162 144,194',
+  shoot: '232,118 212,128 174,150  232,142 252,152  226,148 246,160  208,162 206,194  164,188 134,194',
+  win: '182,54 180,78 178,122  204,64 206,34  156,64 154,34  190,158 188,194  166,158 160,194',
+  rest: '172,112 168,136 164,180  192,156 208,170  150,160 142,188  208,166 206,194  196,176 178,194',
+}).map(([k, p]) => [k, p.split(/[\s,]+/).map(Number)]))
+export const between = (a, b, t) => a.map((v, i) => mix(v, b[i], t))
+
 // A single figure, standing unless told otherwise.
 export function fighter(c, look, { p = STANDING, side = 1, mood } = {}) {
+  const was = ctx
   brush(c); far(p, look); body(p, look, side, mood); near(p, look, side)
+  ctx = was // a figure drawn elsewhere, like a small one on a card, leaves the mat's own drawing alone
 }

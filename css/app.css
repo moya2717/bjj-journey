@@ -688,26 +688,7 @@ legend .hint{font-weight:500;margin-left:4px}
 .sim-log li{padding:8px 10px;border-radius:8px;background:var(--surface-2);border-left:3px solid var(--line-strong)}
 .sim-log li.worked{border-left-color:var(--worked)}
 
-/* ---------- Fighter card (You → Profile & stats) ---------- */
-.fighter-card{grid-column:1/-1;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
-.fc-banner{position:relative;background:var(--fc-belt);color:var(--fc-ink);padding:18px 18px 20px;min-height:150px;display:flex;align-items:flex-end;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),inset 0 6px 0 rgba(255,255,255,.08)}
-.fc-bar{position:absolute;top:0;bottom:0;right:28px;width:88px;background:var(--fc-bar);display:flex;align-items:center;justify-content:center;gap:6px}
-.fc-bar i{display:block;width:7px;height:56%;background:var(--tape);border-radius:1px}
-.fc-edit{position:absolute;top:14px;right:136px;background:rgba(0,0,0,.28);border-color:transparent;color:#fff}
-.fc-id{position:relative;display:flex;align-items:center;gap:16px;min-width:0;padding-right:110px}
-.fc-avatar{width:84px;height:84px;border-radius:50%;overflow:hidden;flex:none;border:3px solid var(--fc-ink);padding:0;background:rgba(0,0,0,.25);cursor:pointer}
-.fc-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.fc-initials{display:flex;align-items:center;justify-content:center;font-stretch:112%;font-weight:800;font-size:1.6rem;color:var(--fc-ink)}
-.fc-names{min-width:0}
-.fc-names h2{font-stretch:125%;font-weight:820;font-size:clamp(1.5rem,5vw,2.1rem);letter-spacing:-.02em;color:var(--fc-ink);overflow-wrap:anywhere}
-.fc-names p{color:var(--fc-ink);font-weight:650}
-.fc-names .fc-gym{color:var(--fc-muted);font-weight:500;font-size:.92rem}
-.fc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
-.fc-tiles > div{display:flex;flex-direction:column;align-items:center;padding:14px 6px;text-align:center;border-left:1px solid var(--line)}
-.fc-tiles > div:first-child{border-left:0}
-.fc-num{font-stretch:75%;font-weight:800;font-size:1.6rem;line-height:1.05;font-variant-numeric:tabular-nums}
-.fc-lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.fc-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+/* ---------- About you and belt history ---------- */
 .tape h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .tape dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0;margin:0}
 .tape dt,.tape dd{padding:8px 0;border-top:1px solid var(--line);margin:0}
@@ -727,16 +708,6 @@ legend .hint{font-weight:500;margin-left:4px}
 .comp-row .what{display:flex;flex-direction:column;min-width:0}
 .medal-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--surface-2);color:var(--muted)}
 .medal-dot.gold{background:#F3E2A6;color:#5C4600}.medal-dot.silver{background:#E1E5E9;color:#3B4651}.medal-dot.bronze{background:#EED3BD;color:#6A3A15}
-@media (max-width:560px){
-  .fc-banner{min-height:170px;padding:14px 14px 16px}
-  .fc-bar{right:16px;width:64px}
-  .fc-edit{right:92px;top:12px}
-  .fc-id{padding-right:72px;gap:12px}
-  .fc-avatar{width:68px;height:68px}
-  .fc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fc-tiles > div:nth-child(3){border-left:0}
-  .fc-tiles > div:nth-child(n+3){border-top:1px solid var(--line)}
-}
 
 /* Injuries: body map and log */
 .injury-layout{display:grid;gap:16px;align-items:start}
@@ -773,7 +744,7 @@ h2{font-size:1.25rem;letter-spacing:-.015em}
 main{padding-top:22px}
 
 /* Cards: soft shadows on layered surfaces instead of borders everywhere */
-.q,.review,.entry,.roll,.seq-pick,.seq-main,.tech,.goal,.panel,.map-card,.res-item,.ach,.injury-card,.fighter-card,.empty-state,.quiz-opt,.choice,.grade{border-color:var(--edge);border-radius:var(--r);box-shadow:var(--shadow-1)}
+.q,.review,.entry,.roll,.seq-pick,.seq-main,.tech,.goal,.panel,.map-card,.res-item,.ach,.injury-card,.empty-state,.quiz-opt,.choice,.grade{border-color:var(--edge);border-radius:var(--r);box-shadow:var(--shadow-1)}
 .roll,.injury-card{border-left-color:var(--line-strong)}
 .roll.worked{border-left-color:var(--worked)}.roll.partial{border-left-color:var(--partial)}.roll.broke,.injury-card.is-active{border-left-color:var(--broke)}
 .entry.activity,.ach:not(.won){border:1px dashed var(--line-strong);box-shadow:none}
@@ -910,7 +881,7 @@ dialog::backdrop{background:rgba(5,12,18,.45)}
 .subnav button[aria-current="page"]{background:var(--mat-soft);color:var(--mat);box-shadow:var(--glow)}
 .bottombar button[aria-current="page"]{color:var(--mat)}
 .bottombar button[aria-current="page"] svg{filter:var(--soft-glow)}
-.panel,.q,.review,.fighter-card,.entry,.roll,.injury-card,.seq-main{border-color:var(--edge)}
+.panel,.q,.review,.entry,.roll,.injury-card,.seq-main{border-color:var(--edge)}
 .chart .line{stroke:var(--neon);filter:var(--soft-glow)}
 .chart .dot{stroke:var(--neon)}
 .chart .l0,.key .l0{fill:var(--l-mat);background:var(--l-mat)}
@@ -1116,7 +1087,7 @@ dialog.viewer::backdrop{background:#000}
 /* Tap targets in folds are at least 44px tall */
 .fold .btn{min-height:44px}
 /* Summary first, app-wide: tile hubs and sub-screens, swipe rows, sticky chips, "Show more" */
-#app>.dojo-tiles,#app>.dojo-row,#app>.fighter-card,#app>.stats-hero,#app>.focus{margin-bottom:12px}
+#app>.dojo-tiles,#app>.dojo-row,#app>.stats-hero,#app>.focus{margin-bottom:12px}
 .dojo-tile.warn{border-color:var(--partial)}
 .tile-spark{display:block;width:100%;height:20px;margin:3px 0 1px}
 .tile-spark rect{fill:var(--line-strong)}
@@ -1131,9 +1102,6 @@ dialog.viewer::backdrop{background:#000}
 .pos-filter.sticky-chips,div.sticky-chips[role=group]{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
 .sticky-chips .pill{flex:none;min-height:44px}
 .show-more{width:100%;min-height:48px;grid-column:1/-1;margin-top:4px}
-.fighter-card .fold{border:0;border-radius:0;margin:0;background:none}
-.fighter-card .fold>.fc-body{margin:0;padding-top:0}
-.fold .tape h3{display:none}
 .fold>summary>.small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .focus{margin-bottom:12px}
 #app>.q{margin-bottom:12px}
@@ -1159,7 +1127,6 @@ dialog.viewer::backdrop{background:#000}
 .radar text .v{font-weight:800;fill:var(--neon-2)}
 .radar.mini{width:100%;height:56px;margin:2px 0}
 .radar.mini .now{stroke-width:1.5}
-.radar-tile .dojo-big{margin-top:0}
 .key .rk-now,.key .rk-then,.key .rk-caught{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .key .rk-now{background:color-mix(in srgb,var(--neon) 45%,transparent);border:1.5px solid var(--neon)}
 .key .rk-then{border:1.5px dashed var(--muted)}
@@ -1327,30 +1294,6 @@ span.flow-chip.more{cursor:default;display:inline-flex;align-items:center}
 .opp-scene blockquote{margin:4px 0;padding:2px 0 2px 10px;border-left:3px solid var(--line-strong);color:var(--muted);font-style:italic}
 
 /* Dojo: one character, levels from mat time and moves learned */
-.dojo-hero{display:flex;align-items:center;gap:16px;margin-bottom:14px}
-.dojo-av{width:132px;flex:none;filter:drop-shadow(0 6px 18px color-mix(in srgb,var(--neon) calc(22% * var(--glow-strength)),transparent))}
-.dojo-av .aura{animation:dojo-pulse 3.2s ease-in-out infinite;transform-origin:60px 74px}
-.dojo-av .spark{animation:dojo-twinkle 2.1s ease-in-out infinite}
-@keyframes dojo-pulse{50%{opacity:.6;transform:scale(.94)}}
-@keyframes dojo-twinkle{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.dojo-av .aura,.dojo-av .spark{animation:none}}
-.dojo-id{min-width:0;flex:1}
-.dojo-id h1{font-size:1.7rem;font-stretch:112%;margin:0;overflow-wrap:anywhere}
-.dojo-id .w-lbl{margin:0}
-.dojo-title{margin:2px 0 8px}
-.dojo-title b{font-size:1.15rem}
-.xpbar{display:block;height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
-.xpbar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--neon),var(--neon-2))}
-.dojo-tile.static{cursor:default}
-.dojo-next{margin:12px 0 14px}
-.dojo-stats{margin-bottom:12px}
-.dojo-stat{display:grid;grid-template-columns:96px minmax(0,1fr) 30px;align-items:center;gap:10px;margin-top:10px;font-size:.9rem}
-.dojo-stat b{text-align:right;font-variant-numeric:tabular-nums}
-.dojo-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
-.dojo-levels div{display:flex;flex-direction:column;gap:2px;padding:8px 4px;border-radius:10px;background:var(--surface-2)}
-.dojo-levels b{font-size:1.4rem;font-stretch:80%}
-.dojo-new li{display:flex;justify-content:space-between;gap:10px}
-.dojo-how{margin-top:12px}
 
 /* Skill tree: dark sky, glowing stars in belt colors */
 :root{--st-0:#3A4752;--st-1:#F4F3EE;--st-2:#3D7BE0;--st-3:#9B5DE5;--st-4:#A86A3D;--st-5:#0B0B0B;--st-gold:#F5B301;--st-red:#BF262C}
@@ -1418,13 +1361,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .st-node .st-dot{position:absolute;right:8px;top:8px;margin:0}
 .st-problem{font-size:.72rem;font-weight:700;color:var(--broke)}
 .chips .pill.on{border-color:var(--neon);box-shadow:var(--glow)}
-.st-tile .spark,.st-mini{width:100%;height:46px}
-.st-mini .st-halo{fill-opacity:calc(.25 + var(--p) * .75);stroke-width:12}
-.st-mini .st-halo.t0{fill:var(--line);fill-opacity:.6;stroke:none}
-.st-mini .st-halo.t1{stroke:var(--line-strong);stroke-opacity:1}
 .fc-level{margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--fc-ink) 35%,transparent);background:color-mix(in srgb,var(--fc-ink) 10%,transparent);color:var(--fc-ink);font:inherit;font-size:.86rem;cursor:pointer}
-#toast.belt::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper),0 0 12px var(--c)}
-#toast[data-tier="1"]{--c:var(--st-1)}#toast[data-tier="2"]{--c:var(--st-2)}#toast[data-tier="3"]{--c:var(--st-3)}#toast[data-tier="4"]{--c:var(--st-4)}#toast[data-tier="5"]{--c:var(--st-5)}
 /* Rolls → Opponents: profiles, the scouting brief, notes, and the partner picker on the forms */
 .partner-pick{display:flex;flex-direction:column;gap:8px;min-width:0}
 .partner-chips .pick-chip[aria-pressed="true"]{border-color:var(--neon);background:var(--mat-soft);color:var(--mat);box-shadow:var(--glow)}
@@ -1659,3 +1596,118 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .pick-chip:disabled{opacity:.4;cursor:default}
 .ask-part fieldset>.link{min-height:44px}
 .pick-chip[data-tell][aria-pressed="true"]{border-color:var(--neon);background:var(--mat-soft);color:var(--mat)}
+
+
+/* ---------- Your fighter and their room ---------- */
+.room-card{background:var(--surface);border:1px solid var(--edge-strong);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--glow);margin-bottom:12px}
+.scene{position:relative;aspect-ratio:360/290;background:var(--st-sky-2)}
+.scene svg,.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene canvas{pointer-events:none}
+.scene .hit{fill:transparent}
+.piece{cursor:pointer;outline:none}
+.piece.on .hit,.piece:focus-visible .hit{fill:color-mix(in srgb,var(--st-ink) 12%,transparent);stroke:var(--st-ink);stroke-width:2}
+.piece.ghost .hit{stroke:var(--st-muted);stroke-width:1.5;stroke-dasharray:4 4}
+.piece.ghost text{fill:var(--st-muted);font-size:18px;font-weight:700}
+.piece .bib{fill:#17131C;font-size:13px;font-weight:800;font-stretch:80%}
+.neon-sign text{font-size:16px;font-weight:700;font-style:italic}
+.neon-sign{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--st-glow) calc(90% * var(--glow-strength)),transparent))}
+.scene .aura{animation:pulse 3.2s ease-in-out infinite}
+.scene .spark{animation:twinkle 2.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6}}
+@keyframes twinkle{50%{opacity:.15}}
+.fighter-tap{position:absolute;left:39%;top:22%;width:24%;height:70%;border:0;background:none;border-radius:24px;cursor:pointer}
+.look{min-height:44px;margin:0 18px 8px}
+.room-cap{padding:14px 18px;min-height:108px;border-bottom:1px solid var(--line)}
+.room-cap h2{font-size:1.2rem;margin:2px 0 4px;overflow-wrap:anywhere}
+.room-id{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px 10px}
+.room-id>div{flex:1;min-width:0}
+.room-id h1{font-size:1.7rem;font-stretch:112%;overflow-wrap:anywhere}
+.room-id p{color:var(--muted);margin-top:2px}
+.room-lv{display:flex;flex-direction:column;align-items:center;flex:none;min-width:64px;border:0;background:none;color:var(--ink);cursor:pointer;line-height:1}
+.room-lv b{font-size:2.6rem;font-weight:850;font-stretch:80%;font-variant-numeric:tabular-nums}
+.room-lv span{font-size:.8rem;color:var(--muted)}
+.xpbar{display:block;height:10px;margin:0 18px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.xpbar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--neon),var(--neon-2))}
+.room-next{padding:8px 18px 4px}
+.look-preview{display:block;width:100%;height:220px;border-radius:var(--r);background:color-mix(in srgb,var(--st-glow) 17%,var(--st-sky-2))}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches label{position:relative;cursor:pointer}
+.swatches input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.swatches span{display:block;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong)}
+.swatches input:checked+span{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--mat)}
+.swatches input:focus-visible+span{outline:2px solid var(--mat);outline-offset:8px}
+
+/* What grew, what grows next, your game and your records */
+.you-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.you-grid>.panel h2{margin-bottom:10px}
+.gains{list-style:none;margin:0;padding:0}
+.gains li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.gains li:first-child{border-top:0;padding-top:0}
+.gains b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gains i{font-style:normal;color:var(--muted)}
+.gains .new b{color:var(--mat)}
+.gear-rows{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:14px}
+.gear-rows li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline}
+.gear-rows .meter{flex:0 0 100%;margin:0}
+.gear-rows.full{margin-top:16px;gap:18px}
+.gear-rows.full .small:last-child{flex:0 0 100%}
+.gear-name{font-weight:650}
+.patch{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #160B1D;margin-right:8px;vertical-align:-1px}
+.next-up .card-link{margin-top:4px;min-height:44px}
+.pick{cursor:pointer;outline:none}
+.stack:has(.pick.on) .pick:not(.on) rect:not(.hit-area){opacity:.45}
+.stack .pick.on .axis{fill:var(--ink);font-weight:800}
+.pick:focus-visible .hit-area{stroke:var(--neon);stroke-width:1.5}
+.radar .pt{fill:var(--neon);stroke:var(--surface);stroke-width:2}
+.radar .pick.on .pt{fill:var(--neon-2)}
+.radar .pick.on text{fill:var(--neon-2)}
+.side,.week-detail{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.side h3{margin:14px 0 2px;font-size:.95rem}
+.side-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.side-head b{font-size:1.2rem;font-weight:760;font-stretch:108%}
+.side-v{font-size:1.5rem;font-weight:850;font-stretch:80%;color:var(--neon-2);font-variant-numeric:tabular-nums}
+.side-traps,.side-patch{margin-top:12px}
+.side .list>li,.week-detail .list>li{padding:0}
+.week-detail .list{margin-top:6px}
+.move-row-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.move-row-btn>span:first-child{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.move-row-btn b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.move-row-btn .to{color:var(--mat)}
+.records ul{list-style:none;margin:0;padding:0}
+.records li+li{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.records button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.records button>span:first-child{font-weight:600;flex:none}
+.records .muted{margin-left:auto;text-align:right;font-size:.92rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.records .warn .muted{color:var(--partial);font-weight:650}
+.about{display:flex;flex-direction:column;gap:14px}
+.about-head{display:flex;align-items:center;gap:12px}
+.about-head>div{flex:1;min-width:0}
+.about-head h2{margin:0;overflow-wrap:anywhere}
+@media (min-width:900px){
+  .room-card{max-width:640px;margin-inline:auto}
+  .you-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+
+/* Stats: totals under the weeks, and a move that opens in place */
+.totals{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.out-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app>.out-tiles{margin-bottom:12px}
+.best-move+.best-move{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.best .bar-row{width:100%;min-height:48px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.best .meter{background:color-mix(in srgb,var(--ink) 9%,transparent);height:10px}
+.best .meter span{background:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)}
+.best-detail{padding:0 0 10px}
+.best-detail .card-link{min-height:44px}
+.best>.small{margin-top:10px}
+
+/* The card after you log something: above the bottom bar, gone after a few seconds */
+#grew{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:30;max-width:460px;margin-inline:auto;padding:12px 16px 12px 12px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--edge-strong);box-shadow:var(--glow),var(--shadow-2)}
+#grew .grew-open{display:flex;align-items:center;gap:12px;width:100%;padding:0 44px 0 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+#grew canvas{width:72px;height:72px;flex:none;border-radius:16px;background:color-mix(in srgb,var(--st-glow) 17%,var(--st-sky-2))}
+#grew .grew-text b{font-size:1.2rem;font-weight:760;font-stretch:108%}
+#grew .gains{padding:10px 0 0 4px}
+#grew .icon-btn{position:absolute;top:6px;right:6px}
+@media (prefers-reduced-motion:no-preference){
+  #grew:not([hidden]){animation:rise .4s var(--spring)}
+  @keyframes rise{from{transform:translateY(24px);opacity:0}}
+}

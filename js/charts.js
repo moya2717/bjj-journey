@@ -8,6 +8,7 @@ import { rankName } from './model.js'
 // `hit` is an invisible, generous target, so thin bars and small dots are easy to tap.
 const tip = (text, focus = true) => `data-tip="${esc(text)}"${focus ? ` tabindex="0" role="button" aria-label="${esc(text)}"` : ''}`
 const hit = (x, y, w, h) => `<rect class="hit-area" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"></rect>`
+const choice = (act, k, on, text) => `class="pick ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(text)}"`
 const num = v => String(+(+v).toFixed(1))
 
 export function lineChart(series, { w = 320, h = 120 } = {}) {
@@ -71,7 +72,7 @@ export function beltArt(rank) {
 }
 
 // Stacked bars, one per month or week. Each series gets a class (g0, g1… unless given) so CSS colors it for both themes.
-export function stackedBars(months, names, { w = 340, h = 150, what = 'Moves landed', by = 'month', classes = names.map((_, i) => 'g' + i) } = {}) {
+export function stackedBars(months, names, { w = 340, h = 150, what = 'Moves landed', by = 'month', classes = names.map((_, i) => 'g' + i), pick } = {}) {
   const total = m => m.counts.reduce((a, b) => a + b, 0)
   // Small counts round up to a multiple of 4; big numbers to a round half-step, like 5000.
   const max = Math.max(1, ...months.map(total)), step = 10 ** Math.floor(Math.log10(max)) / 2
@@ -87,7 +88,8 @@ export function stackedBars(months, names, { w = 340, h = 150, what = 'Moves lan
     ${months.map((m, i) => {
       const x = pL + i * slot + (slot - bw) / 2
       let base = 0
-      return `<g ${tip(say(m))}>${hit(pL + i * slot, 0, slot, h)}${m.counts.map((c, j) => {
+      // With `pick`, a tap on a bar opens it on the page instead of showing its callout.
+      return `<g ${pick ? choice(pick.act, i, i === pick.at, say(m)) : tip(say(m))}>${hit(pL + i * slot, 0, slot, h)}${m.counts.map((c, j) => {
         if (!c) return ''
         const r = `<rect class="${classes[j]}" x="${x.toFixed(1)}" y="${y(base + c).toFixed(1)}" width="${bw.toFixed(1)}" height="${(c / top * ih).toFixed(1)}"></rect>`
         base += c
@@ -146,7 +148,7 @@ export function sparkBars(points) {
 // A radar of your game: one spoke per axis (values 0–100), a lit shape for now, an optional dashed
 // shape from before and a faint one for where partners catch you. A tiny starter shape shows
 // before there's anything logged, so the chart always reads as something to grow.
-export function radar(axes, { mini = false, then = false, caught = false } = {}) {
+export function radar(axes, { mini = false, then = false, caught = false, pick } = {}) {
   const W = mini ? 100 : 340, H = mini ? 72 : 300, cx = W / 2, cy = H / 2 + (mini ? 0 : 4), R = mini ? 32 : 88, n = axes.length
   const at = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(v, 0) / 100; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] }
   const shape = f => axes.map((a, i) => at(i, f(a)).map(x => x.toFixed(1)).join(',')).join(' ')
@@ -161,7 +163,8 @@ export function radar(axes, { mini = false, then = false, caught = false } = {})
     ${axes.map((a, i) => { const [x, y] = at(i, 116), anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end', top = y < cy - 4
       // Each side's slice of the chart, out past its label, is its tap target.
       const out = mini ? 110 : 150, wedge = [[cx, cy], ...[-0.5, -0.25, 0, 0.25, 0.5].map(d => at(i + d, out))].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')
-      return `<g ${tip(say(a), !mini)}><polygon class="hit-area" points="${wedge}"></polygon>${mini ? '' : `<text x="${x.toFixed(1)}" y="${(y + (top ? -6 : 4)).toFixed(1)}" text-anchor="${anchor}">${esc(a.label)}<tspan class="v" x="${x.toFixed(1)}" dy="14">${a.v}</tspan></text>`}</g>` }).join('')}
+      const [px, py] = at(i, Math.max(10, a.v)), on = pick?.at === a.label
+      return `<g ${pick ? choice(pick.act, a.label, on, say(a)) : tip(say(a), !mini)}><polygon class="hit-area" points="${wedge}"></polygon>${pick ? `<circle class="pt" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${on ? 6 : 3.5}"></circle>` : ''}${mini ? '' : `<text x="${x.toFixed(1)}" y="${(y + (top ? -6 : 4)).toFixed(1)}" text-anchor="${anchor}">${esc(a.label)}<tspan class="v" x="${x.toFixed(1)}" dy="14">${a.v}</tspan></text>`}</g>` }).join('')}
   </svg>`
 }
 

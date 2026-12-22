@@ -1,63 +1,99 @@
 import { S } from '../store.js'
-import { ACTIVITY_TYPES, FEELS, POSITIONS } from '../vocab.js'
-import { dayPart, daysAgo, esc, hrs, monthLabel, pct, plural, rate, sum, ym } from '../util.js'
-import { areaCounts, bodyInsights, gameMap, monthlySeries, moveTrends, problemTrends, weeklySessions, weeklyStreak } from '../analysis.js'
-import { butterfly, heatmap, lineChart, radar, spark, sparkBars, stackedBars, trendLine } from '../charts.js'
+import { ACTIVITY_TYPES, BELTS, FEELS, POSITIONS } from '../vocab.js'
+import { byDateDesc, dayPart, daysAgo, esc, fmtDate, hrs, monthLabel, pct, plural, rate, sum, topKeys } from '../util.js'
+import { areaCounts, bodyInsights, monthlySeries, moveTrends, problemTrends, weeklyStreak } from '../analysis.js'
+import { butterfly, heatmap, lineChart, spark, sparkBars, stackedBars, trendLine } from '../charts.js'
 import { UI } from '../ui.js'
-import { MASTERY, currentRank, partnerNames } from '../model.js'
-import { fmtDist, loadTrend, loadWeeks, runStats } from '../load.js'
-import { subHead, subOf, tile } from './hub.js'
+import { currentRank, landedIds, partnerNames, sparred } from '../model.js'
+import { LOAD_TYPES, fmtDist, loadTrend, loadWeeks, runStats } from '../load.js'
+import { loadPlan } from '../loadplan.js'
+import { THRESHOLDS, skillTree } from '../skills.js'
+import { gear } from '../gear.js'
+import { more, subHead, subOf, tile } from './hub.js'
+import { planLine } from './loadplan.js'
+import { loadPanel, runsPanel } from './athlete.js'
 import { QUESTIONS, gameTiles, reviewRow } from './questions.js'
 import { roundMonths, roundSpots, rounds, spotName, spotTrend } from '../rounds.js'
 
-// How consistent you are, your game map, your best moves and three questions about your game. Everything
-// else is one tap away under More stats, a tile per panel.
+// Your output week by week, your totals, the moves you land and three questions about your game. A tap on a
+// week or a move opens what's behind it. Everything else is under More stats, a tile per panel.
 export function view() {
   const sub = SUBS[subOf('stats')] || QUESTIONS[subOf('stats')]
   if (subOf('stats') === 'advanced') return `<h1 class="sr">Stats</h1>${subHead('More stats', 'Stats')}${moreStats()}`
   if (sub) return `<h1 class="sr">Stats</h1>${subHead(sub[0], 'Stats')}<div class="stat-grid">${sub[1]()}</div>`
-  const target = S.settings.weeklyTarget || 3, weeks = weeklySessions(8), g = gameMap(), top = moveTrends(12).topLanded
-  const max = Math.max(1, ...top.map(x => x.n))
-  return `<h1 class="sr">Stats</h1>
-    <section class="panel stats-hero"><h2>Consistency</h2>
-      <div class="figures tight">
-        <div class="figure"><div class="big">${weeklyStreak()}</div><div class="lbl">week streak at ${target}+</div></div>
-        <div class="figure"><div class="big">${weeks.at(-1).counts[0]}/${target}</div><div class="lbl">sessions this week</div></div>
-        <div class="figure"><div class="big">${S.session.filter(s => s.date.startsWith(ym(new Date()))).length}</div><div class="lbl">sessions this month</div></div>
-        <div class="figure"><div class="big">${hrs(sum(S.session, 'minutes'))}</div><div class="lbl">mat hours in total</div></div>
-      </div>
-      ${stackedBars(weeks, ['Sessions'], { what: 'Sessions', by: 'week', classes: ['l1'], h: 110 })}
-    </section>
-    <section class="panel game-map"><div class="history-head"><h2>Game map</h2><button class="card-link" data-act="open-sub" data-sub="radar">Open</button></div>
-      ${radar(g.axes, { then: g.grew })}
-      ${g.empty ? '<p class="small muted">Log moves in your rolls, and what you drill, to grow your game map.</p>' : ''}
-    </section>
-    <section class="panel"><h2>Top moves landed</h2>
-      ${top.length ? `<div class="bars">${top.map(x => `<div class="bar-row"><span>${esc(x.tech.name)}</span><div class="meter good"><span style="width:${x.n / max * 100}%"></span></div><span class="n">${x.n}</span></div>`).join('')}</div>`
-        : '<p class="small muted">Add the moves you used when you log a roll. The ones you land most show up here.</p>'}
-    </section>
+  return `<h1 class="sr">Stats</h1>${weeksPanel()}
+    <div class="dojo-tiles out-tiles">${statTile('load')}${statTile('runs')}</div>
+    ${bestMoves()}
     <h2 class="section-title">Your game, last 60 days</h2>
     <div class="dojo-tiles">${gameTiles()}</div>
-    <button class="dojo-row" data-act="open-sub" data-sub="advanced"><span><b>More stats</b><span class="small muted">Load, rolls, matchups, energy and sleep, trends and the rest</span></span><span aria-hidden="true">›</span></button>`
+    <button class="dojo-row" data-act="open-sub" data-sub="advanced"><span><b>More stats</b><span class="small muted">Rolls, matchups, energy and sleep, trends and the rest</span></span><span aria-hidden="true">›</span></button>`
+}
+
+// ---------- Twelve weeks of training ----------
+
+const WEEKS = 12
+function weeksPanel() {
+  const weeks = loadWeeks(WEEKS), at = UI.week == null ? WEEKS - 1 : UI.week, full = gear().weeks.n, row = weeklyStreak(), total = sum(S.session, 'minutes')
+  const used = LOAD_TYPES.map((name, t) => ({ name, t })).filter(({ t }) => weeks.some(w => w.minutes[t]))
+  if (!S.session.length && !S.activity.length) return '<section class="panel"><h2>Your training, week by week</h2><p class="muted">Log a class, a run or a lift. Every week becomes a bar here, and a tap opens what was in it.</p></section>'
+  return `<section class="panel weeks" aria-labelledby="weeks-h"><h2 id="weeks-h">Hours a week</h2>
+    ${stackedBars(weeks.map(w => ({ label: w.label, counts: used.map(({ t }) => Math.round(w.minutes[t] / 6) / 10) })), used.map(u => u.name), { what: 'Hours trained', by: 'week', classes: used.map(u => 'l' + u.t), h: 170, pick: { act: 'week', at } })}
+    <p class="key" aria-hidden="true">${used.map(u => `<span><i class="l${u.t}"></i>${u.name}</span>`).join('')}</p>
+    ${weekDetail(weeks[at], at === WEEKS - 1, weeks.slice(Math.max(0, at - 4), at))}
+    <div class="figures tight totals">
+      <div class="figure"><div class="big">${S.session.length}</div><div class="lbl">${S.session.length === 1 ? 'class' : 'classes'}</div></div>
+      <div class="figure"><div class="big">${hrs(total)}</div><div class="lbl">mat hours</div></div>
+      <div class="figure"><div class="big">${full}</div><div class="lbl">full weeks${row > 1 ? `, ${row} in a row` : ''}</div></div>
+    </div></section>`
+}
+
+// What was in a week, how it compared, and for this week, what's left to do or to leave alone.
+function weekDetail(w, now, before) {
+  const inWeek = x => x.date >= w.from && x.date <= w.to, list = [...S.session, ...S.activity].filter(inWeek).sort(byDateDesc)
+  const classes = S.session.filter(inWeek).length, target = S.settings.weeklyTarget || 3, usual = before.length > 3 ? sum(before, 'all') / before.length : 0, plan = loadPlan()
+  const compared = !usual || !w.all ? '' : Math.abs(w.all / usual - 1) < .1 ? 'About the same load as the four weeks before.' : `${pct(Math.abs(w.all / usual - 1))} ${w.all > usual ? 'more' : 'less'} load than the four weeks before.`
+  const ahead = plan.known && ['over', 'high'].includes(plan.state) ? planLine(plan)
+    : classes >= target ? 'You’ve reached your target. Anything more is up to you.' : `${plural(target - classes, 'more class', 'more classes')} makes it a full week.`
+  const what = x => x.kind === 'session' ? [x.type || 'Class', (x.focus || []).join(', ')] : [x.type === 'Strength training' ? 'Lifting' : x.type, x.distance ? `${fmtDist(+x.distance)} ${x.unit || 'mi'}` : '']
+  return `<div class="week-detail" aria-live="polite"><p class="side-head"><b>${now ? 'This week' : `${fmtDate(w.from)} to ${fmtDate(w.to)}`}</b><span class="small muted">${plural(list.length, 'session')}, ${hrs(sum(w.minutes, x => x))} hrs</span></p>
+    <p class="small">${now ? ahead : `${classes >= target ? 'A full week. ' : ''}${compared || (list.length ? '' : 'Nothing logged. Weeks off are part of it.')}`}</p>
+    <ul class="list">${more('week' + w.from, list, 5, x => { const [name, extra] = what(x); return `<li><button class="move-row-btn" data-act="edit-${x.kind}" data-id="${x.id}"><span>${esc(name)}<span class="small muted">${esc([fmtDate(x.date), extra].filter(Boolean).join(' · '))}</span></span><b>${x.minutes ? `${x.minutes} min` : ''}</b></button></li>` })}</ul></div>`
+}
+
+// ---------- The moves you land most ----------
+
+function bestMoves() {
+  const top = moveTrends(12).topLanded, max = Math.max(1, ...top.map(x => x.n))
+  if (!top.length) return '<section class="panel"><h2>Moves you land</h2><p class="small muted">Add the moves you used when you log a roll. The ones you land most show up here.</p></section>'
+  return `<section class="panel best" aria-labelledby="best-h"><h2 id="best-h">Moves you land</h2>${top.map(({ tech, n }) => { const open = UI.move === tech.id, node = skillTree().byId[tech.id]
+    return `<div class="best-move"><button class="bar-row" data-act="best-move" data-k="${esc(tech.id)}" aria-expanded="${open}"><span>${esc(tech.name)}</span><span class="meter t${node.tier}"><span style="width:${n / max * 100}%"></span></span><span class="n">${n}</span></button>${open ? moveDetail(node) : ''}</div>` }).join('')}
+    <p class="small muted">Bars take the color each move has reached: white, blue, purple, brown, then black.</p></section>`
+}
+
+function moveDetail(node) {
+  const landed = sparred().filter(r => landedIds(r).includes(node.id)).sort(byDateDesc), step = Object.entries(THRESHOLDS).find(([, need]) => node.wins < need)
+  const on = topKeys(landed.reduce((c, r) => { if (r.level && r.level !== 'Unknown') c[r.level] = (c[r.level] || 0) + 1; return c }, {}), 5).sort((a, b) => BELTS.indexOf(b) - BELTS.indexOf(a))
+  return `<div class="best-detail"><p class="small">Last landed ${fmtDate(landed[0].date)}${on.length ? `, on ${on.map(b => b.toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1')} belts` : ''}.
+    ${step ? `<b>Land it ${plural(step[1] - node.wins, 'more time')}</b> to turn it ${step[0].toLowerCase()}.` : 'It’s black already, as far as a move goes.'}${node.caught ? ` Partners have caught you with it ${plural(node.caught, 'time')}.` : ''}</p>
+    <button class="card-link" data-act="st-move" data-id="${esc(node.id)}">Open the move</button></div>`
 }
 
 // A tile per panel.
 function moreStats() {
   const group = (title, tiles) => `<h2 class="section-title">${title}</h2><div class="dojo-tiles">${tiles}</div>`
-  return group('Training', ['load', 'runs', 'months', 'time', 'other'].map(k => statTile(k)).join(''))
+  return group('Training', ['months', 'time', 'other'].map(k => statTile(k)).join(''))
     + group('Rolls', ['games', 'success', 'moves', 'attention', 'areas', 'problems', 'body'].map(k => statTile(k)).join(''))
     + group('Partners and more', tile('', 'Matchups', partnerNames().length, 'partners logged', { view: 'matchups' })
       + tile('belts', 'Belt history', S.profile.promotions.length ? esc(currentRank().belt) : '—', 'time at each rank', { view: 'athlete' }))
     + `<div class="section-title"></div>${reviewRow()}`
 }
 
-// [label, () => [big number, short line, sparkline points, art, class], the screen it opens if not Stats]
+// [label, () => [big number, short line, sparkline points, class]]
 // Sparkline points are { label, v, text }: what a tap on one bar says. Only roll rates are ever missing.
 const pts = (list, v, text = String) => list.map(x => ({ label: x.label, v: v(x), text: v(x) == null ? 'no rolls' : text(v(x)) }))
-export const TILES = {
-  load: ['Training load', () => { const t = loadTrend(); return [t.now, t.ratio == null ? 'this week so far' : `${pct(t.ratio)} of usual`, pts(loadWeeks(8), w => w.total, v => `load ${v}`), '', t.spike ? 'warn' : ''] }, 'athlete'],
-  runs: ['Running', () => { const r = runStats(); return [`${fmtDist(r.week.dist)}<small> ${r.unit}</small>`, r.n ? `this week · ${plural(r.month.n, 'run')} this month` : 'log a run', r.n ? pts(r.weeks.slice(-8), w => w.counts[0], v => `${fmtDist(v)} ${r.unit}`) : null] }, 'athlete'],
-  radar: ['Game map', () => { const g = gameMap(), best = [...g.axes].sort((a, b) => b.v - a.v)[0]; return [g.empty ? '—' : Math.round(sum(g.axes, 'v') / g.axes.length), g.empty ? 'log moves to grow it' : 'strongest · ' + best.label, null, radar(g.axes, { mini: true })] }],
+const TILES = {
+  load: ['Training load', () => { const t = loadTrend(); return [t.now, t.ratio == null ? 'this week so far' : `${pct(t.ratio)} of usual`, pts(loadWeeks(8), w => w.total, v => `load ${v}`), t.spike ? 'warn' : ''] }],
+  runs: ['Running', () => { const r = runStats(); return [`${fmtDist(r.week.dist)}<small> ${r.unit}</small>`, r.n ? `this week · ${plural(r.month.n, 'run')} this month` : 'log a run', r.n ? pts(r.weeks.slice(-8), w => w.counts[0], v => `${fmtDist(v)} ${r.unit}`) : null] }],
   games: ['Positional rounds', () => { const r = rounds(daysAgo(29)), tries = sum(r, 'tries'), weak = roundSpots(daysAgo(59)).filter(s => s.tries >= 4).sort((a, b) => a.rate - b.rate)[0]; return [tries ? pct(sum(r, 'wins') / tries) : '—', weak ? 'weakest · ' + esc(spotName(weak.position, weak.side)) : tries ? 'scored, 30 days' : 'log a sparring game', pts(roundMonths(6), m => m.v, pct)] }],
   success: ['Roll success', () => { const s = monthlySeries(6), cur = s.at(-1).rate ?? s.filter(x => x.rate != null).at(-1)?.rate; return [pct(cur), 'by month', pts(s, x => x.rate, pct)] }],
   attention: ['Attention', () => { const p = attention(); return [p.length, p[0] ? esc(p[0].p) + ' most' : 'positions, 90 days'] }],
@@ -69,13 +105,14 @@ export const TILES = {
   problems: ['Problems over time', () => { const c = problemTrends().causes, g = c.filter(t => t.state === 'growing' || t.state === 'new'); return [g.length, g[0] ? 'growing · ' + esc(g[0].label) : c.length ? 'none growing' : 'tick causes', c[0] && pts(c[0].months, m => m.v, v => `${pct(v)} broke down`)] }],
   months: ['Month by month', () => { const s = monthlySeries(6); return [s.at(-1).sessions, 'sessions this month', pts(s, x => x.sessions, v => plural(v, 'session'))] }],
 }
-export function statTile(k, view = TILES[k][2] || '') {
-  const [label, f] = TILES[k], [big, small, values, art, cls = ''] = f()
-  return tile(k, label, big, small, { view, spark: art || (values?.some(p => p.v) ? sparkBars(values) : ''), cls: art ? 'radar-tile' : cls })
+function statTile(k) {
+  const [label, f] = TILES[k], [big, small, values, cls = ''] = f()
+  return tile(k, label, big, small, { spark: values?.some(p => p.v) ? sparkBars(values) : '', cls })
 }
 
 const SUBS = {
-  radar: ['Your game map', () => gameMapPanel()],
+  load: ['Training load', () => loadPanel()],
+  runs: ['Running', () => runsPanel()],
   games: ['Positional rounds', () => gamesPanel()],
   success: ['Roll success by month', () => { const series = monthlySeries(6); return `<section class="panel wide">${series.some(s => s.rate != null) ? lineChart(series, { w: 420, h: 170 }) : '<p class="muted">Log rolls to see this trend.</p>'}</section>` }],
   attention: ['Where your attention went', attentionPanel],
@@ -89,20 +126,6 @@ const SUBS = {
       <thead><tr><th scope="col">Month</th><th scope="col">Sessions</th><th scope="col">Mat hours</th><th scope="col">Rolls logged</th><th scope="col">Broke down</th><th scope="col">Success</th></tr></thead>
       <tbody>${series.slice().reverse().map(s => `<tr><td>${monthLabel(s.m)}</td><td>${s.sessions}</td><td>${hrs(s.minutes)}</td><td>${s.n}</td><td>${s.broke}</td><td>${pct(s.rate)}</td></tr>`).join('')}</tbody></table></div>
     </section>` }],
-}
-
-// The radar, then a row per axis: tap one for the moves that feed it.
-function gameMapPanel() {
-  const g = gameMap(), open = UI.radarTip
-  return `<section class="panel wide game-map">
-    ${radar(g.axes, { then: g.grew, caught: g.axes.some(a => a.caught) })}
-    <p class="key" aria-hidden="true"><span><i class="rk-now"></i>Now</span>${g.grew ? '<span><i class="rk-then"></i>3 months ago</span>' : ''}${g.axes.some(a => a.caught) ? '<span><i class="rk-caught"></i>Where partners catch you</span>' : ''}</p>
-    ${g.empty ? '<p class="callout small">Log moves in your rolls, and what you drill, to grow your game map. Every move you land pushes its side out.</p>' : ''}
-    <div class="stat-rows">${g.axes.map(a => `<button class="stat-row" data-act="radar-tip" data-k="${a.label}" aria-expanded="${open === a.label}">
-      <span>${a.label}</span><span class="meter mat"><span style="width:${a.v}%"></span></span><b>${a.v}</b>
-      ${open === a.label ? `<small>${a.top.length ? a.top.map(m => `${esc(m.tech.name)} (${MASTERY[m.level].toLowerCase()}${m.landed ? `, landed ${m.landed}×` : ''})`).join(' · ') : 'Nothing logged here yet.'}</small>` : ''}</button>`).join('')}</div>
-    <p class="small muted">Each move adds its mastery level, and more each time you land it in a roll. Scores grow fast at first, then slower, out of 100. Tap a side for the moves behind it.</p>
-  </section>`
 }
 
 // Positional rounds: how often you score from each spot, this month against the one before, and over time.
@@ -122,7 +145,8 @@ function gamesPanel() {
 }
 
 export const actions = {
-  'radar-tip': el => { UI.radarTip = UI.radarTip === el.dataset.k ? '' : el.dataset.k },
+  'week': el => { UI.week = +el.dataset.k },
+  'best-move': el => { UI.move = UI.move === el.dataset.k ? '' : el.dataset.k },
 }
 
 function attention() {

@@ -22,6 +22,10 @@ export const UI = {
   libScope: 'mine',
   partnerFilter: '', // Opponents: '' everyone, 'gym' or 'rival'
   loadBy: 'week',
+  gear: '', // the piece you tapped in your fighter's room
+  axis: '', // the side of your game map that's open
+  week: null, // the week that's open in Stats, 0 for this one
+  move: '', // the move that's open under Best moves
   sub: {}, // the sub-screen each screen shows, '' for its tiles
   more: {}, // how many items each long list shows
 }

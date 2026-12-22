@@ -55,7 +55,7 @@ const weekEnd = w => { const e = new Date(w); e.setDate(e.getDate() + 6); return
 // Oldest first, ending with this week (or month) so far.
 export const loadWeeks = n => Array.from({ length: n }, (_, k) => {
   const w = weekFrom(n - 1 - k)
-  return { label: w.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), ...loadBetween(isoDate(w), weekEnd(w)) }
+  return { label: w.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), from: isoDate(w), to: weekEnd(w), ...loadBetween(isoDate(w), weekEnd(w)) }
 })
 export const loadMonths = n => Array.from({ length: n }, (_, k) => {
   const m = shiftMonth(ym(new Date()), k - n + 1)

@@ -1,6 +1,6 @@
 import { S, cached } from './store.js'
 import { BELTS, ENERGY, REASONS, SIZES, SLEEP, STYLES } from './vocab.js'
-import { byDateDesc, daysAgo, isoDate, posRole, rate, score, sum, topKeys, weekStart, ym } from './util.js'
+import { byDateDesc, daysAgo, isoDate, parseD, posRole, rate, score, sum, topKeys, weekStart, ym } from './util.js'
 import { MOVE_GROUPS, groupOf } from './catalog.js'
 import { allTechs, masteryOf, rollMoves, seqById, sizeLabel, sparred, techById } from './model.js'
 import { activeOn } from './body.js'
@@ -87,12 +87,6 @@ const sessionsInWeek = start => {
   const from = isoDate(start), to = isoDate(end)
   return S.session.filter(s => s.date >= from && s.date <= to).length
 }
-
-// Sessions per week, oldest first, ending with this week so far.
-export const weeklySessions = n => Array.from({ length: n }, (_, k) => {
-  const w = weekStart(new Date()); w.setDate(w.getDate() - 7 * (n - 1 - k))
-  return { label: w.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), counts: [sessionsInWeek(w)] }
-})
 
 export function weeksOnTarget() {
   const target = S.settings.weeklyTarget || 3, start = weekStart(new Date())
@@ -251,6 +245,7 @@ export const bodyInsights = () => cached('bodyInsights', () => {
 export const GAME_AXES = [['Takedowns', ['Takedown']], ['Guard', ['Sweep', 'Retention']], ['Passing', ['Pass']],
   ['Control', ['Control', 'Transition']], ['Submissions', ['Submission']], ['Escapes', ['Escape']]]
 const growth = points => Math.round(100 * (1 - Math.exp(-points / 40)))
+const LANDED = 2 // points for landing a move once, on top of the mastery it proves
 
 // Now uses each move's full mastery; `before` a date counts only what the log shows by then.
 function mapAt(before) {
@@ -267,11 +262,28 @@ function mapAt(before) {
   return GAME_AXES.map(([label, types]) => {
     const moves = techs.filter(t => types.includes(t.type)).map(t => {
       const lv = before ? level[t.id] || 0 : masteryOf(t).level
-      return { tech: t, level: lv, landed: landed[t.id] || 0, points: lv + 2 * (landed[t.id] || 0) + (tried[t.id] || 0) / 2, caught: caught[t.id] || 0 }
+      return { tech: t, level: lv, landed: landed[t.id] || 0, points: lv + LANDED * (landed[t.id] || 0) + (tried[t.id] || 0) / 2, caught: caught[t.id] || 0 }
     })
-    return { label, v: growth(sum(moves, 'points')), caught: growth(2 * sum(moves, 'caught')),
-      top: moves.filter(m => m.points).sort((a, b) => b.points - a.points).slice(0, 3) }
+    const points = sum(moves, 'points')
+    return { label, v: growth(points), points, caught: growth(2 * sum(moves, 'caught')), moves, traps: moves.filter(m => m.caught).sort((a, b) => b.caught - a.caught).slice(0, 2),
+      top: moves.filter(m => m.points).sort((a, b) => b.points - a.points).slice(0, 4) }
   })
+}
+
+// What each side gained on one day, from that day's entries alone.
+export const gainsOn = day => cached('gainsOn ' + day, () => {
+  const next = parseD(day); next.setDate(next.getDate() + 1)
+  const was = mapAt(day)
+  return mapAt(isoDate(next)).map((a, i) => ({ label: a.label, from: was[i].v, to: a.v })).filter(a => a.to > a.from)
+})
+
+// What would push a side out most: moves you know but haven't landed come first, since the first time counts
+// double. With nothing logged there, drilling one is the way in. `to` is the score it would give you.
+export function pushes(axis) {
+  const land = m => LANDED + Math.max(0, 3 - m.level), known = axis.moves.filter(m => m.level || m.landed)
+  if (!known.length) return axis.moves.slice(0, 3).map(m => ({ tech: m.tech, how: 'Drill', to: growth(axis.points + 2) }))
+  return known.sort((a, b) => land(b) - land(a) || b.points - a.points).slice(0, 3)
+    .map(m => ({ tech: m.tech, how: m.landed ? 'Land again' : 'Land for the first time', to: growth(axis.points + land(m)) }))
 }
 
 export const gameMap = () => cached('gameMap', () => {

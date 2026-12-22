@@ -4,6 +4,7 @@
 import { UI } from '../ui.js'
 import { cap, esc, fmtDate, pct, plural } from '../util.js'
 import { MAT_HOURS, PROBLEM, THRESHOLDS, TIERS, bjjLevel, skillTree } from '../skills.js'
+import { MASTERY, allTechs, masteryOf } from '../model.js'
 import { more, subHead, subOf } from './hub.js'
 import { OBJECTIVES } from '../objectives.js'
 import { posLabel } from '../flow.js'
@@ -66,8 +67,14 @@ export function levelCard(L = bjjLevel()) {
       ${L.top ? '<p class="st-ready">Top of your band. Ready for the next stripe or belt?</p>' : ''}</div>${explain()}</section>`
 }
 
-// The same explainer on the Skill tree and in the Dojo.
+// The same explainer on the Skill tree and under what your fighter can earn.
 export const explain = () => `<details class="explain"><summary>How your level works</summary><p class="small muted">One number from 1 to 100, set by your belt and your skill tree. Each belt is a band: white 1–20, blue 21–40, purple 41–60, brown 61–80. Stripes (from your belt history) raise where you start in the band, and lighting up moves and landing them live fills the rest. Colored moves count more: blue ×3, purple ×6, brown ×10, black ×15. Mat time at your current belt helps a little: about ${MAT_HOURS} hours counts like a quarter of the band’s moves. You can’t pass the top of your band until you’re promoted. Level 100 is the day you get your black belt; then a new track starts, Black Belt Lv 1+, 10 levels per degree.</p></details>`
+
+// How far your moves have come, best first: "2 hit on a higher belt, 4 hit in sparring".
+function mastered() {
+  const levels = allTechs().map(t => masteryOf(t).level), parts = [4, 3, 2, 1].map(l => [levels.filter(x => x === l).length, MASTERY[l].toLowerCase().replace(' it', '')]).filter(([n]) => n)
+  return parts.length ? cap(parts.map(([n, what]) => `${n} ${what}`).join(', ')) + '.' : ''
+}
 
 const bar = b => `<span class="st-mix" aria-hidden="true">${b.tiers.map((n, i) => i && n ? `<i class="t${i}" style="flex:${n}"></i>` : '').join('')}<i class="t0" style="flex:${b.tiers[0]}"></i></span>`
 
@@ -86,7 +93,7 @@ export function view() {
     ${levelCard()}
     ${sky(tree)}
     ${legend()}
-    <p class="small muted st-sum"><b>${tree.lit}</b> of ${tree.nodes.length} moves explored · ${pct(tree.lit / tree.nodes.length)}</p>
+    <p class="small muted st-sum"><b>${tree.lit}</b> of ${tree.nodes.length} moves explored · ${pct(tree.lit / tree.nodes.length)}. ${mastered()}</p>
     <section aria-labelledby="st-blind-h"><div class="history-head"><h2 id="st-blind-h">Blind spots</h2></div>
       ${tree.blind.length ? `<ul class="list st-blinds">${more('st-blind', tree.blind, 4, blindRow)}</ul>` : '<p class="small muted">None: every kind of move from every position has something explored.</p>'}</section>
     <section aria-labelledby="st-br-h"><div class="history-head"><h2 id="st-br-h">Positions</h2></div>
@@ -116,15 +123,6 @@ function branchView(tree, b) {
 export const mapButtons = (pos, from) => {
   const keys = Object.keys(OBJECTIVES).filter(k => k.startsWith(pos + '|'))
   return keys.length ? `<div class="chips st-maps"><span class="small muted">Objectives and map</span>${keys.map(k => `<button class="pill" data-act="pm-open" data-k="${esc(k)}" data-from="${from}">${esc(cap(posLabel(k).split(' · ')[1] || pos))} ›</button>`).join('')}</div>` : ''
-}
-
-// The Profile tile: each position as one dot, colored by its best move and as bright as it's explored.
-export function miniTree() {
-  const tree = skillTree()
-  return `<svg class="st-mini" viewBox="0 0 ${W} ${H}" aria-hidden="true">${tree.branches.map(b => {
-    const [x, y] = SPOTS[b.name] || [W / 2, H / 2]
-    return `<circle class="st-halo t${b.top}" cx="${x}" cy="${y}" r="${radius(b) + 14}" style="--p:${Math.max(0.15, b.pct).toFixed(2)}"/>`
-  }).join('')}</svg>`
 }
 
 // ---------- Drag and pinch, with pointer events ----------

@@ -8,7 +8,7 @@ import { MOVE_GROUPS } from './catalog.js'
 import { allTechs, currentRank, masteryOf, rollMoves, sparred, landedIds, techUsage } from './model.js'
 import { FLOW } from './flow.js'
 import { place } from './gameplan.js'
-import { $, sum, toast } from './util.js'
+import { sum } from './util.js'
 
 // Live successes a node needs for each color. Tune here: each step asks for more than the last.
 export const THRESHOLDS = { Blue: 3, Purple: 10, Brown: 25, Black: 50 }
@@ -102,23 +102,7 @@ export const bjjLevel = () => cached('bjjLevel', () => {
   const lo = BANDS[rank.belt], hi = lo + 19, floor = lo + 4 * stripes
   const fill = Math.min(1, Math.sqrt((score + mat) / TARGET[rank.belt]))
   const level = Math.min(hi, floor + Math.floor(fill * (hi - floor + 1)))
-  return { level, lo, hi, floor, belt: rank.belt, stripes, fill, score, hours, top: level >= hi }
+  // How much more tree the next level takes. Lighting up a new move adds 1.
+  const left = Math.ceil(((level + 1 - floor) / (hi - floor + 1)) ** 2 * TARGET[rank.belt] - score - mat)
+  return { level, lo, hi, floor, belt: rank.belt, stripes, fill, score, hours, left: Math.max(1, left), top: level >= hi }
 })
-
-// ---------- Color changes: a toast when a save lights a node or raises its color ----------
-
-let last = null
-export function watchTiers() {
-  const now = Object.fromEntries(skillTree().nodes.map(n => [n.id, n.tier]))
-  const up = last ? Object.keys(now).filter(id => now[id] > (last[id] || 0)).sort((a, b) => now[b] - now[a]) : []
-  last = now
-  // A restore or an import changes hundreds at once: no toast for those.
-  if (!up.length || up.length > 12) return
-  const n = skillTree().byId[up[0]], tier = n.tier
-  // After the form's own "Roll logged", so both are seen.
-  setTimeout(() => {
-    toast(`${n.t.name} ${tier > 1 ? '→ ' + TIERS[tier] : 'lit up'}${up.length > 1 ? ` · +${up.length - 1} more` : ''}`)
-    $('#toast').classList.add('belt')
-    $('#toast').dataset.tier = tier
-  }, 1200)
-}

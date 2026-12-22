@@ -36,7 +36,7 @@ function weekCard() {
   const total = (big, label) => big ? `<span><b>${big.toLocaleString()}</b> ${label}</span>` : ''
   const often = k => k.name === 'BJJ' ? `${k.n} of ${plural(target, 'class', 'classes')}` : plural(k.n, { Running: 'run', Lifting: 'lift', Skiing: 'day' }[k.name] || 'time')
   return `<section class="hero ${p.state === 'over' ? 'spike' : ''}" aria-labelledby="week-h">
-    <div class="hero-head"><h2 class="hero-title" id="week-h">Your week</h2><button class="card-link" data-act="goto" data-view="athlete" data-anchor="load">Details</button></div>
+    <div class="hero-head"><h2 class="hero-title" id="week-h">Your week</h2><button class="card-link" data-act="goto" data-view="stats" data-anchor="load">Details</button></div>
     ${o.n ? `<div class="hero-stats four">${total(hrs(o.minutes), 'hours')}${total(o.load, 'load')}${total(o.calories, 'calories')}${total(o.heart, 'avg bpm')}</div>
     <div class="hero-kinds">${o.kinds.map(k => `<span><b>${esc(k.name)}</b><span>${often(k)} · ${k.dist ? `${fmtDist(k.dist)} ${o.unit}` : `${hrs(k.minutes)} hrs`}</span></span>`).join('')}</div>` : '<p class="muted">Nothing logged yet this week.</p>'}
     <div class="hero-load">${p.known && o.n ? rangeBar(p) : ''}<span class="small">${p.known ? o.n ? sofar(p) : '' : `Compared with your usual after 3 full weeks of entries. You have ${p.weeks}.`}</span></div>

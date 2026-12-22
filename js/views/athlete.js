@@ -1,17 +1,17 @@
-// Athlete profile: who you are, how much you're training, your running, and what Home shows.
-// The first screen under You: the fighter card, then tiles that open each part as a sub-screen.
+// Your profile, the first screen under You: your fighter, how they grow, and your records. Training load
+// and running are drawn here too, and open from Stats.
 import { S, allRecords, eraseEverything, removeMany, save, saveMany } from '../store.js'
 import { UI } from '../ui.js'
 import { BELT_LOOK, PALETTES, RANKS, paletteOf } from '../vocab.js'
-import { $, byDateAsc, esc, fmtDate, fmtMonthY, hrs, isoDate, newId, pct, plural, span, sum, toast, today, weekStart } from '../util.js'
+import { $, byDateAsc, esc, fmtDate, fmtMonthY, hrs, isoDate, newId, plural, span, sum, toast, today, weekStart } from '../util.js'
 import { field, selectEl, armDelete, openSheet, radioChips } from '../sheet.js'
 import { ageDivision, currentRank, logMode, rankName } from '../model.js'
-import { weeklyStreak } from '../analysis.js'
 import { stackedBars } from '../charts.js'
-import { fold, subHead, subOf, tile } from './hub.js'
-import { miniTree } from './skills.js'
-import { bjjLevel, skillTree } from '../skills.js'
-import { statTile } from './stats.js'
+import { subHead, subOf } from './hub.js'
+import { explain } from './skills.js'
+import { skillTree } from '../skills.js'
+import { fighterCard, mountFighter } from './fighter.js'
+import { gearList, lastGrowth, mapPanel, nextUp } from './growth.js'
 import { exportBackup, importBackup } from '../backup.js'
 import { exampleRecords } from '../examples.js'
 import { previewImport } from './importing.js'
@@ -24,30 +24,32 @@ import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, output, paceOf, runStats, runs } from '../load.js'
 
-// The fighter card, then a tile per part of your profile. Each tile opens its panel as a
-// sub-screen; the game map opens the one under Stats.
+// Your fighter leads, then what grew, what grows next and your game map. Records and settings sit below.
 export function view() {
   const sub = SUBS[subOf('athlete')]
-  if (sub) return `<h1 class="sr">Athlete profile</h1>${subHead(sub[0], 'Profile')}<div class="stat-grid">${sub[1]()}</div>`
-  const rank = currentRank(), P = S.profile, rec = [sum(P.tournaments, 'wins'), sum(P.tournaments, 'losses')], L = bjjLevel(), last = S.settings.lastBackup
-  return `<h1 class="sr">Athlete profile</h1>
-  ${profilePanel()}
-  <div class="dojo-tiles">
-    ${levelTile()}
-    ${statTile('load') + statTile('runs') + statTile('radar', 'stats')}
-    ${tile('belts', 'Belt history', P.promotions.length ? `${esc(rank.belt)}` : '—', P.promotions.length ? `${plural(rank.stripes, 'stripe')} · ${rank.since ? span(rank.since) : ''}` : 'add your belt')}
-    ${tile('goals', 'Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length}/${S.goal.length}` : '—', S.goal.length ? 'done' : 'set a target')}
-    ${tile('', 'Compete', P.tournaments.length ? `${rec[0]}–${rec[1]}` : '—', P.tournaments.length ? plural(P.tournaments.length, 'event') : 'add a tournament', { view: 'compete' })}
-    ${tile('', 'Injuries', activeInjuries().length || 'None', activeInjuries().length ? 'active' : 'nothing active', { view: 'injuries' })}
-    ${tile('', 'Dojo', L.black ? 'Lv ' + L.level : L.level, 'your fighter', { view: 'dojo' })}
-    ${tile('settings', 'Settings', '›', last ? `backed up ${fmtDate(last)}` : 'no backup yet', { cls: last ? '' : 'warn' })}
-  </div>
-  <button class="dojo-row" data-act="goto" data-view="stats" data-anchor="advanced"><span><b>More stats</b><span class="small muted">Rolls, matchups, energy and sleep, trends and the rest</span></span><span aria-hidden="true">›</span></button>`
+  if (sub) return `${subHead(sub[0], 'Fighter')}<div class="stat-grid">${sub[1]()}</div>`
+  return `${fighterCard()}<div class="you-grid">${lastGrowth()}${nextUp()}${mapPanel()}${records()}</div>`
+}
+
+// One line per record, each opening its own screen.
+function records() {
+  const P = S.profile, rank = currentRank(), hurt = activeInjuries().length, last = S.settings.lastBackup, tree = skillTree()
+  const row = (label, value, data, cls = '') => `<li><button class="${cls}" ${data}><span>${label}</span><span class="muted">${value}</span><span aria-hidden="true">›</span></button></li>`
+  const sub = k => `data-act="open-sub" data-sub="${k}"`, go = v => `data-act="goto" data-view="${v}" data-anchor=""`
+  return `<section class="panel records" aria-labelledby="rec-h"><h2 id="rec-h">Records</h2><ul>
+    ${row('Skill tree', `${tree.lit} of ${tree.nodes.length} moves`, go('skills'))}
+    ${row('Belt history', P.promotions.length ? `${esc(rankName(rank))}${rank.since ? `, ${span(rank.since)}` : ''}` : 'Add your belt', sub('belts'))}
+    ${row('Competitions', P.tournaments.length ? `${sum(P.tournaments, 'wins')} won, ${sum(P.tournaments, 'losses')} lost` : 'Add one', go('compete'))}
+    ${row('Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length} of ${S.goal.length} done` : 'Set one', sub('goals'))}
+    ${row('Injuries', hurt ? `${hurt} active` : 'None active', go('injuries'))}
+    ${row('About you', P.createdAt ? esc(P.gym || 'Tale of the tape') : 'Set up your profile', sub('about'))}
+    ${row('Settings and backups', last ? `Backed up ${fmtDate(last)}` : 'No backup yet', sub('settings'), last ? '' : 'warn')}
+  </ul></section>`
 }
 
 const SUBS = {
-  load: ['Training load', () => loadPanel()],
-  runs: ['Running', () => runsPanel()],
+  gear: ['Everything you can earn', () => gearList() + `<div class="wide">${explain()}</div>`],
+  about: ['About you', () => aboutPanel()],
   belts: ['Belt history', () => rankPanel(S.profile)],
   goals: ['Challenges', () => goalsPanel()],
   settings: ['Settings and backups', () => dataPanel()],
@@ -70,7 +72,7 @@ function weekTable() {
     ${o.counted < o.n ? `<p class="small muted">Calories and heart rate come from Garmin, and ${o.counted ? `${o.counted} of ${plural(o.n, 'session')} have them` : 'no session this week has them yet'}.</p>` : ''}`
 }
 
-function loadPanel() {
+export function loadPanel() {
   if (!S.session.length && !S.activity.length) return `<section class="panel wide" id="load"><h2>Training load</h2><p class="muted">Log classes, runs and lifts. What it all adds up to, by activity, shows up here.</p></section>`
   const by = UI.loadBy || 'week', all = loadAll(), t = loadTrend(), periods = by === 'week' ? loadWeeks(8) : loadMonths(6), [mat, run, lift, other] = periods.at(-1).minutes
   const types = all ? LOAD_TYPES : LOAD_TYPES.slice(0, 1)
@@ -92,7 +94,7 @@ function loadPanel() {
 
 // ---------- Running ----------
 
-function runsPanel() {
+export function runsPanel() {
   const r = runStats(), u = r.unit
   const head = `<div class="history-head"><h2>Running</h2><button class="btn sm" data-act="new-run">Log a run</button></div>`
   if (!r.n) return `<section class="panel wide" id="runs">${head}<p class="muted">Log runs with distance and time. Your weekly and monthly distance and longest run show up here.</p>${racesList()}</section>`
@@ -114,6 +116,7 @@ function runsPanel() {
 }
 
 export function mount(root) {
+  mountFighter(root)
   hydratePhotos(root)
   $('#dist-unit')?.addEventListener('change', e => save({ ...S.settings, distUnit: e.target.value }))
   $('#theme')?.addEventListener('change', e => save({ ...S.settings, theme: e.target.value }))
@@ -151,45 +154,18 @@ export function mount(root) {
   })
 }
 
-// ---------- Fighter profile ----------
+// ---------- About you ----------
 
-// The fighter card: your belt as a banner, the numbers that matter, and a tale of the tape.
-// Your BJJ level, from your belt and skill tree (see Learn → Skill tree).
-const levelTile = () => { const L = bjjLevel(), explored = pct(skillTree().lit / skillTree().nodes.length) + ' explored'
-  return tile('', 'Skill tree', L.black ? 'Lv ' + L.level : L.level, L.black ? 'black belt track' : explored, { view: 'skills', spark: miniTree(), cls: 'st-tile' })
-}
-
-function profilePanel() {
-  const P = S.profile, rank = currentRank(), look = BELT_LOOK[rank.belt] || BELT_LOOK.White
-  const medals = place => P.tournaments.filter(t => t.place === place).length
-  const sinceRank = S.session.filter(s => !rank.since || s.date >= rank.since)
-  const initials = (P.name || 'You').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
-  const tiles = [
-    [P.startDate ? span(P.startDate) : '—', 'training'],
-    [weeklyStreak(), 'week streak'],
-    [S.session.length, plural(S.session.length, 'session').replace(/^\d+ /, '')],
-    [hrs(sum(S.session, 'minutes')), 'mat hours'],
-  ]
-  return `<section class="fighter-card wide" aria-labelledby="fp-h" style="--fc-belt:${look.belt};--fc-ink:${look.ink};--fc-muted:${look.muted};--fc-bar:${look.bar}">
-    <div class="fc-banner">
-      <div class="fc-bar" aria-hidden="true">${'<i></i>'.repeat(Math.min(4, rank.stripes))}</div>
-      <button class="btn sm fc-edit" data-act="edit-profile">${P.createdAt ? 'Edit' : 'Set up profile'}</button>
-      <div class="fc-id">
-        ${P.photo ? `<button class="fc-avatar" data-act="view-photo" data-id="${P.photo}" aria-label="Open profile photo"><img data-photo="${P.photo}" alt=""></button>` : `<button class="fc-avatar fc-initials" data-act="edit-profile" aria-label="Add a profile photo">${esc(initials)}</button>`}
-        <div class="fc-names">
-          <h2 id="fp-h">${esc(P.name || 'Your name')}</h2>
-          <p>${esc(rankName(rank))}</p>
-          <button class="fc-level" data-act="goto" data-view="skills" data-anchor="">${bjjLevel().black ? `<b>Black Belt Lv ${bjjLevel().level}</b>` : `BJJ level <b>${bjjLevel().level}</b>`} ›</button>
-          ${P.gym || P.team ? `<p class="fc-gym">${esc([P.gym, P.team].filter(Boolean).join(' · '))}</p>` : ''}
-        </div>
-      </div>
-    </div>
-    <div class="fc-tiles">${tiles.map(([v, l]) => `<div><span class="fc-num">${esc(v)}</span><span class="fc-lbl">${esc(l)}</span></div>`).join('')}</div>
-    ${fold('tape', '<b>Tale of the tape</b>' + (P.goal ? `<span class="small muted fold-peek">“${esc(P.goal)}”</span>` : ''), `<div class="fc-body">
-      ${taleOfTheTape(P, rank, sinceRank)}
-      ${P.goal ? `<p class="profile-goal">“${esc(P.goal)}”</p>` : ''}
-      ${medals('Gold') + medals('Silver') + medals('Bronze') ? `<div class="fc-medals">${[['Gold', 'gold'], ['Silver', 'silver'], ['Bronze', 'bronze']].filter(([k]) => medals(k)).map(([k, c]) => `<span class="medal ${c}">${medals(k)} × ${k}</span>`).join('')}</div>` : ''}
-    </div>`)}
+function aboutPanel() {
+  const P = S.profile, rank = currentRank(), medals = place => P.tournaments.filter(t => t.place === place).length
+  const won = [['Gold', 'gold'], ['Silver', 'silver'], ['Bronze', 'bronze']].filter(([k]) => medals(k))
+  return `<section class="panel wide about">
+    <div class="about-head">${P.photo ? `<button class="avatar" data-act="view-photo" data-id="${P.photo}" aria-label="Open profile photo"><img data-photo="${P.photo}" alt=""></button>` : ''}
+      <div><h2>${esc(P.name || 'Your name')}</h2>${P.gym || P.team ? `<p class="muted">${esc([P.gym, P.team].filter(Boolean).join(' · '))}</p>` : ''}</div>
+      <button class="btn sm ghost" data-act="edit-profile">${P.createdAt ? 'Edit' : 'Set up'}</button></div>
+    ${P.goal ? `<p class="profile-goal">“${esc(P.goal)}”</p>` : ''}
+    ${taleOfTheTape(P, rank, S.session.filter(s => !rank.since || s.date >= rank.since))}
+    ${won.length ? `<div class="fc-medals">${won.map(([k, c]) => `<span class="medal ${c}">${medals(k)} × ${k}</span>`).join('')}</div>` : ''}
   </section>`
 }
 
@@ -200,12 +176,12 @@ function taleOfTheTape(P, rank, sinceRank) {
     ['Age', age && `${age.age} · ${age.label}`],
     ['Height', P.height], ['Weight', [P.weight, P.weightClass].filter(Boolean).join(' · ')],
     ['Plays', P.game], ['Coach', P.coach],
-    ['Training since', P.startDate && fmtMonthY(P.startDate)],
+    ['Training since', P.startDate && `${fmtMonthY(P.startDate)} · ${span(P.startDate)}`],
     ['At this rank', rank.since && `${span(rank.since)} · ${plural(sinceRank.length, 'session')}, ${hrs(sum(sinceRank, 'minutes'))} hrs`],
   ].filter(([, v]) => v)
-  return `<div class="tape"><h3>Tale of the tape</h3>
+  return `<div class="tape">
     ${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-    ${rows.length < 4 ? `<p class="small muted">Add your birthday, weight, height and coach in <button class="link" data-act="edit-profile">Edit profile</button> to fill this in.</p>` : ''}</div>`
+    ${rows.length < 4 ? `<p class="small muted">Add your birthday, weight, height and coach to fill this in.</p>` : ''}</div>`
 }
 
 function rankPanel(P) {
