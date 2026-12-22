@@ -7,7 +7,8 @@ import { exampleRecords } from '../js/examples.js'
 import { todaysFocus } from '../js/loop.js'
 import { loadPlan } from '../js/loadplan.js'
 import { pick } from '../js/today.js'
-import { FIGHTERS, PALETTES, paletteOf } from '../js/vocab.js'
+import { PALETTES, paletteOf } from '../js/vocab.js'
+import { ARENAS } from '../js/arenas.js'
 import { pickLine, yours } from '../js/lines.js'
 
 const event = (days, more) => ({ id: 'comp', date: daysAgo(-days), name: 'Made-up Open', ...more })
@@ -15,7 +16,7 @@ const compete = (...tournaments) => save({ ...S.profile, id: 'profile_main', kin
 newPhone(); await load()
 
 // When it's on.
-check('no competition, no mode', !samurai() && wears('blue') === 'blue')
+check('no competition, no mode', !samurai() && wears('prix') === 'prix')
 await compete(event(43)); check('seven weeks out it waits', !runUp() && startOf(S.profile.tournaments[0]) === daysAgo(-1))
 await compete(event(42)); check('six weeks out it’s on', samurai()?.week === 1 && samurai().phase.id === 'forge' && !samurai().asked)
 const walk = []; for (let d = 42; d >= 0; d--) { await compete(event(d)); walk.push([samurai().week, samurai().phase.id]) }
@@ -31,16 +32,17 @@ await save({ ...S.settings, ashigaru: true }); check('regular training is Ashiga
 await compete(event(42)); check('Samurai Mode takes over at six weeks', !ashigaru() && samurai())
 await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leave Samurai Mode and it’s Ashigaru again', ashigaru())
 await save({ ...S.settings, samurai: null }); await compete(event(-1)); check('and again the day after', ashigaru())
-check('every theme is known', [...PALETTES, ...FIGHTERS].every(([k]) => paletteOf(k) === k))
+check('every theme is known and has its arena', PALETTES.every(([k]) => paletteOf(k) === k && ARENAS[k]))
+check('a retired theme becomes Ashigaru', ['pink', 'black', 'violent', undefined].every(k => paletteOf(k) === 'ashigaru'))
 
 // The theme it wears, and yours underneath.
-await compete(event(20)); await save({ ...S.settings, palette: 'blue' })
-check('it wears Grime over your own', wears('blue') === 'grime' && S.settings.palette === 'blue')
-await save({ ...S.settings, ...pickTheme('green') }); check('another theme goes on and the mode stays', wears(S.settings.palette) === 'green' && samurai().plain)
-await save({ ...S.settings, ...pickTheme('grime') }); check('back to Grime keeps your own for later', wears(S.settings.palette) === 'grime' && S.settings.palette === 'green')
-await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leaving brings your own back', !samurai() && runUp().off && wears(S.settings.palette) === 'green')
+await compete(event(20)); await save({ ...S.settings, palette: 'prix' })
+check('it wears Grime over your own', wears('prix') === 'grime' && S.settings.palette === 'prix')
+await save({ ...S.settings, ...pickTheme('arcade') }); check('another theme goes on and the mode stays', wears(S.settings.palette) === 'arcade' && samurai().plain)
+await save({ ...S.settings, ...pickTheme('grime') }); check('back to Grime keeps your own for later', wears(S.settings.palette) === 'grime' && S.settings.palette === 'arcade')
+await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leaving brings your own back', !samurai() && runUp().off && wears(S.settings.palette) === 'arcade')
 await compete(event(25, { id: 'next' })); check('leaving one doesn’t leave the next', samurai()?.t.id === 'next' && !samurai().asked)
-await compete(event(-1, { id: 'next' })); check('and it’s back when the day has passed', wears(S.settings.palette) === 'green')
+await compete(event(-1, { id: 'next' })); check('and it’s back when the day has passed', wears(S.settings.palette) === 'arcade')
 await save({ ...S.settings, ...pickTheme('grime') }); check('Grime is yours to wear any time', !samurai() && S.settings.palette === 'grime' && wears(S.settings.palette) === 'grime')
 
 // Your A-game leads.

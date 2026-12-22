@@ -7,6 +7,7 @@
 import { S, cached } from './store.js'
 import { byDateAsc, isoDate, parseD, rate, today } from './util.js'
 import { seqById } from './model.js'
+import { paletteOf } from './vocab.js'
 
 export const DAYS = 42
 
@@ -47,6 +48,7 @@ export const ashigaru = () => !samurai() && !!S.settings.ashigaru
 // during the mode keeps the mode and puts yours on; picking Grime goes back.
 export const LOOK = 'grime'
 export const wears = own => { const c = samurai(); return c && !c.plain ? LOOK : own }
+export const wearing = () => wears(paletteOf(S.settings.palette))
 export function pickTheme(key) {
   const c = samurai()
   return !c ? { palette: key } : { ...(key === LOOK ? {} : { palette: key }), samurai: { id: c.t.id, plain: key !== LOOK } }

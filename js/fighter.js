@@ -4,8 +4,8 @@
 // A look is colors: { skin, hair, gi, trim, belt, bulk } and, if they have them, pants (no-gi), beard, band, bun, stripe.
 // Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
 // tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
-// kabuto is the samurai helmet worn in Samurai Mode, and jingasa the foot soldier's hat in Ashigaru Mode, each as
-// { bowl, trim }: two colors.
+// What a theme adds to it: head, { kind, bowl, trim } for one of HEADGEAR in two colors; wraps, the color of the
+// wrists; and towel, the color of a towel around the neck.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
@@ -63,11 +63,16 @@ const part = {
     line([sh, elbow, cuff], w, shade(look.gi, k), INK)
     if (k === 1) sew(look, PATCH.sleeve, [mix(sh[0], elbow[0], 0.3), mix(sh[1], elbow[1], 0.3)], [mix(elbow[0], cuff[0], 0.25), mix(elbow[1], cuff[1], 0.25)])
     dot(...hand, 5, shade(look.skin, k))
+    if (look.wraps) line([[mix(elbow[0], hand[0], 0.72), mix(elbow[1], hand[1], 0.72)], [mix(elbow[0], hand[0], 0.84), mix(elbow[1], hand[1], 0.84)]], 6.5, shade(look.wraps, k))
   },
   torso(p, look, side) {
     const { sh, hip, spot, w } = along(p, look, side)
     line([sh, hip], w, look.gi, INK)
     line(look.pants ? [spot(0.74, -w * 0.4), spot(0.74, w * 0.4)] : [spot(1.12, w * 0.16), spot(0.62, w * 0.42), spot(0.2, w * 0.3)], 3, look.trim) // lapel, or the stripe on a rash guard
+    if (look.towel) { // around the neck, one end down the front
+      line([spot(1, -w * 0.5), spot(1.16, 0), spot(0.98, w * 0.42), spot(0.42, w * 0.46)], 8, look.towel, INK)
+      line([spot(0.58, w * 0.45), spot(0.5, w * 0.455)], 8, '#FAFAF7')
+    }
     sew(look, PATCH.back, spot(0.84, -w * 0.24), spot(0.48, -w * 0.24))
   },
   belt(p, look, side) {
@@ -95,32 +100,51 @@ const part = {
     if (look.stripe) dot(...spot(13, -1), 7.5, look.hair)
     ctx.restore()
     if (look.band) line([spot(4, -11.5), spot(4, 11.5)], 4, look.band)
-    if (look.kabuto || look.jingasa) helmet(look.kabuto || look.jingasa, x, y, front, up, !look.kabuto)
     const eye = spot(0.5, 6.5), out = o?.tired
     if (out) line([spot(1, 4), spot(0, 8.5)], 1.8, INK)
     else dot(...eye, 1.9, INK)
+    if (look.head) wear(look.head, x, y, front, up)
     line(o?.happy ? [spot(-4.6, 2.6), spot(-6.4, 5), spot(-6.2, 7.4), spot(-4.2, 9.6)] : [spot(-6, 4.5), spot(-6, 9)], 1.7, INK)
   },
 }
 
 // Drawn in the head's own directions, so it turns with it: across is toward the face, up is up.
-function helmet({ bowl, trim }, x, y, front, up, hat) {
-  const shape = (d, color, width = 1.7) => { const path = new Path2D(d); ctx.fillStyle = color; ctx.fill(path); if (width) { ctx.strokeStyle = INK; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(path) } }
+function wear({ kind, bowl, trim }, x, y, front, up) {
+  const paint = (d, color, rim = 1.7) => { const path = new Path2D(d); ctx.fillStyle = color; ctx.fill(path); if (rim) { ctx.strokeStyle = INK; ctx.lineWidth = rim; ctx.lineJoin = 'round'; ctx.stroke(path) } }
+  const stitch = (d, width, color = trim) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(new Path2D(d)) }
   ctx.save()
   ctx.transform(front[0], front[1], up[0], up[1], x, y)
-  if (hat) {
-    shape('M-24 2C-12 9-4 17 0 25C4 17 12 9 24 2C10 7-10 7-24 2Z', bowl)
-    ctx.strokeStyle = trim; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-19, 4.6); ctx.quadraticCurveTo(0, 9.5, 19, 4.6); ctx.stroke()
-    ctx.beginPath(); ctx.arc(3, 13, 2.6, 0, 7); ctx.fillStyle = trim; ctx.fill()
-    return ctx.restore()
-  }
-  shape('M-9 5L-20 1L-26-11L-15-13L-9-8Z', bowl) // the neck guard, in three plates
-  ctx.strokeStyle = trim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-10, 0.5); ctx.lineTo(-21.5, -3); ctx.moveTo(-10, -4); ctx.lineTo(-23.5, -7); ctx.moveTo(-14.5, -12); ctx.lineTo(-25, -10); ctx.stroke()
-  shape('M-14.5 4C-17 17-8 22-1 22C8 22 14 15 14 5C5 8-6 8-14.5 4Z', bowl) // the bowl and its ribs
-  ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-1, 21); ctx.lineTo(-2, 7); ctx.moveTo(-9, 18.5); ctx.quadraticCurveTo(-11, 12, -9.5, 6); ctx.moveTo(6.5, 20); ctx.quadraticCurveTo(8, 13, 6.5, 7); ctx.stroke()
-  shape('M-14.5 5.5C-5 9.5 6 9 13 6L21 1.500C15 2.500 12 2 11 1.500C4 4.500-6 4.500-14.500 1.500Z', trim) // the brim
-  shape('M2 9C10 11 13 20 8 35C19 27 21 11 8 5Z', trim) // the crest, a crescent
+  HEADGEAR[kind](paint, stitch, bowl, trim)
   ctx.restore()
+}
+const HEADGEAR = {
+  // A samurai's helmet: the neck guard in three plates, the bowl and its ribs, the brim and a crescent crest.
+  kabuto(paint, stitch, bowl, trim) {
+    paint('M-9 5L-20 1L-26-11L-15-13L-9-8Z', bowl)
+    stitch('M-10 .5L-21.5-3M-10-4L-23.5-7M-14.5-12L-25-10', 1.5)
+    paint('M-14.5 4C-17 17-8 22-1 22C8 22 14 15 14 5C5 8-6 8-14.5 4Z', bowl)
+    stitch('M-1 21L-2 7M-9 18.5Q-11 12-9.5 6M6.5 20Q8 13 6.5 7', 1.1)
+    paint('M-14.5 5.5C-5 9.5 6 9 13 6L21 1.5C15 2.5 12 2 11 1.5C4 4.5-6 4.5-14.5 1.5Z', trim)
+    paint('M2 9C10 11 13 20 8 35C19 27 21 11 8 5Z', trim)
+  },
+  // A foot soldier's wide hat, with a crest.
+  jingasa(paint, stitch, bowl, trim) {
+    paint('M-24 2C-12 9-4 17 0 25C4 17 12 9 24 2C10 7-10 7-24 2Z', bowl)
+    stitch('M-19 4.6Q0 9.5 19 4.6', 1.8)
+    paint('M.4 13a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0Z', trim, 0)
+  },
+  // Shades, in blocks.
+  shades(paint, stitch, bowl, trim) {
+    paint('M-14 1H2V4H-14ZM1 5H14V-1H12V-3H4V-1H1Z', bowl, 1.4)
+    paint('M4 1H6V3H4ZM6-1H8V1H6Z', trim, 0)
+  },
+  // Two horns, hot at the tips.
+  horns(paint, stitch, bowl, trim) {
+    paint('M-5 10.5C-7 17-4 24 3 28C.5 22 1 16 3.5 11.5Z', bowl)
+    paint('M-4.6 20.5C-3 24-.5 26.5 3 28C1.5 25 .9 22.5 1 20Z', trim, 0)
+    paint('M4 11.5C6 17 11 21 18.5 21C14.5 17 12.5 13 11.5 7.5Z', bowl)
+    paint('M9.5 18.2C12 20 15 21 18.5 21C16.3 18.8 14.9 16.8 13.8 14.5Z', trim, 0)
+  },
 }
 
 export const far = (p, look) => { part.leg(p, look, 9, 0.74); part.arm(p, look, 5, 0.74) }

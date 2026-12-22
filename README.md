@@ -64,7 +64,7 @@ The last six weeks before a competition. Add one in **You → Fighter → Compet
 - **Home** opens on the countdown and one piece of your A-game to bring to class, whichever you've worked on least. It takes the place of the usual class card. What Compete already had (the checklist and the A-game plan) is still there, with what each week is for.
 - **Live roll** starts from your A-game.
 - **Easing off:** in the week of the competition the load range drops to 50 to 70% of your usual, and class goes light for the last seven days.
-- **The look:** the app wears the Grime theme and your fighter wears a helmet. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear Grime any time.
+- **The look:** the app wears the Grime theme and your fighter wears a helmet, which comes off to roll. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear Grime any time.
 
 Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
 
@@ -74,7 +74,7 @@ The rest of the year. Named for the foot soldiers who did the daily work: Home o
 
 ## Themes
 
-**You → Fighter → Settings and backups** has six colors and five fighter themes, each in neon and matte, light and dark. Fighter themes also change the lettering, the background, the header's edge, titles and buttons:
+**You → Fighter → Settings and backups** has five themes, each in neon and matte, light and dark. A theme is more than colors: it has its own lettering, background, titles and buttons, its own arena in Live roll, and gear for your fighter. Ashigaru is the default.
 
 | Theme | Feel |
 |---|---|
@@ -84,7 +84,7 @@ The rest of the year. Named for the foot soldiers who did the daily work: Home o
 | **Inferno** | A pit under the arena: embers, molten titles, cut corners |
 | **Grand Prix** | A big arena: spotlights, ring ropes, slanted red slabs |
 
-Colors and what each adds are in `css/app.css` under "Palettes" and "Fighter themes"; the names are in `js/vocab.js`. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
+Colors and what each adds are in `css/app.css` under "Palettes" and "Themes"; the names are in `js/vocab.js`, the arenas in `js/arenas.js`, and the gear in `KIT` in `js/views/fighter.js`. Your fighter's skin, hair, beard and gi color are always yours, and **Change look → Theme gear** takes the gear off. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
 
 ## Your fighter
 

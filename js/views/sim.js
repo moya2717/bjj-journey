@@ -13,7 +13,8 @@ import { fighter } from '../fighter.js'
 import { tapInTime } from '../tap.js'
 import * as stage from '../stage.js'
 import { myLook } from './fighter.js'
-import { aGame, samurai } from '../samurai.js'
+import { aGame, samurai, wearing } from '../samurai.js'
+import { ARENAS } from '../arenas.js'
 
 const beaten = () => S.settings.simBeaten || []
 const setupNow = () => UI.simSetup ||= { start: samurai() ? 'match' : 'new', partner: (nextUp(beaten()) || LADDER.at(-1)).id }
@@ -137,13 +138,6 @@ const lesson = l => !l || !l.ok && !l.cue ? '' : `<p class="sim-why ${l.ok ? 'ok
 
 // ---------- The figures ----------
 
-const hex = name => { // a theme color as #RRGGBB, for the canvas
-  const probe = document.body.appendChild(document.createElement('i'))
-  probe.style.color = `var(${name})`
-  const rgb = (getComputedStyle(probe).color.match(/[\d.]+/g) || [150, 80, 130]).slice(0, 3)
-  probe.remove()
-  return '#' + rgb.map(n => Math.round(+n).toString(16).padStart(2, '0')).join('')
-}
 const beltOf = name => (BELT_LOOK[name] || BELT_LOOK[currentRank().belt] || BELT_LOOK.White).belt
 const lookOf = p => ({ ...p.look, belt: beltOf(p.belt) })
 
@@ -157,7 +151,7 @@ export function mount(app) {
     fighter(ctx, look, { mood: { happy: true } }) // someone you haven't met yet is only an outline
   })
   if (!canvas) return
-  stage.mount(canvas, [myLook(), lookOf(PARTNERS[g?.partner || setupNow().partner])], hex('--neon'))
+  stage.mount(canvas, [myLook(), lookOf(PARTNERS[g?.partner || setupNow().partner])], ARENAS[wearing()])
   const line = !g && upNext(), [pos, role] = (line?.start || 'Standing|Neutral').split('|'), show = g || `lobby ${pos} ${role}`
   if (onMat !== show) {
     onMat = show

@@ -1,6 +1,6 @@
 // Offline support: the app's own files are cached on install, so it opens with no signal.
 // Bump VERSION whenever you change a file, so phones pick up the new version.
-const VERSION = 'bjj-journey-v64'
+const VERSION = 'bjj-journey-v65'
 
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/saira-stencil.woff2', 'fonts/pixelify.woff2', 'fonts/new-rocker.woff2', 'fonts/dela-gothic.woff2', 'img/worn.png', 'img/grain.png', 'img/brush.png', 'img/drips.svg', 'img/torn.svg',
@@ -9,7 +9,7 @@ const FILES = [
   'js/analysis.js', 'js/goals.js', 'js/charts.js', 'js/sheet.js', 'js/photos.js', 'js/backup.js', 'js/examples.js',
   'js/views/overview.js', 'js/views/journal.js', 'js/views/rolls.js', 'js/views/matchups.js',
   'js/views/sequences.js', 'js/views/library.js', 'js/views/resources.js', 'js/views/goals.js', 'js/views/stats.js',
-  'js/maps.js', 'js/resources.js', 'js/importer.js', 'js/quiz.js', 'js/views/quiz.js', 'js/zip.js', 'js/views/importing.js', 'js/fixes.js', 'js/views/study.js', 'js/views/compete.js', 'js/sim.js', 'js/views/sim.js', 'js/ladder.js', 'js/lines.js', 'js/poses.js', 'js/fighter.js', 'js/stage.js', 'js/tap.js', 'js/body.js', 'js/views/injuries.js', 'js/load.js', 'js/views/athlete.js', 'js/loop.js', 'js/views/review.js', 'js/picker.js', 'js/scenarios.js', 'js/views/hub.js', 'js/parse.js', 'js/describe.js', 'js/gameplan.js', 'js/views/gameplan.js', 'js/flow.js', 'js/rounds.js', 'js/views/rounds.js', 'js/notemoves.js', 'js/rivals.js', 'js/views/opponents.js', 'js/gear.js', 'js/views/fighter.js', 'js/views/growth.js', 'js/skills.js', 'js/views/skills.js', 'js/partners.js', 'js/videos.js', 'js/views/videos.js', 'js/objectives.js', 'js/views/posmap.js', 'js/garmin.js', 'js/garminzip.js', 'js/views/garmin.js', 'js/booklet.js', 'js/views/thoughts.js', 'js/focus.js', 'js/views/focus.js', 'js/today.js', 'js/ask.js', 'js/views/questions.js', 'js/views/today.js', 'js/loadplan.js', 'js/views/loadplan.js', 'js/views/lifts.js', 'js/samurai.js', 'js/views/samurai.js',
+  'js/maps.js', 'js/resources.js', 'js/importer.js', 'js/quiz.js', 'js/views/quiz.js', 'js/zip.js', 'js/views/importing.js', 'js/fixes.js', 'js/views/study.js', 'js/views/compete.js', 'js/sim.js', 'js/views/sim.js', 'js/ladder.js', 'js/lines.js', 'js/poses.js', 'js/fighter.js', 'js/stage.js', 'js/tap.js', 'js/body.js', 'js/views/injuries.js', 'js/load.js', 'js/views/athlete.js', 'js/loop.js', 'js/views/review.js', 'js/picker.js', 'js/scenarios.js', 'js/views/hub.js', 'js/parse.js', 'js/describe.js', 'js/gameplan.js', 'js/views/gameplan.js', 'js/flow.js', 'js/rounds.js', 'js/views/rounds.js', 'js/notemoves.js', 'js/rivals.js', 'js/views/opponents.js', 'js/gear.js', 'js/views/fighter.js', 'js/views/growth.js', 'js/skills.js', 'js/views/skills.js', 'js/partners.js', 'js/videos.js', 'js/views/videos.js', 'js/objectives.js', 'js/views/posmap.js', 'js/garmin.js', 'js/garminzip.js', 'js/views/garmin.js', 'js/booklet.js', 'js/views/thoughts.js', 'js/focus.js', 'js/views/focus.js', 'js/today.js', 'js/ask.js', 'js/views/questions.js', 'js/views/today.js', 'js/loadplan.js', 'js/views/loadplan.js', 'js/views/lifts.js', 'js/samurai.js', 'js/arenas.js', 'js/views/samurai.js',
 ]
 
 // Each version is installed as a whole, straight from the server (skipping the browser's own

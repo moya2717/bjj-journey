@@ -1,11 +1,11 @@
 // ElMoyaFitnessApp: boot, navigation and the one click handler that drives every button.
 import { S, load, onChange, onSaveFailed, refresh } from './store.js'
 import { UI } from './ui.js'
-import { BELT_LOOK, PALETTES, paletteOf } from './vocab.js'
+import { BELT_LOOK } from './vocab.js'
 import { $, toast, today } from './util.js'
 import { currentRank } from './model.js'
 import { weeksOnTarget } from './analysis.js'
-import { wears } from './samurai.js'
+import { wearing } from './samurai.js'
 import * as overview from './views/overview.js'
 import * as journal from './views/journal.js'
 import * as rolls from './views/rolls.js'
@@ -129,11 +129,10 @@ function backButton() {
 // Light/dark and the color theme. Mirrored to localStorage so index.html can paint them before the journal loads,
 // and the status bar color follows the header.
 function applyLook() {
-  const root = document.documentElement, { theme, finish } = S.settings, palette = wears(paletteOf(S.settings.palette))
+  const root = document.documentElement, { theme, finish } = S.settings, palette = wearing()
   if (theme) root.dataset.theme = theme
   else delete root.dataset.theme
-  if (palette !== PALETTES[0][0]) root.dataset.palette = palette
-  else delete root.dataset.palette
+  root.dataset.palette = palette
   if (finish === 'matte') root.dataset.finish = finish
   else delete root.dataset.finish
   try { localStorage.setItem('bjj-look', JSON.stringify({ theme, palette, finish })) } catch {}

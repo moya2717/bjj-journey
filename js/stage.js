@@ -9,10 +9,9 @@ const W = 360, H = 230, TOP = 46, FLOOR = 200 // TOP: room for the score
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), mix = (a, b, t) => a + (b - a) * t
 const ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
-const blend = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(mix(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('')
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
-let ctx, tones = {}, cast = [], fx = [], frame = 0, last = 0, t0 = 0
+let ctx, arena, cast = [], fx = [], frame = 0, last = 0, t0 = 0
 let from, to, move = { t: 1, ms: 1 }, shake = 0, cam = null, close = false, lunge = null, crowd = 0
 
 // ---------- Poses ----------
@@ -99,26 +98,13 @@ function drawPair(bodies, s, mood = {}) {
 // The mat itself, in tatami panels.
 function drawMat() {
   const top = 150, far = 900
-  ctx.fillStyle = tones.mat; ctx.fillRect(-far, top, far * 2, far)
-  ctx.strokeStyle = tones.seam; ctx.lineWidth = 1.6; ctx.lineCap = 'butt'
+  ctx.fillStyle = arena.mat; ctx.fillRect(-far, top, far * 2, far)
+  ctx.strokeStyle = arena.seam; ctx.lineWidth = 1.6; ctx.lineCap = 'butt'
   ctx.beginPath()
   for (let i = -9; i <= 9; i++) { ctx.moveTo(180 + i * 62, top); ctx.lineTo(180 + i * 100, H + 20) }
   ctx.moveTo(-far, 172); ctx.lineTo(far, 172)
   ctx.stroke()
-  ctx.fillStyle = tones.edge; ctx.fillRect(-far, top - 5, far * 2, 5)
-}
-
-// A row of heads along the wall that jumps when something good happens.
-function drawCrowd(now) {
-  const wall = ctx.createLinearGradient(0, 0, 0, 160)
-  wall.addColorStop(0, tones.wall); wall.addColorStop(1, tones.wallLow)
-  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = 'rgba(255,255,255,.1)'
-  for (let i = 0; i < 13; i++) {
-    const hop = Math.abs(Math.sin(now / 130 + i * 1.7)) * 9 * crowd, x = 14 + i * 28 + (i * 37 % 11), y = 104 - hop - (i * 53 % 7)
-    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 7); ctx.fill()
-    ctx.beginPath(); ctx.ellipse(x, y + 21, 13, 14, 0, Math.PI, 0); ctx.fill()
-  }
+  ctx.fillStyle = arena.edge; ctx.fillRect(-far, top - 5, far * 2, 5)
 }
 
 export function draw(now = 0, dt = 0) {
@@ -150,7 +136,7 @@ export function draw(now = 0, dt = 0) {
   cam = { x: mix(cam?.x ?? 0, want.x, k), y: mix(cam?.y ?? 0, want.y, k), z: mix(cam?.z ?? 1, want.z, k) }
   const jolt = calm ? 0 : shake * 5
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
-  drawCrowd(now)
+  arena.wall(ctx, now, crowd)
   ctx.translate(W / 2 + Math.sin(now / 17) * jolt, H / 2 + Math.cos(now / 13) * jolt)
   ctx.scale(cam.z, cam.z)
   ctx.translate(-cam.x, -cam.y)
@@ -177,7 +163,7 @@ function drawFx(dt, words) {
     if (f.text) {
       const pop = still() ? 1 : f.age < 0.12 ? 0.5 + f.age / 0.12 * 0.65 : 1.15 - Math.min(0.15, (f.age - 0.12) * 0.8)
       ctx.save(); ctx.translate(f.x, f.y - (still() ? 0 : f.age * 16)); ctx.scale(pop, pop)
-      ctx.font = `900 ${f.size}px Archivo, 'Helvetica Neue', Arial, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
+      ctx.font = `400 ${f.size}px ${arena.font}, Archivo, 'Helvetica Neue', Arial, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
       ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeText(f.text, 0, 0); ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0)
       ctx.restore()
     } else {
@@ -202,12 +188,12 @@ function tick(now) {
 const wake = () => { if (!frame && ctx) { last = 0; frame = requestAnimationFrame(tick) } }
 
 // Hooks the stage up to the canvas on screen. The view redraws its HTML freely, and the figures carry on.
-// hue is the theme's color: the wall and the mat are darker mixes of it, so both fighters stand out.
-export function mount(canvas, looks, hue = '#C92A89') {
+// place is where it happens, one of ARENAS.
+export function mount(canvas, looks, place) {
   const ratio = Math.min(3, devicePixelRatio || 1), width = Math.round((canvas.clientWidth || W) * ratio)
   canvas.width = width; canvas.height = Math.round(width * H / W)
   ctx = brush(canvas.getContext('2d')); cast = looks; t0 ||= performance.now()
-  tones = { mat: blend('#1D1128', hue, 0.52), seam: blend('#1D1128', hue, 0.42), edge: blend('#140B1C', hue, 0.14), wall: blend('#180E22', hue, 0.2), wallLow: blend('#1D1128', hue, 0.33) }
+  arena = place
   if (to) draw(performance.now() - t0) // never a blank frame after the page redraws
   document.fonts?.ready.then(wake)
   wake()

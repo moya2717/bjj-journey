@@ -11,9 +11,9 @@ import { openSheet, radioChips } from '../sheet.js'
 import { bibs, closest, comps, earned, gear } from '../gear.js'
 import { suggestion } from '../today.js'
 import { POSE, between, fighter } from '../fighter.js'
-import { ashigaru, samurai } from '../samurai.js'
+import { wearing } from '../samurai.js'
 
-const W = 360, H = 290, GOLD = '#F5B301', BLADE = '#F9C80E', SPEAR = '#FF8C7C'
+const W = 360, H = 290, GOLD = '#F5B301'
 const AXIS_COLORS = ['#FF5DA2', '#22D3EE', '#FBBF24', '#A3E635', '#C084FC', '#FB7185']
 export const patchColor = i => AXIS_COLORS[i]
 
@@ -28,7 +28,18 @@ export const titleOf = L => (L.black ? BLACK_TITLES : TITLES).filter(([l]) => L.
 
 const SKINS = ['#F3D3B3', '#E8B48A', '#C68E5E', '#A9714B', '#7A4A2E', '#4E2F1F'], HAIRS = ['#17100C', '#2A1D15', '#6B4226', '#C9A24B', '#B5532A', '#C9CCD3'], GIS = ['#F4F3EE', '#2F5FC4', '#33343D']
 const CUTS = { Short: {}, Strip: { stripe: true }, Bun: { bun: true }, Shaved: { hair: '' } }
-const STARTER = { skin: SKINS[2], hair: HAIRS[1], gi: GIS[0], cut: 'Short', beard: 'No beard' }
+const KITS = ['Match my theme', 'Just my look']
+const STARTER = { skin: SKINS[2], hair: HAIRS[1], gi: GIS[0], cut: 'Short', beard: 'No beard', kit: KITS[0] }
+
+// What each fighter theme adds to the look you picked. `room` is for standing around in: it comes off to roll.
+const KIT = {
+  grime: { trim: '#F9C80E', band: '#F9C80E', room: { head: { kind: 'kabuto', bowl: '#2A261C', trim: '#F9C80E' } } },
+  ashigaru: { trim: '#FF8C7C', band: '#FF8C7C', room: { head: { kind: 'jingasa', bowl: '#3A3D43', trim: '#FF8C7C' } } },
+  arcade: { trim: '#2F66E2', wraps: '#4FE0FF', head: { kind: 'shades', bowl: '#14122E', trim: '#4FE0FF' } },
+  inferno: { trim: '#C2400F', wraps: '#8E1A0B', head: { kind: 'horns', bowl: '#34201A', trim: '#FF7A33' } },
+  prix: { trim: '#C01521', wraps: '#C01521', room: { towel: '#C01521' } },
+}
+const kitNow = f => f.kit === KITS[1] ? {} : KIT[wearing()]
 
 // A theme color as #RRGGBB, which is what the drawing works with.
 function themed(token) {
@@ -39,11 +50,11 @@ function themed(token) {
   return '#' + rgb.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('')
 }
 
-export function myLook(pick = S.settings.fighter) {
-  const f = { ...STARTER, ...pick }, rank = currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
-  const kit = nogi() ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: f.gi === GIS[0] ? '#CFCBBE' : '#15151B' }
-  return { skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '', ...kit, bulk: 1,
-    belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: samurai() ? BLADE : ashigaru() ? SPEAR : level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : '',
+export function myLook(pick = S.settings.fighter, inRoom = false) {
+  const f = { ...STARTER, ...pick }, { band, room, ...extra } = kitNow(f), rank = currentRank(), belt = BELT_LOOK[rank.belt] || BELT_LOOK.White, L = bjjLevel(), level = L.black ? 100 : L.level, g = gear()
+  const kit = nogi() ? { gi: themed('--neon'), trim: themed('--neon-2'), pants: '#2B2630' } : { gi: f.gi, trim: extra.trim || (f.gi === GIS[0] ? '#CFCBBE' : '#15151B') }
+  return { skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '', ...extra, ...kit, ...(inRoom ? room : {}), bulk: 1,
+    belt: belt.belt, bar: belt.bar, tape: Math.min(4, rank.stripes), band: band || (level >= 75 ? GOLD : level >= 10 ? themed('--neon-2') : ''),
     patches: AXIS_COLORS.map((color, i) => g['patch' + i].got ? { color, level: g['patch' + i].got } : null) }
 }
 
@@ -76,6 +87,15 @@ const PLACES = {
   bell: { box: [68, 220, 44, 46], draw: g => { const r = 10 + g.got * 1.5; return `<g transform="translate(89 ${258 - r})"><path d="M${-r * .55} ${-r * .5}q0-${r * 1.15} ${r * .55}-${r * 1.15}t${r * .55} ${r * 1.15}" fill="none" stroke="${metal(g.got, 'var(--st-muted)')}" stroke-width="4.5"/><circle r="${r}" fill="${metal(g.got, 'var(--st-muted)')}"/><circle r="${r * .45}" fill="var(--st-sky)" opacity=".55"/></g>` } },
 }
 
+// What's painted on the wall in each fighter theme, behind everything you've earned.
+const WALLS = {
+  grime: '<g fill="var(--st-glow)" opacity=".3"><circle cx="186" cy="118" r="74"/><path d="M140 170h6v26a3 3 0 0 1-6 0zM164 180h6v20a3 3 0 0 1-6 0zM196 182h6v14a3 3 0 0 1-6 0zM222 172h6v30a3 3 0 0 1-6 0z"/></g>',
+  ashigaru: '<g opacity=".55"><path d="M146 30v178M226 30v178" stroke="var(--st-sky)" stroke-width="3"/><path d="M148 36h28v120h-28z" fill="#C9574B"/><path d="M228 36h28v120h-28z" fill="#D9B34E"/><path d="M155 52h14M155 62h14M235 52h14M235 62h14" stroke="var(--st-sky)" stroke-width="6"/></g>',
+  arcade: '<g opacity=".7"><circle cx="186" cy="124" r="62" fill="#FF7A5C"/><path d="M120 118h132v5H120zM120 134h132v7H120zM120 152h132v9H120zM120 172h132v12H120z" fill="var(--st-sky-2)"/><path d="M0 208v-44h30v-20h24v34h22v-24h26v30h20v24zM360 208v-58h-28v26h-22v-40h-26v52h-20v20z" fill="var(--st-sky)"/></g>',
+  inferno: '<path d="M0 0h360v14l-18 20-14-22-20 34-16-34-22 18-18-20-24 40-18-38-20 20-22-22-20 32-18-30-22 44-16-44-20 22-20-24-14 14z" fill="var(--st-sky)"/><path d="M0 208v-26q14 6 18-22 10 16 16 26 10-24 8-44 20 22 20 46 14-8 14-24 14 14 16 44zM360 208v-34q-12 8-16-18-12 16-14 28-12-18-10-40-22 22-22 42-12-6-14-20-14 16-14 42z" fill="#E8501C" opacity=".55"/>',
+  prix: '<g fill="var(--st-ink)" opacity=".12"><path d="M84 0h10l66 208H20zM266 0h10l64 208H200z"/></g><path d="M0 146h360" stroke="#D81E2A" stroke-width="5"/><path d="M0 166h360" stroke="#F4F6F9" stroke-width="5"/><path d="M0 186h360" stroke="#2F66D0" stroke-width="5"/>',
+}
+
 const piece = (k, i, label, [x, y, w, h], art, ghost) => {
   const on = UI.gear === k + '.' + i
   return `<g class="piece ${on ? 'on' : ''} ${ghost ? 'ghost' : ''}" data-act="gear" data-k="${k}.${i}" role="button" tabindex="0" aria-label="${esc(label)}">${art}<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>${ghost ? `<text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle">+</text>` : ''}</g>`
@@ -91,7 +111,7 @@ function room() {
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Your room. Tap a piece to see how you earned it.">
     <defs><radialGradient id="spot"><stop offset="0" stop-color="${aura}" stop-opacity="${level >= 25 ? .55 : .28}"/><stop offset="1" stop-color="${aura}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="color-mix(in srgb,var(--st-glow) 17%,var(--st-sky-2))"/><rect y="208" width="${W}" height="${H - 208}" fill="color-mix(in srgb,var(--st-glow) 7%,var(--st-sky))"/>
-    ${things.join('')}<ellipse class="aura" cx="186" cy="160" rx="120" ry="124" fill="url(#spot)" pointer-events="none"/>
+    <g pointer-events="none">${WALLS[wearing()] || ''}</g>${things.join('')}<ellipse class="aura" cx="186" cy="160" rx="120" ry="124" fill="url(#spot)" pointer-events="none"/>
     ${level >= 50 ? [[120, 92], [254, 128], [112, 198], [262, 206], [142, 60], [234, 66]].map(([x, y], i) => `<path class="spark" style="animation-delay:${i * .35}s" d="M${x} ${y - 5}v10M${x - 5} ${y}h10" stroke="${level >= 75 ? GOLD : 'var(--st-ink)'}" stroke-width="2" stroke-linecap="round"/>`).join('') : ''}
     ${rest.join('')}${spot ? piece(next.k, next.got, `Next: ${next.thing(next.got)}`, spot.box, '', true) : ''}
     <ellipse cx="184" cy="265" rx="44" ry="6" fill="#000" opacity=".35"/></svg>`
@@ -152,8 +172,7 @@ const breathe = (p, t) => p.map((v, i) => i % 2 && (i < 4 || (i > 5 && i < 14)) 
 export function mountFighter(root) {
   const canvas = root.querySelector('#fighter')
   if (!canvas) return
-  // The helmet or hat is for standing around in: it comes off to roll, and the headband stays.
-  const look = { ...myLook(), kabuto: samurai() && { bowl: '#2A261C', trim: BLADE }, jingasa: ashigaru() && { bowl: '#3A3D43', trim: SPEAR } }, home = resting() ? 'rest' : 'stand', mood = { happy: true }
+  const look = myLook(undefined, true), home = resting() ? 'rest' : 'stand', mood = { happy: true }
   pose = POSE[home]; queue = []
   if (calm()) { canvas.play = () => {}; return draw(canvas, pose, look, undefined, mood) }
   let from = pose, start = 0
@@ -179,10 +198,11 @@ function lookSheet() {
     ${colors('skin', 'Skin', SKINS)}${colors('hair', 'Hair', HAIRS)}
     <fieldset><legend>Cut</legend>${radioChips('cut', Object.keys(CUTS), f.cut)}</fieldset>
     <fieldset><legend>Beard</legend>${radioChips('beard', ['No beard', 'Beard'], f.beard)}</fieldset>
+    <fieldset><legend>Theme gear</legend>${radioChips('kit', KITS, f.kit)}</fieldset>
     ${nogi() ? '<p class="hint">You log no-gi most, so your fighter wears a rash guard in your theme’s color.</p>' : colors('gi', 'Gi', GIS)}`, {
     submitLabel: 'Save look',
     onMount: form => {
-      const show = () => draw($('.look-preview', form), POSE.stand, myLook(Object.fromEntries(new FormData(form))), [43, 32, 270], { happy: true })
+      const show = () => draw($('.look-preview', form), POSE.stand, myLook(Object.fromEntries(new FormData(form)), true), [43, 18, 270], { happy: true })
       form.addEventListener('change', show)
       requestAnimationFrame(show)
     },

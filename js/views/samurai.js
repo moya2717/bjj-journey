@@ -77,7 +77,7 @@ export function greet() {
   const c = samurai()
   if ($('#sheet').open || $('#way-in')) return
   if (c && !c.asked) wayIn('grime', SAMURAI, 'Samurai Mode', `<p class="sam-days">${countdown(c)}</p><p>From now until then, your A-game comes first.</p>`, 'Not for this one', yes => say({ off: !yes }))
-  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', ASHIGARU, 'Ashigaru Mode', '<p>For regular training: show up, drill, repeat. Samurai Mode takes over six weeks before you compete.</p>', 'Keep my own look', yes => save({ ...S.settings, ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
+  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', ASHIGARU, 'Ashigaru Mode', '<p>For regular training: show up, drill, repeat. Samurai Mode takes over six weeks before you compete.</p>', 'Not now', yes => save({ ...S.settings, ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
 }
 
 const say = patch => { const c = runUp(); return c && save({ ...S.settings, samurai: { id: c.t.id, ...patch } }) }
