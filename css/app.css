@@ -178,6 +178,7 @@ p{margin:0}
 .coach{margin:10px 0;padding:10px 12px;background:var(--surface-2);border-left:3px solid var(--mat);border-radius:var(--r-sm)}
 .coach a,.lesson-from a,.lesson-part a{color:var(--mat);font-weight:600}
 .coach .pick-chips{margin:6px 0 8px}
+.focus-item:has(.coach){flex-wrap:wrap}.focus-item .coach{flex:1 0 100%;margin:0}.focus-item:has(.coach)>span:first-child{flex:1 1 0}
 .coach-by{color:var(--mat);font-size:.8rem;font-weight:700}
 .lesson-part{margin-top:12px;font-weight:600}
 .lesson-from+.lesson-from{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}

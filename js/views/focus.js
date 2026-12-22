@@ -34,8 +34,8 @@ function ideas() {
   if (!plan && !list.length) return ''
   return `<section class="focus"><h2>For your next class</h2>
     ${plan ? `<div class="callout"><p class="small muted">Planned</p><p><strong>${esc(plan.text)}</strong></p><div class="row-actions"><button class="btn sm ghost" data-act="clear-plan">Clear</button></div></div>` : ''}
-    <ul class="list">${list.map((f, i) => f.text === plan?.text ? '' : `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.why)}</span>${coachTip(f)}</span>
-      <span class="row-actions">${f.seqId ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(f.seqId)}">Open</button>` : ''}${f.game ? `<button class="btn sm ghost" data-act="new-round" data-game="${esc(f.game.game)}" data-side="${esc(f.game.side)}" data-position="${esc(f.game.position)}">Log it</button>` : ''}<button class="btn sm" data-act="plan-focus" data-i="${i}">Plan it</button></span></li>`).join('')}</ul></section>`
+    <ul class="list">${list.map((f, i) => f.text === plan?.text ? '' : `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.why)}</span></span>
+      <span class="row-actions">${f.seqId ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(f.seqId)}">Open</button>` : ''}${f.game ? `<button class="btn sm ghost" data-act="new-round" data-game="${esc(f.game.game)}" data-side="${esc(f.game.side)}" data-position="${esc(f.game.position)}">Log it</button>` : ''}<button class="btn sm" data-act="plan-focus" data-i="${i}">Plan it</button></span>${coachTip(f)}</li>`).join('')}</ul></section>`
 }
 
 const practice = title => `<h2 class="section-title">${title}</h2>

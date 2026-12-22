@@ -3,7 +3,7 @@
 // it's about, or which of their moves it answers (`vs`), so its cues can turn up when a round goes wrong there.
 // The app comes with no lessons. Yours are on your phone and in your backups, never in the code.
 import { S, cached } from './store.js'
-import { allTechs, rollMoves } from './model.js'
+import { allTechs, rollMoves, seqById } from './model.js'
 import { POSITIONS, REASONS, ROLES } from './vocab.js'
 import { slug } from './util.js'
 
@@ -83,7 +83,7 @@ export function cuesForRoll(r) {
 }
 
 // One cue for something to work on. The ones that fit equally well take turns, a day each.
-export function cueToday({ k, at, techId, cause }, day = Math.floor(Date.now() / 864e5)) {
-  const found = cuesFor({ at: [k || spotOf(at)].filter(Boolean), tried: [techId].filter(Boolean), why: [cause].filter(Boolean) }), best = found.filter(c => c.score === found[0].score)
+export function cueToday({ k, at, seqId, techId, cause }, day = Math.floor(Date.now() / 864e5)) {
+  const found = cuesFor({ at: [k || spotOf(at || seqById(seqId))].filter(Boolean), tried: [techId].filter(Boolean), why: [cause].filter(Boolean) }), best = found.filter(c => c.score === found[0].score)
   return best[day % best.length]
 }

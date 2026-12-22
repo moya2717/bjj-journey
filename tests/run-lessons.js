@@ -74,6 +74,8 @@ check('one cue can answer its own move', cuesForRoll(roll({ position: 'Closed gu
 check('a cause finds its cues anywhere', texts(cuesOn('Grips')) === 'Shield grips')
 check('a move and a position find their parts', partsFor('c:hip-bump-sweep').length === 1 && partsFor('c:kimura')[0].title === 'Clinch' && partsAt('Half guard|Bottom').length === 2 && lessonsFor(['c:knee-shield', 'c:kimura']).length === 2)
 const days = [0, 1, 2].map(d => cueToday({ k: 'Half guard|Bottom' }, d).text)
+await save({ id: 'q1', kind: 'seq', name: 'Test', position: 'Half guard', role: 'Top', nodes: [] })
+check('a sequence to work on brings its position’s cue', cueToday({ seqId: 'q1' }).text === 'Top one')
 check('equally good cues take turns', new Set(days).size === 3)
 
 // ---------- Where they show ----------
