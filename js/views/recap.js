@@ -48,7 +48,7 @@ const PAGES = [
     `${plural(r.miles.n, 'run')}. The longest was ${fmtDist(r.miles.longest.dist)} ${r.miles.unitName}, on ${fullDate(r.miles.longest.date)}.`,
     r.miles.halves > 1 && `End to end, that’s ${r.miles.halves} half marathons.`, since('Runs', r.miles.began, r)], 'run'),
   r => r.week && page('Your biggest week', figure(hrs(r.week.minutes), 'hours'), [`${fmtDate(r.week.from)} to ${fmtDate(r.week.to)}: ${spell(r.week.totals)}.`], 'win'),
-  r => r.big.length && page('Big days', r.big.length === 1 ? 'One to remember' : `${r.big.length} to remember`, [], 'win',
+  r => r.big.length && page('Big days', r.big.length === 1 ? 'One to remember' : 'Days to remember', [], 'win',
     `<ul class="rc-days">${r.big.slice(-6).map(b => `<li><span>${fmtDate(b.date)}</span><b>${esc(b.name)}</b>${b.note ? `<span class="${b.medal ? `medal ${esc(b.medal.toLowerCase())}` : ''}">${esc(b.note)}</span>` : ''}</li>`).join('')}</ul>${r.big.length > 6 ? `<p>And ${r.big.length - 6} earlier.</p>` : ''}`, 'long'),
   r => ({ last: true, html: `<h1 class="sr" tabindex="-1">Your ${r.year}</h1><img class="rc-picture" alt="${esc(`Your ${r.year}: ${facts(r).map(f => f.join(' ')).join(', ')}.`)}">
     <div class="rc-ends"><button class="btn" data-save disabled>Save the picture</button><button class="btn ghost" data-close>Done</button></div><p class="small">It has no names on it. Nobody sees it unless you share it.</p>` }),
@@ -57,7 +57,7 @@ const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`
 
 function monthBars({ months, top }) {
   const said = months.map((n, i) => n == null ? '' : `${monthName(i)} ${n}`).filter(Boolean).join(', ')
-  return `<div class="rc-months" role="img" aria-label="Classes a month: ${said}">${months.map((n, i) => `<span class="${n == null ? 'off' : n === top ? 'peak' : ''}"><i style="height:${n ? Math.max(8, n / top * 100) : 0}%"></i>${monthName(i, 'narrow')}</span>`).join('')}</div>`
+  return `<div class="rc-months" role="img" aria-label="Classes a month: ${said}">${months.map((n, i) => `<span data-m="${monthName(i, 'narrow')}" class="${n == null ? 'off' : n === top ? 'peak' : ''}"><i style="height:${n ? Math.max(6, n / top * 100) : 0}%"></i></span>`).join('')}</div>`
 }
 
 // ---------- Turning pages ----------
@@ -168,7 +168,7 @@ const facts = r => [[r.days.toLocaleString(), r.days === 1 ? 'day trained' : 'da
 async function picture(r) {
   const place = ARENAS[wearing()], canvas = document.createElement('canvas'), c = canvas.getContext('2d'), wide = 1080, high = 1350, edge = 64
   const display = `${place.font}, Archivo, sans-serif`, plain = 'Archivo, "Helvetica Neue", Arial, sans-serif', [paper, ink, muted, mat] = ['--paper', '--ink', '--muted', '--mat'].map(themed)
-  await Promise.all([`90px ${place.font}`, '700 34px Archivo'].map(f => document.fonts.load(f)))
+  await Promise.all([`90px ${place.font}`, '700 34px Archivo', '850 34px Archivo'].map(f => document.fonts.load(f)))
   canvas.width = wide; canvas.height = high
   const put = (text, x, y, font, color, room = wide - 2 * edge) => { c.font = font; c.fillStyle = color; c.fillText(text, x, y, room) }
   c.fillStyle = paper; c.fillRect(0, 0, wide, high)
@@ -176,11 +176,11 @@ async function picture(r) {
   put('Year in the dojo', edge, 104, `700 38px ${plain}`, muted)
   put(r.year, edge - 4, 290, `400 210px ${display}`, mat)
   put(until(r), edge, 350, `600 34px ${plain}`, muted)
-  // Three across, in as many rows as the year needs.
+  // Three across, in as many rows as the year needs. Arcade's pixel 5 reads as an S, so its counts are in plain type.
   const list = facts(r).slice(0, 9), row = Math.min(130, 348 / Math.ceil(list.length / 3)), across = (wide - 2 * edge) / 3
   list.forEach(([n, what], i) => {
     const x = edge + i % 3 * across, y = 366 + Math.floor(i / 3) * row
-    put(String(n), x, y + row * .62, `400 ${Math.round(row * .56)}px ${display}`, ink, across - 24)
+    put(String(n), x, y + row * .62, `${wearing() === 'arcade' ? 850 : 400} ${Math.round(row * .56)}px ${wearing() === 'arcade' ? plain : display}`, ink, across - 24)
     put(what, x, y + row * .93, `650 ${Math.round(Math.min(32, row * .27))}px ${plain}`, muted, across - 24)
   })
   const blob = await new Promise(done => canvas.toBlob(done, 'image/png'))
