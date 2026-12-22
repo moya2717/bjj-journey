@@ -1580,7 +1580,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .ask .quote{margin:0}
 .ask-answers{display:flex;flex-wrap:wrap;gap:8px}
 .ask-answers .btn{min-height:48px;flex:1 1 auto}
-.ask>.link{align-self:center;min-height:44px}
+.ask>.link{align-self:center;min-height:44px;margin:-4px 0 -12px}
 .ask.done{gap:4px;padding:14px 18px}
 .ask.done h2{font-size:1.15rem}
 .hero .card-link,.today .card-link{margin:0}
@@ -1590,9 +1590,13 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .today-try.off,.today-try.done,.today-try.start{border-left-color:transparent}
 .hurt-line{border:1px solid var(--broke);background:var(--broke-soft);color:var(--ink);border-radius:var(--r-sm);padding:10px 12px;text-align:left;cursor:pointer;min-height:44px}
 .ask-part{display:flex;flex-direction:column;gap:14px;min-width:0}
+.chips:has([name=rpe]){display:grid;grid-template-columns:repeat(5,1fr)}
+.chips:has([name=rpe]) span{width:100%;justify-content:center;padding-inline:0}
+@media(min-width:640px){.chips:has([name=rpe]){grid-template-columns:repeat(10,1fr)}}
 [data-off]{display:none!important}
 .sheet-body[data-asking] .ask-part>.field>.field-label,.sheet-body[data-asking] .ask-part legend{font-size:1.25rem;font-weight:750;line-height:1.25;margin-bottom:10px;color:var(--ink)}
 .sheet-body[data-asking] .form-step{border:0;padding:0;background:none}
 .ask-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
 .ask-nav [hidden]{display:block;visibility:hidden}
+.sheet-form:has([data-asking]) .sheet-progress{display:none}
 .ask-all{align-self:center;min-height:44px}

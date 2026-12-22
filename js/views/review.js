@@ -42,7 +42,7 @@ export function view() {
       <div><p class="sub">Landed</p>${moveList(w.landed)}</div><div><p class="sub">Caught by</p>${moveList(w.caught)}</div></div></section>` : '')}
     ${part('plan', 'Plan hit rate', w.plan.n ? pct(w.plan.hit / w.plan.n) : 'no plans rated', w.plan.n || w.plan.unrated || detailed ? `<section class="panel"><h2>Plan hit rate</h2>${w.plan.n
       ? `<div class="figures tight">${figure(pct(w.plan.hit / w.plan.n), `of ${plural(w.plan.n, 'planned session')} went to plan`)}</div><p class="small muted">Stuck to it counts 1, partly ½.</p>`
-      : '<p class="small muted">No sessions with a plan and an answer this week. Tap Plan it on Home before class.</p>'}
+      : '<p class="small muted">No sessions with a plan and an answer this week. Tap Plan it under Learn, Focus before class.</p>'}
       ${w.plan.unrated ? `<p class="small muted">${plural(w.plan.unrated, 'session')} had a plan but no answer to “Did you stick to it?”.</p>` : ''}</section>` : '')}
     ${part('coach', 'Questions for your coach', qs ? `${qs} open` : 'none open', coachPanel())}
     </div>
@@ -93,7 +93,7 @@ export const actions = {
     const f = own ? { text: own, techId: '', seqId: '' } : pick
     if (!f) { toast('Pick a focus or write your own.'); return false }
     save({ ...S.settings, weekFocus: { text: f.text, goalId: f.goalId || '', techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
-    toast('Focus saved. It’s on Home all week.')
+    toast('Focus saved. Home shows it all week.')
   },
   // Pick something from Today's focus as the plan for your next session log.
   'plan-focus': el => {

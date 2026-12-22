@@ -125,7 +125,7 @@ export const actions = {
     const g = gapOf(el), t = g && techById(pickOf(g))
     if (!t) return false
     save({ ...S.settings, gameFocus: { text: `Drill ${t.name} (${place(g.k)})`, techId: t.id, set: today() } })
-    toast('Added to Your focus on Home')
+    toast('Added for your next class')
   },
   // A new sequence from that spot, starting with the move, ready for their reactions.
   'gp-seq': el => {
