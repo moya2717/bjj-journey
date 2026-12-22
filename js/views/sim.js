@@ -114,7 +114,7 @@ function card(g, o, i) {
 function turn(g) {
   const ask = g.threat ? `They’re attacking with the ${esc(techById(g.threat.id).name.toLowerCase())}. Defend it or risk the tap.`
     : g.pending?.line ? `${esc(g.pending.label)} What’s your answer?`
-    : g.pending ? `They react: ${esc(g.pending.label.toLowerCase())}. What’s your answer?` : 'What do you do?'
+    : g.pending ? `They react: ${esc(g.pending.label.toLowerCase())}. What’s your answer?` : g.log.length ? 'What do you do?' : 'What do you do? Now and then one of these doesn’t fit.'
   const control = controlOf(g), step = lineStep(g), mine = g.line?.steps.filter(x => x.who === 'me').length
   return `${mat(describe(g), board(g))}
     <p class="sim-where"><span data-where>${esc(where(g))}</span><span class="control" role="img" aria-label="Control: ${CONTROL[control].toLowerCase()}"><small>Control</small>${[1, 2, 3, 4].map(i => `<i class="${i <= control ? 'on' : ''}"></i>`).join('')}</span></p>
