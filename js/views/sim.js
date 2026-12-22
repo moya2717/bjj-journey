@@ -80,11 +80,11 @@ function lobby() {
       <h2>${esc(p.name)}</h2>${p.style ? `<p>${esc(p.style)}. <span class="muted">${esc(p.tip)}</span></p>` : ''}${p.real ? whoIs(p) : ''}</div>
     <button class="btn go" data-act="sim-go">Slap hands and roll</button>
     ${p.real ? `<div class="row-actions"><button class="btn sm ghost" data-act="goto" data-view="rolls" data-anchor="opp:${esc(p.key)}">Your log with them</button>${p.profile ? '<button class="btn sm ghost" data-act="sim-look">Change their look</button>' : `<button class="btn sm ghost" data-act="partner-edit" data-name="${esc(p.name)}">Make a profile</button>`}</div>` : ''}
+    ${partners(c)}
     ${line ? `<div class="line-card"><p class="small muted">${c.start === 'match' && line.mine ? 'Your A-game' : 'This roll'} · ${esc(placeOf(line.start))}</p><h3>${esc(line.name)}</h3>
       <ol>${line.steps.map(x => `<li class="${x.who}">${x.who === 'me' ? esc(techById(x.id).name) : esc(x.label)}</li>`).join('')}</ol>
       <button class="link" data-act="sim-another">Give me another</button></div>`
       : `<p class="small muted" style="margin-top:12px">${c.start === 'open' ? 'An open roll, with no sequence.' : `No sequence starts from ${start ? esc(placeOf(start)) : 'there'} yet, so this one is an open roll.`}</p>`}
-    ${partners(c)}
     <h3>The ladder</h3>
     <div class="ladder" role="group" aria-label="The ladder">${LADDER.map(x => face(x, c.partner === x.id)).join('')}</div>
     <p class="small muted">${next ? `Beat ${esc(next.name)} to ${LADDER.at(-1) === next ? 'clear the ladder' : 'open the next one'}.` : 'You’ve cleared the ladder. Everyone’s open for a rematch.'}</p>
