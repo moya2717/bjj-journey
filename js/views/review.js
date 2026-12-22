@@ -6,6 +6,7 @@ import { fmtDist } from '../load.js'
 import { logMode } from '../model.js'
 import { fold } from './hub.js'
 import { garminButton, wireGarmin } from './garmin.js'
+import { focusBlock, weekLine } from '../focus.js'
 import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
 
 const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
@@ -39,7 +40,7 @@ export function view() {
       <div><p class="sub">Landed</p>${moveList(w.landed)}</div><div><p class="sub">Caught by</p>${moveList(w.caught)}</div></div></section>` : '')}
     ${part('plan', 'Plan hit rate', w.plan.n ? pct(w.plan.hit / w.plan.n) : 'no plans rated', w.plan.n || w.plan.unrated || detailed ? `<section class="panel"><h2>Plan hit rate</h2>${w.plan.n
       ? `<div class="figures tight">${figure(pct(w.plan.hit / w.plan.n), `of ${plural(w.plan.n, 'planned session')} went to plan`)}</div><p class="small muted">Stuck to it counts 1, partly ½.</p>`
-      : '<p class="small muted">No sessions with a plan and an answer this week. Pick one from Today’s focus on Home before class.</p>'}
+      : '<p class="small muted">No sessions with a plan and an answer this week. Tap Plan it on Home before class.</p>'}
       ${w.plan.unrated ? `<p class="small muted">${plural(w.plan.unrated, 'session')} had a plan but no answer to “Did you stick to it?”.</p>` : ''}</section>` : '')}
     ${part('coach', 'Questions for your coach', qs ? `${qs} open` : 'none open', coachPanel())}
     </div>
@@ -66,8 +67,10 @@ function coachPanel() {
 let ideas = []
 function focusPanel(done) {
   const current = weekFocus()
+  const block = focusBlock()
   ideas = focusIdeas().filter(f => f.text !== current?.text).slice(0, 4)
   return `<section class="panel wide" id="week-focus"><h2>Focus for next week</h2>
+    <button class="dojo-row" data-act="tab" data-view="focus"><span><b>${block ? esc(block.name) : 'Pick one position to focus on'}</b><span class="small muted">${block ? `${weekLine(block)}. Pick what to work on there next week` : 'Your drills and study follow it for a few weeks'}</span></span><span aria-hidden="true">›</span></button>
     ${current ? `<p class="small muted" style="margin-top:-6px">Current focus: <strong>${esc(current.text)}</strong>${done ? ' (set in this review)' : ''}</p>` : ''}
     ${ideas.length ? `<div class="focus-pick">${ideas.map((f, i) => `<label class="focus-opt"><input type="radio" name="wf" value="${i}" ${i === 0 && !done ? 'checked' : ''}><span><b>${esc(f.text)}</b><small>${esc(f.why)}</small></span></label>`).join('')}</div>` : ''}
     <label class="field" style="margin-top:10px"><span class="field-label">${ideas.length ? 'Or in your own words' : 'One thing to work on'}</span><input type="text" id="wf-own" placeholder="Win the grip fight before engaging"></label>
@@ -87,7 +90,7 @@ export const actions = {
     const own = $('#wf-own').value.trim(), pick = ideas[+document.querySelector('[name=wf]:checked')?.value]
     const f = own ? { text: own, techId: '', seqId: '' } : pick
     if (!f) { toast('Pick a focus or write your own.'); return false }
-    save({ ...S.settings, weekFocus: { text: f.text, techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
+    save({ ...S.settings, weekFocus: { text: f.text, goalId: f.goalId || '', techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
     toast('Focus saved. It’s on Home all week.')
   },
   // Pick something from Today's focus as the plan for your next session log.

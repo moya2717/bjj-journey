@@ -4,33 +4,32 @@ import { byDateAsc, byDateDesc, cap, daysAgo, isoDate, parseD, esc, fmtDate, hrs
 import { MOVE_OUTCOMES, allTechs, currentRank, isSimple, nodePath, rankName, rollTechId, seqById, techById } from '../model.js'
 import { areaCounts, badSpots, bodyInsights, hardestMatchup, monthlySeries, moveTrends, problemTrends, techStats, unpromoted, weakestStep } from '../analysis.js'
 import { lineChart, sparkBars } from '../charts.js'
-import { fold, modeLink, moreButton, subHead, subOf, tile } from './hub.js'
+import { modeLink, moreButton, subHead, subOf, tile } from './hub.js'
 import { UI } from '../ui.js'
 import { thisWeek as scenarioWeek } from '../scenarios.js'
 import { goalStatus } from '../goals.js'
 import { activeInjuries, duration, injuriesOf, injuryName } from '../body.js'
 import { fmtDist, loadAll, loadTrend, runStats } from '../load.js'
 import { WIDGETS, homeWidgets } from './athlete.js'
+import { wireGarmin } from './garmin.js'
 import { gameName } from '../rounds.js'
-import { TAG_LABELS, nextPlan, readiness, recentNotes, reviewDue, todaysFocus } from '../loop.js'
+import { checkin, todayCard } from './today.js'
+import { focusStrip } from './focus.js'
+import { nextPlan, readiness, recentNotes, reviewDue, todaysFocus } from '../loop.js'
 
-// Above the fold: this week, quick actions and today's focus. Everything else is a compact
-// tile or a swipe row; the three questions open as sub-screens.
-// Simple mode keeps this week, today's focus, quick actions, your cards and one insight.
+// Above the fold: today's suggestion and your focus. Everything else is a compact tile or a swipe
+// row; the three questions open as sub-screens. Simple mode keeps this week, your cards and one insight.
 export function view() {
   const fresh = !S.session.length && !S.roll.length, sub = QUESTIONS[subOf('overview')]
   if (sub && !fresh) return `<h1 class="sr">Home</h1>${subHead(sub[0], 'Home')}<article class="q q-${subOf('overview')}">${sub[1]()}${sub[2]}</article>`
   if (isSimple()) return `<h1 class="sr">Home</h1>
-    ${thisWeek()}
-    ${quick()}
-    ${fresh ? welcome() : `${focusCard()}${nudges()}${widgets()}${insights()}`}
+    ${fresh ? welcome() : `${todayCard()}${focusCard()}${nudges()}${thisWeek()}${widgets()}${insights()}`}
     ${modeLink()}`
   return `<h1 class="sr">Home</h1>
-    ${thisWeek()}
-    ${quick()}
-    ${fresh ? welcome() : `${focusCard()}
+    ${fresh ? welcome() : `${todayCard()}
+    ${focusCard()}
     ${nudges()}
-    ${readinessCard()}
+    ${thisWeek()}
     ${widgets()}
     <h2 class="section-title">Your game, last 60 days</h2>
     <div class="dojo-tiles">${gameTiles()}</div>
@@ -39,17 +38,10 @@ export function view() {
     ${modeLink()}`
 }
 
-const quick = () => `<div class="quick">
-      <button class="btn quick-main" data-act="new-session">Log training</button>
-      <button class="btn ghost" data-act="new-run">Log a run</button>
-      <button class="btn ghost" data-act="new-roll">Log a roll</button>
-      <button class="btn ghost" data-act="tab" data-view="sim">Live roll</button>
-    </div>`
-
 const welcome = () => `<div class="empty-state">
       <h2>Start with one session</h2>
       <p>Log what you trained and how your rolls went. After a few weeks, Home answers three questions: what keeps going wrong, what to work on next, and whether your game is improving.</p>
-      <div class="head-actions"><button class="btn ghost" data-act="load-examples">Load example entries</button></div>
+      <div class="head-actions"><button class="btn" data-act="new-session">Log a class</button><button class="btn ghost" data-act="load-examples">Load example entries</button></div>
     </div>`
 
 // [title, body, link to the screen with more]
@@ -57,7 +49,7 @@ const QUESTIONS = {
   wrong: ['What keeps going wrong?', () => whatGoesWrong(), '<button class="card-link" data-act="tab" data-view="rolls">All your rolls</button>'],
   next: ['What should I work on next?', () => whatNext(), '<button class="card-link" data-act="tab" data-view="sequences">Your sequences</button>'],
   improve: ['Is my game actually improving?', () => isImproving(), '<button class="card-link" data-act="tab" data-view="stats">All your stats</button>'],
-  ready: ['Readiness', () => readinessCard('ready-sub', true), ''],
+  ready: ['Readiness', () => readinessCard(), ''],
 }
 
 function gameTiles() {
@@ -107,26 +99,25 @@ function insights() {
   return list.length ? `<div class="insights swipe">${list.map(([view, anchor, lbl, text]) => `<button class="insight-card" data-act="goto" data-view="${view}" data-anchor="${anchor}"><span class="w-lbl">${lbl}</span><span>${text}</span></button>`).join('')}</div>` : ''
 }
 
-// ---------- Learning loop: readiness, today's focus ----------
+// ---------- Learning loop: readiness, your focus ----------
 
-function readinessCard(key = 'ready', open = false) {
-  const r = readiness(), t = r.tags, checked = t.from === 'check-in'
-  const pick = (k, v, l) => `<button class="pill" data-act="checkin" data-k="${k}" data-v="${v}" aria-pressed="${checked && t[k] === v}">${l}</button>`
-  return `<div class="ready ready-${r.level}">${fold(key, `<span><span class="w-lbl">Readiness</span><span class="ready-verdict">${r.known ? r.label : 'Check in'}</span></span>`, `<div class="ready-body">
-    ${r.known ? `<p class="small">${r.why.length ? esc(cap(r.why.join(', '))) + '.' : 'Nothing in your log says to change course.'}</p>` : '<p class="small">Tap how you feel to get a suggestion for today.</p>'}
-    <div class="checkin">${Object.entries(TAG_LABELS).map(([k, opts]) => `<div class="checkin-row"><span class="small muted">${cap(k)}</span>${Object.entries(opts).map(([v, l]) => pick(k, v, l)).join('')}</div>`).join('')}</div>
-    <p class="small muted">A suggestion from your log, not medical advice. Listen to your body and your coach.</p></div>`, open)}</div>`
+function readinessCard() {
+  const r = readiness()
+  return `<div class="ready ready-${r.level}"><div class="ready-body"><p class="ready-verdict">${r.known ? r.label : 'Check in'}</p>
+    <p class="small">${!r.known ? 'Tap how you feel to get a suggestion for today.' : r.why.length ? esc(cap(r.why.join(', '))) + '.' : 'Nothing in your log says to change course.'}</p>
+    ${checkin()}</div></div>`
 }
 
 function focusCard() {
   const list = todaysFocus(), plan = nextPlan(), items = list.filter(f => f.text !== plan?.text)
   return `<section class="focus" aria-labelledby="focus-h">
-    <div class="history-head"><h2 id="focus-h">Today’s focus</h2><button class="card-link" data-act="tab" data-view="review">Week in review</button></div>
+    <div class="history-head"><h2 id="focus-h">Your focus</h2><button class="card-link" data-act="tab" data-view="review">Week in review</button></div>
+    ${focusStrip()}
     ${plan ? `<div class="callout"><p class="small muted">Planned for your next session</p><p><strong>${esc(plan.text)}</strong></p>
       <div class="row-actions"><button class="btn sm" data-act="new-session">Log it</button><button class="btn sm ghost" data-act="clear-plan">Clear</button></div></div>` : ''}
     ${list.length ? '' : '<p class="small muted">After class, write down something to fix. It shows up here as one thing to bring to your next class. Rolls, sequences and drills add more ideas.</p>'}
-    <ul class="list">${items.slice(0, UI.more.focus || 2).map(f => `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.why)}</span></span>
-      <span class="row-actions">${f.seqId ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(f.seqId)}">Open</button>` : ''}${f.game ? `<button class="btn sm ghost" data-act="new-round" data-game="${esc(f.game.game)}" data-side="${esc(f.game.side)}" data-position="${esc(f.game.position)}">Log it</button>` : ''}<button class="btn sm" data-act="plan-focus" data-i="${list.indexOf(f)}">Plan it</button></span></li>`).join('')}</ul>${moreButton('focus', items.length, 2)}
+    <ul class="list">${items.slice(0, UI.more.focus || 1).map(f => `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.why)}</span></span>
+      <span class="row-actions">${f.seqId ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(f.seqId)}">Open</button>` : ''}${f.game ? `<button class="btn sm ghost" data-act="new-round" data-game="${esc(f.game.game)}" data-side="${esc(f.game.side)}" data-position="${esc(f.game.position)}">Log it</button>` : ''}<button class="btn sm" data-act="plan-focus" data-i="${list.indexOf(f)}">Plan it</button></span></li>`).join('')}</ul>${moreButton('focus', items.length, 1)}
   </section>`
 }
 
@@ -303,12 +294,9 @@ Write three short sections:
 Keep it under 400 words. Don't invent entries. If notes mention pain or injury, suggest checking with a coach or medical professional rather than giving medical advice.`
 }
 
+export const mount = wireGarmin
+
 export const actions = {
-  // The quick check-in: tap again to clear. Saved for today only.
-  'checkin': el => {
-    const c = S.settings.checkin?.date === today() ? S.settings.checkin : { date: today() }, k = el.dataset.k
-    save({ ...S.settings, checkin: { ...c, [k]: c[k] === el.dataset.v ? '' : el.dataset.v } })
-  },
   'backup-snooze': () => { save({ ...S.settings, backupSnooze: today() }) },
   'review': async () => {
     const text = reviewPrompt()

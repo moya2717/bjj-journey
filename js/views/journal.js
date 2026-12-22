@@ -15,15 +15,17 @@ import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } fr
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
 import { distUnit, fmtClock, isRun, paceOf, rpeIntensity } from '../load.js'
 import { latestTags, nextPlan } from '../loop.js'
+import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
 
 // ---------- Calendar ----------
 
 export function view() {
   return `<div class="page-head"><div><h1>Journal</h1><p class="lede">Every training day on the calendar. Tap a day to see or add what happened.</p></div>
-    <div class="head-actions"><button class="btn" data-act="new-session" data-date="${UI.calDay}">Log BJJ</button><button class="btn ghost" data-act="new-run" data-date="${UI.calDay}">Log a run</button><button class="btn ghost" data-act="new-activity" data-date="${UI.calDay}">Log other activity</button></div></div>
+</div>
     <div class="filters"><label class="field search"><span class="field-label">Search your notes</span><input type="search" id="journal-search" value="${esc(UI.journalQ)}" placeholder="Try “underhook” or “mount”"></label></div>
-    <div id="journal-body">${UI.journalQ.trim() ? searchResults() : calendar() + dayPanel()}</div>`
+    <div id="journal-body">${UI.journalQ.trim() ? searchResults() : calendar() + dayPanel()}</div>
+    <button class="dojo-row" data-act="tab" data-view="review"><span><b>Week in review</b><span class="small muted">Your week from your log, and next week’s focus</span></span><span aria-hidden="true">›</span></button>`
 }
 
 export function mount(root) {
@@ -81,7 +83,7 @@ function dayPanel() {
   const looseRolls = S.roll.filter(r => r.date === UI.calDay && !sessions.some(s => s.id === r.sessionId))
   const looseRounds = S.round.filter(g => g.date === UI.calDay && !sessions.some(s => s.id === g.sessionId))
   return `<div class="day-panel">
-    <div class="day-head"><h2>${fmtDateLong(UI.calDay)}</h2><div class="head-actions"><button class="btn sm" data-act="new-session" data-date="${UI.calDay}">Log BJJ</button><button class="btn sm ghost" data-act="new-run" data-date="${UI.calDay}">Log a run</button><button class="btn sm ghost" data-act="new-activity" data-date="${UI.calDay}">Log other activity</button></div></div>
+    <div class="day-head"><h2>${fmtDateLong(UI.calDay)}</h2><div class="head-actions"><button class="btn sm" data-act="log" data-date="${UI.calDay}">+ Log</button></div></div>
     ${sessions.length || activities.length || studies.length
       ? [...sessions.map(s => [s.time, entryCard(s)]), ...activities.map(a => [a.time, activityCard(a)]), ...studies.map(v => ['99', studyMini(v)])].sort((a, b) => (a[0] || '99').localeCompare(b[0] || '99')).map(x => x[1]).join('')
       : `<p class="muted">Nothing logged on this day.</p>`}
@@ -205,13 +207,20 @@ function howItWent(s) {
     ${field('Lesson to keep', `<textarea name="lesson" id="f-lesson" rows="2" placeholder="One sentence you want to remember">${esc(s.lesson || '')}</textarea>`)}`
 }
 
-function thinkItThrough(s) {
-  const question = s.reflectQ || promptFor(s.date || today())
+// The question after class. With a focus it asks about this week's objective, right under your note,
+// and one tap rates it; otherwise it waits with the other reflections.
+function question(s, about) {
+  const text = about ? `“${about.goal.text}”: how did it go?` : s.reflectQ || promptFor(s.date || today())
   return `<div class="prompt-box">
-      <div class="prompt-head"><span class="small muted">Something to think about</span><button type="button" class="link small" data-new-prompt>Different question</button></div>
-      <p class="q-text" data-prompt-text>${esc(question)}</p><input type="hidden" name="reflectQ" value="${esc(question)}">
-      <textarea name="reflectA" id="f-reflect" rows="3" aria-label="Your answer" placeholder="Take a minute with this one">${esc(s.reflectA || '')}</textarea>
-    </div>
+      <div class="prompt-head"><span class="small muted">${about ? `Your focus: ${esc(about.name.toLowerCase())}` : 'Something to think about'}</span><button type="button" class="link small" data-new-prompt>Different question</button></div>
+      <p class="q-text" data-prompt-text>${esc(text)}</p><input type="hidden" name="reflectQ" value="${esc(text)}">
+      ${about ? `<div data-focus-rate>${tagChips('focusRate', RATINGS, '')}</div>` : ''}
+      <textarea name="reflectA" id="f-reflect" rows="${about ? 2 : 3}" aria-label="Your answer" placeholder="${about ? 'What you noticed (optional)' : 'Take a minute with this one'}">${esc(s.reflectA || '')}</textarea>
+    </div>`
+}
+
+function thinkItThrough(s, about) {
+  return `${about ? '' : question(s)}
     ${field('Question for your coach', `<input type="text" name="coachQ" id="f-coach" value="${esc(s.coachQ || '')}" placeholder="How do I stop the knee shield coming back?">`)}`
 }
 
@@ -265,6 +274,7 @@ function sessionForm(id, date) {
     plan: plan?.text || '', planTechId: plan?.techId || '', ...((date || today()) === today() && check.from === 'check-in' ? { sleep: check.sleep, energy: check.energy } : {}),
   }
   if (!s) return
+  const block = !id && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
   const lastRoll = [...S.roll].sort(byDateDesc)[0] || { position: 'Half guard', role: 'Top', seqId: '' }
   const rollPreset = { position: lastRoll.position, role: lastRoll.role, seqId: seqById(lastRoll.seqId) ? lastRoll.seqId : '' }
   const existingRolls = id ? S.roll.filter(r => r.sessionId === id) : [], existingRounds = id ? S.round.filter(g => g.sessionId === id) : []
@@ -287,7 +297,7 @@ function sessionForm(id, date) {
         ${field(simple ? 'Rounds of sparring' : 'Rounds rolled', `<input type="number" name="rounds" id="s-rounds" min="0" max="40" inputmode="numeric" value="${esc(s.rounds)}">`)}
       </div>
       ${effortPicker(s.rpe)}`)}
-    ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple))}
+    ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? question(s, about) : ''))}
     <details class="more" ${(s.photos || []).length ? 'open' : ''}><summary>Add a photo</summary><div>
       <div class="photos" id="s-photos"></div>
       <label class="btn sm ghost file-btn">Add photos<input type="file" id="s-file" accept="image/*" multiple></label>
@@ -306,7 +316,7 @@ function sessionForm(id, date) {
         <div class="reps" id="s-reps">${(s.reps || []).map((r, i) => repRow(i, r)).join('')}</div>
         <div><button type="button" class="btn sm ghost" id="s-add-rep">+ Add reps</button></div>
       </div></details>
-      <details class="more" ${s.reflectA || s.coachQ ? 'open' : ''}><summary>Think it through: reflection and a question for your coach</summary><div>${thinkItThrough(s)}</div></details>
+      <details class="more" ${s.reflectA || s.coachQ ? 'open' : ''}><summary>${about ? 'A question for your coach' : 'Think it through: reflection and a question for your coach'}</summary><div>${thinkItThrough(s, about)}</div></details>
       ${step(4, simple ? 'Rolls' : 'Key exchanges', `<p class="hint">${simple ? 'One note per roll you want to remember' : 'One note per exchange that mattered'}. A roll without a result isn’t saved.</p>
         ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit saved rolls from the journal.</p></div>` : ''}
         <div class="ql-rolls" id="s-rolls"></div>
@@ -374,6 +384,7 @@ function sessionForm(id, date) {
         const next = PROMPTS[(PROMPTS.indexOf(form.elements.reflectQ.value) + 1) % PROMPTS.length]
         form.elements.reflectQ.value = next
         $('[data-prompt-text]', form).textContent = next
+        $('[data-focus-rate]', form)?.remove()
       })
 
       keptPhotos.forEach(async pid => photoBox.insertAdjacentHTML('beforeend', `<span class="photo-thumb"><img src="${await photoURL(pid)}" alt="Training photo"><button type="button" class="x" data-drop-photo="${pid}" aria-label="Remove photo">×</button></span>`))
@@ -446,7 +457,8 @@ function sessionForm(id, date) {
       // The plan is used up once a new session logs it.
       // Your first log also keeps the mode you used, so adding detail once doesn't switch you to Detailed.
       const usedPlan = !id && plan && session.plan === plan.text
-      const settings = { ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
+      const focusRate = fd.get('focusRate')
+      const settings = { ...(focusRate ? rated(about.k, about.goal.id, focusRate, date) : {}), ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
       saveMany([session, ...rolls, ...rounds, ...partners.recs(), ...(Object.keys(settings).length ? [{ ...S.settings, ...settings }] : [])])
       const extras = [rolls.length && plural(rolls.length, 'roll'), rounds.length && plural(rounds.length, 'positional round')].filter(Boolean)
       toast(extras.length ? `Training and ${extras.join(' and ')} saved` : 'Training saved')
@@ -477,13 +489,14 @@ const studyMini = v => `<article class="entry activity">
 
 const DISTANCE_TYPES = ['Running', 'Cycling', 'Swimming']
 
-function activityForm(id, date) {
-  const last = S.activity.filter(x => !isRun(x)).sort(byDateDesc)[0]
-  const a = id ? S.activity.find(x => x.id === id) : { date: date || today(), time: '', type: last?.type || 'Strength training', minutes: last?.minutes || 30, distance: '', unit: last?.unit || 'mi', intensity: last?.intensity || 'Moderate', notes: '' }
+// Lift and Ski day come with their type already picked.
+function activityForm(id, date, type) {
+  const last = S.activity.filter(x => type ? x.type === type : !isRun(x)).sort(byDateDesc)[0]
+  const a = id ? S.activity.find(x => x.id === id) : { date: date || today(), time: '', type: type || last?.type || 'Strength training', minutes: last?.minutes || { 'Strength training': 45, Skiing: 180 }[type] || 30, distance: '', unit: last?.unit || 'mi', intensity: last?.intensity || 'Moderate', notes: '' }
   if (!a) return
-  openSheet(id ? 'Edit activity' : 'Log other activity', `
-    <p class="hint">Training outside BJJ. It shows on your calendar and in your training load, but doesn’t count toward mat hours.${id ? '' : ` Went for a run? <button type="button" class="link" data-act="new-run" data-date="${esc(a.date)}">Log a run</button> to get your pace.`}</p>
-    <fieldset><legend>Activity</legend>${radioChips('type', ACTIVITY_TYPES, a.type)}</fieldset>
+  openSheet(id ? 'Edit activity' : { 'Strength training': 'Log a lift', Skiing: 'Log a ski day' }[type] || 'Log other activity', `
+    ${type ? `<input type="hidden" name="type" value="${esc(type)}">` : `<p class="hint">Training outside BJJ. It shows on your calendar and in your training load, but doesn’t count toward mat hours.${id ? '' : ` Went for a run? <button type="button" class="link" data-act="new-run" data-date="${esc(a.date)}">Log a run</button> to get your pace.`}</p>
+    <fieldset><legend>Activity</legend>${radioChips('type', ACTIVITY_TYPES, a.type)}</fieldset>`}
     <div class="grid3">
       ${field('Date', `<input type="date" name="date" id="a-date" value="${esc(a.date)}" required>`)}
       ${field('Time', `<input type="time" name="time" id="a-time" value="${esc(a.time)}">`)}
@@ -494,7 +507,7 @@ function activityForm(id, date) {
       ${field('Unit', selectEl('unit', ['mi', 'km'], a.unit, 'id="a-unit"'))}
     </div>
     <fieldset><legend>Intensity</legend>${radioChips('intensity', INTENSITIES, a.intensity)}</fieldset>
-    ${field('Notes', `<textarea name="notes" id="a-notes" rows="3" placeholder="What you did, how you felt, how it carried over to the mat">${esc(a.notes)}</textarea>`)}
+    ${field('Notes', `<textarea name="notes" id="a-notes" rows="3" placeholder="${type === 'Skiing' ? 'Where, the snow, your best run' : 'What you did, how you felt, how it carried over to the mat'}">${esc(a.notes)}</textarea>`)}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save activity',
     onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
@@ -571,9 +584,22 @@ export function runForm(id, date) {
 
 const runMinutes = fd => (+fd.get('h') || 0) * 60 + (+fd.get('m') || 0) + (+fd.get('s') || 0) / 60
 
+// The + button: everything you can log, in one place. On the calendar it logs to the day you're on.
+function logSheet(date = UI.view === 'journal' ? UI.calDay : '') {
+  const item = (act, label, small, extra = '') => `<button type="button" class="dojo-row" data-act="${act}" data-date="${date}" ${extra}><span><b>${label}</b><span class="small muted">${small}</span></span><span aria-hidden="true">›</span></button>`
+  openSheet(date && date !== today() ? `Log for ${fmtDateLong(date)}` : 'Log', `<div class="stack log-menu">
+    ${item('new-session', 'Class', 'BJJ, with your notes and rolls')}
+    ${item('new-run', 'Run', 'Distance, time and effort')}
+    ${item('new-activity', 'Lift', 'What you did and how hard', 'data-type="Strength training"')}
+    ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}
+    ${item('new-thought', 'Thought', 'Your own journal, about anything')}</div>
+    <div class="row-actions log-more"><button type="button" class="link small" data-act="new-roll">One roll</button><button type="button" class="link small" data-act="new-round">Positional round</button><button type="button" class="link small" data-act="new-activity" data-date="${date}">Another activity</button></div>`)
+}
+
 export const actions = {
+  'log': el => { logSheet(el.dataset.date); return false },
   'new-run': el => runForm(null, el.dataset.date),
-  'new-activity': el => activityForm(null, el.dataset.date),
+  'new-activity': el => activityForm(null, el.dataset.date, el.dataset.type),
   'edit-activity': el => S.activity.find(x => x.id === el.dataset.id && isRun(x)) ? runForm(el.dataset.id) : activityForm(el.dataset.id),
   'new-session': el => sessionForm(null, el.dataset.date),
   'edit-session': el => sessionForm(el.dataset.id),

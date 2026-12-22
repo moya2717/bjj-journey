@@ -4,6 +4,11 @@ import { S, load, onSaveFailed, remove, save, saveMany, written } from '../js/st
 import { exportBackup, importBackup } from '../js/backup.js'
 import { forgetGarmin, importGarmin, isGarmin, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
 import { loadOf } from '../js/load.js'
+import { focusBlock, focusGoal, rated } from '../js/focus.js'
+import { todaysFocus } from '../js/loop.js'
+import { thisWeek } from '../js/scenarios.js'
+import { pick, suggestion } from '../js/today.js'
+import { daysAgo, isoDate, parseD, today } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
 
 const HEAD = 'Activity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR,Max HR,Avg Pace,Total Ascent,Total Descent,Moving Time,Elapsed Time'
@@ -142,4 +147,44 @@ check('no day’s name is left alone at the foot of a page', pages.every(p => ![
 const pdf = Buffer.from(await (await makePDF([{ blob: new Blob(['x']), width: 1, height: 1 }], 'Año 2026')).arrayBuffer()).toString('latin1')
 const table = pdf.slice(pdf.indexOf('\nxref\n') + 1).split('\n').slice(3, 9).map(l => +l.slice(0, 10))
 check('the PDF’s index points at its parts', table.every((o, i) => pdf.slice(o).startsWith(`${i + 1} 0 obj`)) && +pdf.match(/startxref\n(\d+)/)[1] === pdf.lastIndexOf('xref\n0'))
+// ---------- One focus ----------
+await fresh(); await saveMany([cls('c1', daysAgo(20)), { id: 'r1', kind: 'roll', date: daysAgo(3), position: 'Mount', role: 'Bottom', result: 'broke', reasons: ['Frames'], what: '', level: 'Blue' }])
+check('no focus: today’s focus comes from the log', todaysFocus()[0].text.includes('Mount') || todaysFocus()[0].text.includes('mount'))
+await save({ ...S.settings, focus: { k: 'Half guard|Bottom', from: daysAgo(8), weeks: 3 } })
+check('a focus knows its week', focusBlock().week === 2 && !focusBlock().over && focusBlock().name === 'Half guard bottom')
+check('today’s focus follows it, and nothing else', todaysFocus().every(f => f.goalId) && todaysFocus()[0].goalId === 'side')
+check('so do the situations to study', thisWeek().left[0].id.startsWith('focus:Half guard|Bottom'))
+await save({ ...S.settings, ...rated('Half guard|Bottom', 'side', 3) })
+check('an objective you can do makes way for the next', focusGoal().id === 'underhook')
+await save({ ...S.settings, ...rated('Half guard|Bottom', 'side', 1) }); check('one rating a day', S.settings.objRate['Half guard|Bottom#side'].length === 1 && focusGoal().id === 'side')
+await save({ ...S.settings, focus: { ...S.settings.focus, from: daysAgo(22) } }); check('it says when the weeks are up', focusBlock().over)
+
+// ---------- Today's suggestion, for someone who trains most days ----------
+const WEEK = { 0: [11], 1: ['class'], 2: ['class', 5], 3: ['class'], 4: ['class', 5], 5: ['class'], 6: [4] }
+const train = (n, plan = WEEK) => { const date = daysAgo(n); return plan[parseD(date).getDay()].map((x, i) => x === 'class' ? cls(`t${n}`, date, { rpe: 6 + n % 3 }) : run(`u${n}`, date, { distance: x, minutes: x * 9.5, rpe: '' })) }
+const busy = Array.from({ length: 70 }, (_, i) => train(i + 1)).flat()
+await fresh(); check('an empty journal gets a start, not a verdict', pick(today()).kind === 'start')
+await saveMany(busy)
+let days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]), kinds = k => days.filter(([, p]) => p.kind === k).length
+check('a heavy but usual month is never called too much', kinds('rest') === 0 && !days.some(([, p]) => p.title.includes('light')))
+check('neither BJJ nor running always wins', kinds('class') >= 8 && kinds('run') >= 8)
+check('one long run a week, on its day', days.filter(([d, p]) => p.title.startsWith('Long run')).length === 4 && days.every(([d, p]) => !p.title.startsWith('Long run') || parseD(d).getDay() === 0))
+check('no class on a day that never has one', days.every(([d, p]) => p.kind !== 'class' || ![0, 6].includes(parseD(d).getDay())))
+const on = (n, distance) => { const d = parseD(today()); d.setDate(d.getDate() + n); return { id: 'race', date: isoDate(d), distance, name: '' } }
+await save({ ...S.settings, races: [on(0, '10K')] }); check('race day', pick(today()).kind === 'race')
+await save({ ...S.settings, races: [on(1, 'Half marathon')] }); check('the day before a race is rest', pick(today()).kind === 'rest')
+await save({ ...S.settings, races: [on(4, '10K')] }); check('race week is short and easy', /^(Easy run|Go to class, and keep it light)/.test(pick(today()).title) && pick(today()).why.includes('4 days away'))
+await save({ ...S.settings, races: [] })
+await save({ ...S.settings, checkin: { date: today(), sleep: 'poor', energy: 'low' } }); check('a bad night and no energy means rest', suggestion().kind === 'rest'); await save({ ...S.settings, checkin: null })
+await saveMany([cls('now', today()), run('now2', today())]); check('once you’ve trained, it looks at tomorrow', suggestion().kind === 'done' && suggestion().also.startsWith('Tomorrow'))
+const off = { ...WEEK, 0: [], 6: [] }
+await fresh(); await saveMany(Array.from({ length: 70 }, (_, i) => train(i + 1, off)).flat())
+days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]); check('your usual days off stay off', days.filter(([d]) => [0, 6].includes(parseD(d).getDay())).every(([, p]) => p.kind === 'rest'))
+await fresh(); await saveMany(busy.filter(x => x.date < daysAgo(9))); check('back after a gap: ease in', /ease back in/.test(pick(today()).why))
+await fresh(); await saveMany([...busy.filter(x => x.kind === 'session')]); check('no runs logged: no runs suggested', Array.from({ length: 14 }, (_, i) => pick(daysAgo(i))).every(p => p.kind !== 'run'))
+
+// The new settings travel in a backup.
+await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file
+await fresh(); await importBackup(NEW); await reload(); check('focus and races come back from a backup', S.settings.focus.k === 'Mount|Top' && S.settings.races.length === 1)
+
 done()

@@ -33,17 +33,26 @@ Send them the same address and these install steps. Everyone's journal is separa
 
 ## Finding your way around
 
-The bar at the bottom has five sections. Each one holds a few screens, shown as tabs under the header:
+The bar at the bottom has four sections around one **+** button, which logs anything: a class, run, lift, ski day or thought. A section has at most three tabs, and the other screens open from inside them:
 
-| Section | Screens |
-|---|---|
-| **Home** | Your overview: what keeps going wrong, what to work on next, whether you’re improving |
-| **Journal** | Calendar · Rolls (roll notes and opponents) · Matchups · Week · Thoughts |
-| **Learn** | Sequences (with the quiz) · Game plan · Skill tree · Live roll · Moves · Study (scenario review, video study, fixes) · Resources |
-| **Dojo** | Your character: it wears your belt and shows your BJJ level, the same one as the Skill tree and Profile |
-| **You** | Profile (fighter card, training load, running, challenges, settings) · Stats · Injuries · Compete |
+| Section | Tabs | Opens from inside |
+|---|---|---|
+| **Home** | | Today's suggestion, your focus, your week |
+| **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
+| **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos and your links (Library) |
+| **You** | Profile · Stats | Training load, Running and races, Challenges, Compete, Injuries, Dojo and Settings (Profile) |
 
-Tap a section twice to go back to its first screen. The round **+** button logs training from anywhere.
+Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
+
+## Today
+
+Home opens on one suggestion: class, run or rest, with the reason and one thing to try. It looks at your last 28 days and compares you only with yourself: which weekdays you usually train and run, your usual number of classes and miles, your usual long run. Classes and runs compete evenly, by habit and by how far behind your usual you are. It suggests one long run and one faster run a week, an easy day after an unusually hard one, and rest on your usual days off, after more days in a row than you usually do, or when you check in with poor sleep and low energy. A heavy week that's normal for you counts as normal.
+
+Add a race on Home or in **You → Profile → Running**. Runs get a little more weight in the 8 weeks before it, the last days are short and easy, and the day before is rest. Before two weeks of entries there's no pattern to read, so it says so. The rules live in `js/today.js`.
+
+## One focus
+
+**Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: your focus on Home, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
 **Simple or Advanced.** The whole app starts Simple: Home shows this week, today's focus and one insight; Stats shows your consistency, game map and top moves; Profile your fighter card. Every other chart and analysis is two taps away under **Advanced stats**. Switch to Advanced with the link at the bottom of a screen, or in **You → Profile**, under Settings. Simple only hides things; nothing you log changes.
 
@@ -74,7 +83,7 @@ Importing the same file again fills in mat time and rolls that an earlier import
 
 ## Other training
 
-**Journal → Log other activity** records running, strength training, yoga, mobility, recovery and other sports, with time, duration, distance and intensity. They appear on the calendar as hollow dots and in Stats, but never toward mat hours.
+The **+** button records running, strength training, yoga, mobility, recovery and other sports, with time, duration, distance and intensity. They appear on the calendar as hollow dots and in Stats, but never toward mat hours.
 
 **Effort.** Every class and run asks how hard it was, from 1 to 10. It's one tap and optional. Load is minutes × effort; a class without a tap counts as a typical one for its kind.
 
@@ -113,23 +122,23 @@ The file is read on your phone and goes nowhere else.
 
 ## Compete
 
-Add your next tournament to get a countdown, a prep checklist, an A-game plan (one sequence each for standing, top and bottom, suggested from your best sequences), and the rules for your belt. After the event, log each match: result, how it ended, points and what happened. Your record comes from the matches.
+**You → Profile → Compete:** add your next tournament to get a countdown, a prep checklist, an A-game plan (one sequence each for standing, top and bottom, suggested from your best sequences), and the rules for your belt. After the event, log each match: result, how it ended, points and what happened. Your record comes from the matches.
 
-## Game plan
+## My game
 
-**Learn → Game plan** is your whole game as one map: Standing → Guard or Passing → Control → Submissions, with Escapes from the bad spots. Logged rolls are the main source. Each roll's chain, in order, gives every move where it happened, how it went (landed, tried, or caught you) and where it led, with the rolls it came from. Older rolls with a single move or a list of moves are read in order from where the roll started. Sequences and Live roll chains add planned edges, marked as planned. Moves your partners caught you with sit on the problem side of each position. Nothing is guessed: where a move led is the next position you logged, else what the Live roll table lists from that exact spot. Anything else shows "Position after: unknown", with a quick way to set it. Moves logged with no position at all are listed apart.
+**Learn → My game** is your whole game as one map: Standing → Guard or Passing → Control → Submissions, with Escapes from the bad spots. Logged rolls are the main source. Each roll's chain, in order, gives every move where it happened, how it went (landed, tried, or caught you) and where it led, with the rolls it came from. Older rolls with a single move or a list of moves are read in order from where the roll started. Sequences and Live roll chains add planned edges, marked as planned. Moves your partners caught you with sit on the problem side of each position. Nothing is guessed: where a move led is the next position you logged, else what the Live roll table lists from that exact spot. Anything else shows "Position after: unknown", with a quick way to set it. Moves logged with no position at all are listed apart.
 
-Gaps come first: key positions with no answer (“No escape logged from bottom side control”), only one (“Only one pass from half guard top”), or none that has landed in a roll yet. They're ranked by where you get caught and spend your rolls. Each gap suggests moves the Live roll table lists from that exact spot and side, and one tap adds one to Today’s focus, starts a sequence with it, or searches for an instructional.
+Gaps come first: key positions with no answer (“No escape logged from bottom side control”), only one (“Only one pass from half guard top”), or none that has landed in a roll yet. They're ranked by where you get caught and spend your rolls. Each gap suggests moves the Live roll table lists from that exact spot and side, and one tap adds one to your focus on Home, starts a sequence with it, or searches for an instructional.
 
 ## Skill tree
 
-**Learn → Skill tree** shows every move as a star, grouped by position. It starts dark. A move lights up (white) once you log it in any way: drilled, in a sequence, marked as seen, or used in a roll. Live successes raise it through the belt colors: blue at 3, purple at 10, brown at 25, black at 50. Live successes are moves landed in rolls and positional rounds, plus submission wins in competition. Being caught by a move never raises it; a move that keeps catching you gets a red marker. Drag or pinch the map, tap a position to open it, and zoom in to tap a single move. Each position shows how much of it you've explored and its best color, and **Blind spots** lists the kinds of moves you haven't touched, like “No escapes from bottom side control explored”. Advanced mode adds counts per color, live wins and catches. The thresholds live in `js/skills.js` (`THRESHOLDS`).
+**Learn → My game → Skill tree** shows every move as a star, grouped by position. It starts dark. A move lights up (white) once you log it in any way: drilled, in a sequence, marked as seen, or used in a roll. Live successes raise it through the belt colors: blue at 3, purple at 10, brown at 25, black at 50. Live successes are moves landed in rolls and positional rounds, plus submission wins in competition. Being caught by a move never raises it; a move that keeps catching you gets a red marker. Drag or pinch the map, tap a position to open it, and zoom in to tap a single move. Each position shows how much of it you've explored and its best color, and **Blind spots** lists the kinds of moves you haven't touched, like “No escapes from bottom side control explored”. Advanced mode adds counts per color, live wins and catches. The thresholds live in `js/skills.js` (`THRESHOLDS`).
 
 **BJJ level** is one number from 1 to 100, shown on the Skill tree, your Profile and the Dojo. Each belt is a band (white 1–20, blue 21–40, purple 41–60, brown 61–80). Stripes raise where you start in the band, and your skill tree fills the rest. Mat time at your current belt helps a little: about 150 hours counts like a quarter of the band's moves. You can't pass the top of your band until you're promoted. Level 100 is your black belt. After that a new track starts: Black Belt Lv 1+, ten levels per degree.
 
 ## Live roll
 
-**Learn → Live roll** is a turn-based roll against a simulated partner. Pick where it starts and who you’re rolling with, then choose one move per turn from options that fit your position. Points follow IBJJF scoring (2 for a takedown, sweep or knee on belly, 3 for a pass, 4 for mount or the back) and only count once you stabilize; a near miss earns an advantage, and a submission ends it. Your partner counters with moves that fit the position, and when they attack a submission you can defend it. Moves you’ve mastered in your journal land more often, and moves from your sequences (or the game maps) draw the reactions you mapped, with your answer offered next. Some options are moves for the other person, like a sweep when you’re on top: spot them, or pay for it. After the game, chains of moves that worked back to back and scored (or ended in the tap) can be saved as a sequence, or added as a branch to one that already starts with the same move, so you can drill them before your next session.
+**Learn → Focus → Live roll** is a turn-based roll against a simulated partner. Pick where it starts and who you’re rolling with, then choose one move per turn from options that fit your position. Points follow IBJJF scoring (2 for a takedown, sweep or knee on belly, 3 for a pass, 4 for mount or the back) and only count once you stabilize; a near miss earns an advantage, and a submission ends it. Your partner counters with moves that fit the position, and when they attack a submission you can defend it. Moves you’ve mastered in your journal land more often, and moves from your sequences (or the game maps) draw the reactions you mapped, with your answer offered next. Some options are moves for the other person, like a sweep when you’re on top: spot them, or pay for it. After the game, chains of moves that worked back to back and scored (or ended in the tap) can be saved as a sequence, or added as a branch to one that already starts with the same move, so you can drill them before your next session.
 
 **Your game.** Once you log rolls, Live roll learns from them. "Where you usually start" offers your three most-logged starting positions, and "Recreate my last roll" starts where your last logged roll did, against a partner as tough as that partner's belt and size were for you. With "Use the moves I log", each turn gives one of your logged moves for that spot a slot, marked "Your move". A logged move the game doesn't list yet joins in only if it fits that side of the position: either the game lists it from a sibling spot (another open guard, another pin), where it lands the same way, or the library files it under that position, where it keeps you in place. A move logged in the wrong spot, like a rear naked choke from closed guard, stays out. "Rehearse my problem spots" makes your partner go for the moves that have caught you from each spot.
 
@@ -137,7 +146,7 @@ Every position and role the game can reach has its own menu in `js/sim.js`. To c
 
 ## Quiz
 
-**Sequences → Quiz me** asks multiple-choice questions built from your sequences, the game maps and the move library: “Your partner sprawls. What’s your best answer?” Questions you miss come back more often.
+**Learn → Focus → Quiz** (or **My game → Sequences → Quiz me**) asks multiple-choice questions built from your sequences, the game maps and the move library: “Your partner sprawls. What’s your best answer?” Questions you miss come back more often.
 
 ## Backups
 
@@ -177,6 +186,8 @@ js/app.js             boot, tabs, and the one click handler: buttons name an act
 js/store.js           IndexedDB storage; the whole journal is loaded into memory at launch
 js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
+js/today.js           the day's suggestion: class, run or rest
+js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load (BJJ only, or all training) and run stats
 js/catalog.js         the built-in library of about 350 moves

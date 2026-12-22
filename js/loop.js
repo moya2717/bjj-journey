@@ -8,6 +8,7 @@ import { badSpots, weakestStep } from './analysis.js'
 import { activeInjuries, injuryName } from './body.js'
 import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { suggestedGame } from './rounds.js'
+import { focusBlock, isHere, weekLine } from './focus.js'
 
 // ---------- Today's focus ----------
 
@@ -21,32 +22,38 @@ export const liveRollSeqs = () => S.seq.map(s => {
   return date && { seq: s, date }
 }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))
 
-// What your log suggests working on, most specific first.
+// What to work on. With a focus position, its next objectives come first and only ideas from that
+// position (or your own words) follow. Without one, what your log suggests, most specific first.
 export const focusIdeas = () => cached('focusIdeas', () => {
+  const b = focusBlock(), here = b && isHere(b.k)
+  const goals = b ? b.goals.filter(g => g.rating < 3).slice(0, 3).map(g => ({ text: g.text, goalId: g.id, techId: '', seqId: '', why: `${b.name}, ${weekLine(b).toLowerCase()}` })) : []
+  // A gap you picked on My game, for two weeks.
+  const gap = S.settings.gameFocus, picked = gap?.text && gap.set >= daysAgo(13) ? [{ text: gap.text, techId: gap.techId || '', seqId: '', why: 'A gap in your game' }] : []
+  return [...picked, ...goals, ...logIdeas(b?.k.split('|')[0]).filter(f => !b || !f.at || here(f.at))]
+})
+
+function logIdeas(position) {
   const list = []
-  // A gap you picked on the Game plan, for two weeks.
-  const gap = S.settings.gameFocus
-  if (gap?.text && gap.set >= daysAgo(13)) list.push({ text: gap.text, techId: gap.techId || '', seqId: '', why: 'A gap in your game plan' })
   const live = liveRollSeqs()[0]
-  if (live) list.push({ text: `Drill ${live.seq.name}`, techId: firstMove(live.seq), seqId: live.seq.id, why: 'Saved from Live roll' })
+  if (live) list.push({ at: live.seq, text: `Drill ${live.seq.name}`, techId: firstMove(live.seq), seqId: live.seq.id, why: 'Saved from Live roll' })
   // A positional round for your weakest spot: the cleanest way to get reps where you lose.
   const game = suggestedGame()
-  if (game) list.push({ text: game.text, techId: '', seqId: '', why: game.why, game })
+  if (game) list.push({ at: game, text: game.text, techId: '', seqId: '', why: game.why, game })
   const weak = weakestStep(daysAgo(59))
-  if (weak) list.push({ text: `Fix ${weak.label} (${weak.seq})`, techId: seqById(weak.seqId)?.nodes.find(n => n.id === weak.nodeId)?.techId || '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
+  if (weak) list.push({ at: seqById(weak.seqId), text: `Fix ${weak.label} (${weak.seq})`, techId: seqById(weak.seqId)?.nodes.find(n => n.id === weak.nodeId)?.techId || '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
   const spot = badSpots(daysAgo(59)).groups[0]
   if (spot) {
     const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
-    list.push({ text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, techId: '', seqId: '', why: `Your top problem spot, ${spot.n} breakdowns in 60 days` })
+    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, techId: '', seqId: '', why: `Your top problem spot, ${spot.n} breakdowns in 60 days` })
   }
   // A move you use that's one step from its next mastery level, the most used first. Solo drills don't count.
-  const move = myTechs().filter(t => t.type !== 'Movement').map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
+  const move = myTechs().filter(t => t.type !== 'Movement' && (!position || t.position === position)).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
   if (move) list.push({ text: `${NEXT_STEP[move.level]} ${move.t.name}${NEXT_WHERE[move.level + 1]}`, techId: move.t.id, seqId: '', why: `Next mastery level for a move you use` })
   // The newest "Something to fix" from the last two weeks, so even a simple log gets a focus.
   const fix = recentNotes('struggled', 13)[0]
   if (fix) list.push({ text: `Work on: ${trunc(fix.struggled, 70)}`, techId: '', seqId: '', why: `Something to fix, from ${fmtDate(fix.date)}` })
   return list
-})
+}
 
 // Sessions with a short "Something that worked" or "Something to fix" note, newest first.
 export const recentNotes = (key, days) => S.session.filter(s => s.date >= daysAgo(days) && s[key] && s[key].length <= 140).sort(byDateDesc)
@@ -74,7 +81,7 @@ export function reviewWeek() {
 export const reviewDue = () => [0, 1].includes(new Date().getDay()) && S.settings.reviewedWeek !== reviewWeek().from && (S.session.length + S.roll.length + S.round.length + S.activity.length > 0)
 
 // The focus you picked in your last review, for two weeks after you picked it.
-export const weekFocus = () => { const f = S.settings.weekFocus; return f?.text && f.set >= daysAgo(13) ? f : null }
+export const weekFocus = () => { const f = S.settings.weekFocus; return f?.text && f.set >= daysAgo(13) && !(f.goalId && focusBlock()?.goals.some(g => g.id === f.goalId && g.rating === 3)) ? f : null }
 
 export const weekReview = () => cached('weekReview', () => {
   const { from, to, back } = reviewWeek(), inWeek = x => x.date >= from && x.date <= to
@@ -113,13 +120,16 @@ export function latestTags() {
   return s ? { sleep: s.sleep || '', energy: s.energy || '', from: 'last session' } : { sleep: '', energy: '', from: '' }
 }
 
+// A typical run for you, so your everyday distance never counts as a big one.
+const usualRun = () => { const l = runs().filter(r => r.date >= daysAgo(28)).map(loadOf).sort((a, b) => a - b); return l[l.length >> 1] || 0 }
+
 // A simple tally: good sleep, high energy and a lighter week push it up; poor sleep, low energy,
 // injuries, a load spike and a big run yesterday pull it down. A severe injury always means go light.
 // Fatigue doesn't care what kind of training it was, so load here always includes runs and other training.
 export function readiness() {
   const tags = latestTags(), hurt = activeInjuries(), worst = Math.max(0, ...hurt.map(i => i.severity || 1))
   const w = loadWeeks(5), avg = sum(w.slice(0, 4), 'all') / 4, ratio = avg ? w[4].all / avg : null
-  const runShare = w[4].all ? w[4].load[1] / w[4].all : 0, bigRun = runs().filter(r => r.date >= daysAgo(1) && loadOf(r) >= 300).at(-1)
+  const runShare = w[4].all ? w[4].load[1] / w[4].all : 0, bigRun = runs().filter(r => r.date >= daysAgo(1) && loadOf(r) >= Math.max(300, usualRun() * 1.4)).at(-1)
   const why = []
   let score = 0
   const add = (n, text) => { score += n; why.push(text) }

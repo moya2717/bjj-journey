@@ -31,6 +31,9 @@ export function cached(key, compute) {
   return cache.get(key)
 }
 
+// A new day changes what "this week" means without a save.
+export const refresh = () => { version++ }
+
 let db
 const request = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
 const finished = tx => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error) })

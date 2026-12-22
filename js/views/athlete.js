@@ -20,6 +20,7 @@ import { addPhotos, hydratePhotos, photoURL, removePhotos } from '../photos.js'
 import { activeInjuries, injuryName } from '../body.js'
 import { goalsPanel } from './goals.js'
 import { goalStatus } from '../goals.js'
+import { racesList } from './today.js'
 import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, paceOf, runStats, runs } from '../load.js'
 
 // The fighter card, then a tile per part of your profile. Each tile opens its panel as a
@@ -28,7 +29,7 @@ import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, l
 export function view() {
   const sub = SUBS[subOf('athlete')]
   if (sub) return `<h1 class="sr">Athlete profile</h1>${subHead(sub[0], 'Profile')}<div class="stat-grid">${sub[1]()}</div>`
-  const rank = currentRank(), P = S.profile, rec = [sum(P.tournaments, 'wins'), sum(P.tournaments, 'losses')], last = S.settings.lastBackup
+  const rank = currentRank(), P = S.profile, rec = [sum(P.tournaments, 'wins'), sum(P.tournaments, 'losses')], L = bjjLevel(), last = S.settings.lastBackup
   return `<h1 class="sr">Athlete profile</h1>
   ${profilePanel()}
   <div class="dojo-tiles">
@@ -36,7 +37,9 @@ export function view() {
     ${isSimple() ? statTile('radar', 'stats') : statTile('load') + statTile('runs') + ['radar', 'moves', 'body', 'problems', 'time'].map(k => statTile(k, 'stats')).join('')}
     ${tile('belts', 'Belt history', P.promotions.length ? `${esc(rank.belt)}` : '—', P.promotions.length ? `${plural(rank.stripes, 'stripe')} · ${rank.since ? span(rank.since) : ''}` : 'add your belt')}
     ${tile('goals', 'Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length}/${S.goal.length}` : '—', S.goal.length ? 'done' : 'set a target')}
-    ${tile('comp', 'Competition', P.tournaments.length ? `${rec[0]}–${rec[1]}` : '—', P.tournaments.length ? plural(P.tournaments.length, 'event') : 'add a tournament')}
+    ${tile('', 'Compete', P.tournaments.length ? `${rec[0]}–${rec[1]}` : '—', P.tournaments.length ? plural(P.tournaments.length, 'event') : 'add a tournament', { view: 'compete' })}
+    ${tile('', 'Injuries', activeInjuries().length || 'None', activeInjuries().length ? 'active' : 'nothing active', { view: 'injuries' })}
+    ${tile('', 'Dojo', L.black ? 'Lv ' + L.level : L.level, 'your fighter', { view: 'dojo' })}
     ${tile('settings', 'Settings', isSimple() ? 'Simple' : 'Advanced', last ? `backed up ${fmtDate(last)}` : 'no backup yet', { cls: last ? '' : 'warn' })}
   </div>
   ${advancedRow()}
@@ -48,7 +51,6 @@ const SUBS = {
   runs: ['Running', () => runsPanel()],
   belts: ['Belt history', () => rankPanel(S.profile)],
   goals: ['Challenges', () => goalsPanel()],
-  comp: ['Competition', () => tournamentPanel(S.profile)],
   settings: ['Settings and backups', () => widgetPanel() + dataPanel()],
 }
 
@@ -85,7 +87,7 @@ function loadPanel() {
 function runsPanel() {
   const r = runStats(), u = r.unit
   const head = `<div class="history-head"><h2>Running</h2><button class="btn sm" data-act="new-run">Log a run</button></div>`
-  if (!r.n) return `<section class="panel wide" id="runs">${head}<p class="muted">Log runs with distance and time. Your weekly and monthly distance, pace trend and longest run show up here.</p></section>`
+  if (!r.n) return `<section class="panel wide" id="runs">${head}<p class="muted">Log runs with distance and time. Your weekly and monthly distance, pace trend and longest run show up here.</p>${racesList()}</section>`
   const paces = r.weeks.map(w => ({ label: w.label, v: w.pace }))
   const recent = runs().slice(-4).reverse()
   return `<section class="panel wide" id="runs">${head}
@@ -104,6 +106,7 @@ function runsPanel() {
       <span class="run-date">${fmtDate(a.date)}</span>
       <span>${a.distance ? `${fmtDist(+a.distance)} ${esc(a.unit || 'mi')}` : '—'}</span><span>${+a.minutes ? fmtClock(+a.minutes) : '—'}</span>
       <span class="muted">${paceOf(+a.minutes, +a.distance) ? fmtClock(paceOf(+a.minutes, +a.distance)) + '/' + esc(a.unit || 'mi') : ''}</span></button></li>`).join('')}</ul>
+    ${racesList()}
   </section>`
 }
 
@@ -246,17 +249,6 @@ function rankPanel(P) {
           ${p.note ? `<p class="small muted">${esc(p.note)}</p>` : ''}</div>
         <button class="mini" data-act="edit-promo" data-id="${p.id}">Edit</button></li>`
     }).join('')}</ol>` : '<p class="muted small" style="margin-top:8px">Add each belt and stripe with its date. Your header and fighter card take your belt color, and time at each rank shows here.</p>'}
-  </section>`
-}
-
-function tournamentPanel(P) {
-  const tournaments = [...P.tournaments].sort(byDateAsc).reverse()
-  return `<section class="panel"><div class="history-head"><h2 style="margin:0">Competition${P.tournaments.length ? ` <span class="muted small">${sum(P.tournaments, 'wins')}–${sum(P.tournaments, 'losses')}</span>` : ''}</h2><button class="btn sm ghost" data-act="new-comp">Add tournament</button></div>
-    ${tournaments.length ? `<div class="stack" style="margin-top:10px">${tournaments.map(t => `<div class="comp-row">
-      <span class="medal-dot ${t.place && t.place !== 'No medal' ? esc(t.place.toLowerCase()) : ''}" aria-hidden="true">${t.place === 'Gold' ? '1' : t.place === 'Silver' ? '2' : t.place === 'Bronze' ? '3' : '–'}</span>
-      <div class="what"><strong>${esc(t.name)}</strong><span class="small muted">${fmtMonthY(t.date)}${t.division ? ` · ${esc(t.division)}` : ''} · ${+t.wins || 0}–${+t.losses || 0}</span></div>
-      <button class="mini" data-act="edit-comp" data-id="${t.id}">Edit</button></div>`).join('')}</div>`
-      : '<p class="muted small" style="margin-top:8px">Log each event with your division, your record and the main lesson. Plan the next one under You → Compete.</p>'}
   </section>`
 }
 

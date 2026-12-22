@@ -16,14 +16,13 @@ import { opponents } from '../rivals.js'
 import { fold } from './hub.js'
 import { chips, howHere, posChip } from './library.js'
 import { videosSection } from './videos.js'
+import { isHere, rated, ratingsOf } from '../focus.js'
 
 const sideOf = role => role === 'Bottom' ? 'Bottom' : 'Top'
-const isHere = (pos, role) => x => x.position === pos && (pos === 'Standing' || (x.role || x.side) === role)
 const countChip = (id, n) => `<button class="flow-chip" data-act="lib-open" data-move="${esc(id)}">${esc(techById(id).name)}${n ? ` <span class="muted">${n}×</span>` : ''}</button>`
 
-// Ticks reset each day; ratings keep their history: settings.objRate[k#id] = [[date, 1–3], …].
+// Ticks reset each day; ratings keep their history (focus.js).
 const ticked = () => S.settings.objDone?.date === today() ? S.settings.objDone.ids : []
-const ratings = (k, id) => S.settings.objRate?.[k + '#' + id] || []
 
 export function posMap(k) {
   const [pos, role] = k.split('|'), o = OBJECTIVES[k], ids = movesFrom(k)
@@ -45,7 +44,7 @@ export function posMap(k) {
 function goalsCard(k, o) {
   const done = ticked()
   const row = ([id, text], i) => {
-    const r = ratings(k, id), now = r.at(-1)?.[1] || 0, was = r.length > 1 ? r[0] : null, on = done.includes(k + '#' + id)
+    const r = ratingsOf(k, id), now = r.at(-1)?.[1] || 0, was = r.length > 1 ? r[0] : null, on = done.includes(k + '#' + id)
     return `<li class="${on ? 'done' : ''}"><button class="pm-check" data-act="obj-tick" data-k="${esc(k)}" data-id="${id}" aria-pressed="${on}" aria-label="Worked on today: ${esc(text)}">${on ? '✓' : i + 1}</button>
       <span class="pm-text">${esc(text)}</span>
       <span class="pm-rate" role="group" aria-label="How well can you do this?">${[1, 2, 3].map(v => `<button data-act="obj-rate" data-k="${esc(k)}" data-id="${id}" data-v="${v}" aria-pressed="${v <= now}" aria-label="${v} of 3"></button>`).join('')}
@@ -76,7 +75,7 @@ function nextPlaces(k) {
 
 // Your numbers here, only from what you logged. Rolls count by where they started.
 function you(k) {
-  const [pos, role] = k.split('|'), here = isHere(pos, role), node = gamePlan().nodes[k]
+  const here = isHere(k), node = gamePlan().nodes[k]
   const rolls = S.roll.filter(here), spots = roundSpots().filter(s => here({ position: s.position, side: s.side }))
   const tries = sum(spots, 'tries'), wins = sum(spots, 'wins'), r = rate(rolls)
   const landed = node.moves.filter(m => m.landed).sort((a, b) => b.landed - a.landed), caught = node.caught
@@ -98,7 +97,7 @@ function you(k) {
 
 // Chains out of here: your sequences that start here, chains you logged in rolls, and your usual moves.
 function chains(k) {
-  const [pos, role] = k.split('|'), here = isHere(pos, role)
+  const here = isHere(k)
   const seqs = S.seq.filter(s => here(s))
   const logged = {}
   sparred().forEach(r => {
@@ -128,8 +127,7 @@ export const actions = {
   },
   // One rating a day per objective; tapping today's rating again clears it.
   'obj-rate': el => {
-    const id = el.dataset.k + '#' + el.dataset.id, v = +el.dataset.v, list = ratings(el.dataset.k, el.dataset.id).filter(([d]) => d !== today())
-    const same = ratings(el.dataset.k, el.dataset.id).at(-1)?.join() === [today(), v].join()
-    save({ ...S.settings, objRate: { ...S.settings.objRate, [id]: same ? list : [...list, [today(), v]] } })
+    const { k, id } = el.dataset, v = +el.dataset.v, same = ratingsOf(k, id).at(-1)?.join() === [today(), v].join()
+    save({ ...S.settings, ...rated(k, id, same ? 0 : v) })
   },
 }

@@ -18,8 +18,10 @@ export function view() {
   const page = stack().at(-1)
   if (page) return page.move ? movePage(techById(page.move)) : posPage(page.pos)
   const scope = UI.libScope === 'mine' && !myTechs().length ? 'all' : UI.libScope
-  return `<div class="page-head"><div><h1>Moves</h1><p class="lede">Every common move, ready to pick when you log. Star the ones you’re working on, add your own details and video links, or add moves that aren’t here.</p></div>
+  return `<div class="page-head"><div><h1>Library</h1><p class="lede">Every common move, plus maps, checklists and videos. Star the moves you’re working on.</p></div>
     <div class="head-actions"><button class="btn" data-act="new-tech">Add a move</button></div></div>
+    <button class="dojo-row" data-act="tab" data-view="resources"><span><b>Maps, checklists and videos</b><span class="small muted">Position maps, belt checklists, glossary, your links</span></span><span aria-hidden="true">›</span></button>
+    <button class="dojo-row" data-act="tab" data-view="study"><span><b>Video notes and fixes</b><span class="small muted">What you watched, and cues for common mistakes</span></span><span aria-hidden="true">›</span></button>
     <div class="lib-tools">
       <label class="field search"><span class="field-label">Search moves</span><input type="search" id="lib-search" value="${esc(UI.libQ)}" placeholder="Try “armbar” or “sweep”"></label>
       <div class="seg" role="group" aria-label="Which moves">
@@ -123,8 +125,8 @@ export const chips = (ids, n = 6, k = '') => {
   const list = [...new Set(ids)].filter(techById), left = list.length - n
   return `<div class="flow-chips">${list.slice(0, n).map(moveChip).join('')}${left > 0 ? (k ? `<button class="flow-chip more" data-act="lib-open" data-pos="${esc(k)}">+${left} more</button>` : `<span class="flow-chip more">+${left}</span>`) : ''}</div>`
 }
-const pageHead = title => `<div class="sub-head"><button class="btn sm ghost" data-act="lib-back">‹ ${esc(stack().length > 1 ? trunc(nameOf(stack().at(-2)), 18) : FROM[stack()[0]?.from] || 'Moves')}</button><h1>${esc(title)}</h1></div>`
-const FROM = { skills: 'Skill tree', gameplan: 'Game plan', resources: 'Resources' }
+const pageHead = title => `<div class="sub-head"><button class="btn sm ghost" data-act="lib-back">‹ ${esc(stack().length > 1 ? trunc(nameOf(stack().at(-2)), 18) : FROM[stack()[0]?.from] || 'Library')}</button><h1>${esc(title)}</h1></div>`
+const FROM = { focus: 'Focus', skills: 'Skill tree', gameplan: 'My game', resources: 'Resources' }
 const isFinish = (t, r) => r.stays && t.type === 'Submission'
 // Your moves that get you to these positions, then your partner's that put you there. n each, or fewer when both show.
 export function howHere(keys, n, skip = '') {
@@ -204,8 +206,13 @@ function rollRow(r, mapped) {
 const posPage = k => pageHead(posLabel(k)) + posMap(k)
 
 export const actions = {
-  'lib-open': el => { UI.sub.library = [...stack(), el.dataset.move ? { move: el.dataset.move } : { pos: el.dataset.pos }]; scrollTo(0, 0) },
-  // A move opened from the skill tree goes back there.
+  // Opened from another screen, a page leads back there.
+  'lib-open': el => {
+    const { move, pos } = el.dataset, page = move ? { move } : { pos }
+    UI.sub.library = UI.view === 'library' ? [...stack(), page] : [{ ...page, from: UI.view }]
+    UI.view = 'library'
+    scrollTo(0, 0)
+  },
   'lib-back': () => { if (stack().length === 1 && stack()[0].from) UI.view = stack()[0].from; UI.sub.library = stack().slice(0, -1); scrollTo(0, 0) },
   // An unmapped move takes its start and landing from the transition you logged most.
   'lib-map': el => {

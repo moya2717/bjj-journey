@@ -7,6 +7,8 @@ import { byDateDesc, daysAgo, fmtDate, isoDate, parseD, today, topKeys, weekStar
 import { masteryOf, rollMoves, rollTechId, seqById, techById } from './model.js'
 import { weakestStep } from './analysis.js'
 import { defensesFor, menuFor } from './sim.js'
+import { focusBlock, isHere } from './focus.js'
+import { OBJECTIVES } from './objectives.js'
 
 export const PER_WEEK = 5
 export const ANSWERS = { got: 'Got it', drill: 'Need to drill', coach: 'Ask coach' }
@@ -39,7 +41,7 @@ export const candidates = () => cached('scenarios', () => {
     const seq = seqById(weak.seqId), node = seq?.nodes.find(n => n.id === weak.nodeId)
     const reasons = {}
     recent.filter(r => r.seqId === weak.seqId && r.nodeId === weak.nodeId).forEach(r => (r.reasons || []).forEach(x => reasons[x] = (reasons[x] || 0) + 1))
-    out.push({ id: `step:${weak.seqId}|${weak.nodeId}`, tag: `${seq.name} · weakest step`,
+    out.push({ at: seq, id: `step:${weak.seqId}|${weak.nodeId}`, tag: `${seq.name} · weakest step`,
       prompt: `In ${seq.name}, “${weak.label}” went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls. What do you do the moment it happens?`,
       notes: node?.note || '', fix: fixFor(topKeys(reasons, 1)[0]), next: nextMoves(seq.position, seq.role, seq.id, node?.id),
       focus: { text: `${node?.who === 'them' ? 'Find an answer to' : 'Fix'} “${weak.label}” (${seq.name})`, techId: node?.techId || '', seqId: seq.id },
@@ -50,7 +52,7 @@ export const candidates = () => cached('scenarios', () => {
   recent.forEach(r => rollMoves(r).filter(m => m.outcome === 'caughtBy').forEach(m => (caught[m.techId] ||= []).push(r)))
   topKeys(Object.fromEntries(Object.entries(caught).map(([id, rs]) => [id, rs.length])), 1).filter(id => caught[id].length >= 2 && techById(id)).forEach(id => {
     const t = techById(id), r = caught[id][0], defs = defensesFor(t, { pos: r.position, role: r.role, setups: [] }).map(techById).filter(Boolean).slice(0, 3)
-    out.push({ id: `caught:${id}`, tag: `${where(r.position, r.role)} · caught ${caught[id].length} times`,
+    out.push({ at: r, id: `caught:${id}`, tag: `${where(r.position, r.role)} · caught ${caught[id].length} times`,
       prompt: `You’ve been caught by the ${lower(t.name)} ${caught[id].length} times lately, most recently ${r.date === today() ? 'today' : 'on ' + fmtDate(r.date)}. Where does it start, and what’s your first defence?`,
       what: r.what || '', fix: fixFor(r.reasons?.[0]),
       next: defs.length ? { from: 'Defences from the Live roll map', lines: defs.map(d => d.name) } : null,
@@ -60,7 +62,7 @@ export const candidates = () => cached('scenarios', () => {
 
   recent.filter(r => r.result !== 'worked').forEach(r => {
     const move = techById(rollTechId(r)), reason = r.reasons?.[0]
-    out.push({ id: `roll:${r.id}`, tag: `${where(r.position, r.role)} · ${when(r.date)}`,
+    out.push({ at: r, id: `roll:${r.id}`, tag: `${where(r.position, r.role)} · ${when(r.date)}`,
       prompt: `${where(r.position, r.role)}, ${when(r.date)}: ${move ? `your ${lower(move.name)}` : 'the round'} ${r.result === 'broke' ? 'broke down' : 'only partly worked'}${reason ? ` (cause: ${lower(reason)})` : ''}. What would you do now?`,
       what: r.what || '', tryNext: r.tryNext ? { text: r.tryNext, status: r.tryStatus || 'open' } : null,
       fix: fixFor(reason), next: nextMoves(r.position, r.role, r.seqId, r.nodeId),
@@ -69,12 +71,22 @@ export const candidates = () => cached('scenarios', () => {
   })
 
   S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open' && !(r.date >= daysAgo(59) && r.result !== 'worked')).sort(byDateDesc).forEach(r => {
-    out.push({ id: `try:${r.id}`, tag: `${where(r.position, r.role)} · experiment`,
+    out.push({ at: r, id: `try:${r.id}`, tag: `${where(r.position, r.role)} · experiment`,
       prompt: `You planned to test “${r.tryNext}” in ${lower(where(r.position, r.role))}. How will you set it up in your next roll?`,
       what: r.what || '', fix: fixFor(r.reasons?.[0]), next: nextMoves(r.position, r.role, r.seqId, r.nodeId),
       focus: { text: r.tryNext, techId: rollTechId(r) || '', seqId: r.seqId || '' },
       coachQ: `I want to test “${r.tryNext}” in ${lower(where(r.position, r.role))}. Any details I should know?` })
   })
+
+  // Your focus position goes first: your own rolls from there, then the mistakes people make there.
+  const b = focusBlock(), here = b && isHere(b.k)
+  if (b) {
+    const o = OBJECTIVES[b.k], common = o.mistakes.map(([text, cause], i) => ({ id: `focus:${b.k}#${i}`, tag: `${b.name} · your focus`,
+      prompt: `${b.name}: “${text}.” How do you catch it early, and what do you do instead?`,
+      fix: fixFor(cause), next: { from: 'What to work on there', lines: o.goals.slice(0, 3).map(([, goal]) => goal) },
+      focus: { text: `${b.name}: avoid ${lower(text)}`, techId: '', seqId: '' }, coachQ: `In ${lower(b.name)}, how do I stop ${lower(text)}?` }))
+    out.splice(0, out.length, ...out.filter(s => here(s.at)), ...common, ...out.filter(s => !here(s.at)))
+  }
 
   // Anything answered in the last 3 weeks rests for a while.
   const rested = new Set(scenarioLog().filter(a => a.date >= daysAgo(20)).map(a => a.id))

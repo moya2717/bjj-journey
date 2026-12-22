@@ -96,7 +96,7 @@ export function findMove({ title = 'Pick a move', value = '', empty = '', near =
   const input = $('input', dlg), body = $('.finder-body', dlg), list = body.innerHTML
   input.addEventListener('input', () => {
     const hits = searchMoves(input.value)
-    body.innerHTML = !input.value.trim() ? list : hits.length ? hits.map(t => opt(t, t.position)).join('') : '<p class="muted small">No move by that name. Add your own under Game → Moves.</p>'
+    body.innerHTML = !input.value.trim() ? list : hits.length ? hits.map(t => opt(t, t.position)).join('') : '<p class="muted small">No move by that name. Add your own in the Library.</p>'
   })
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-pick]', body)?.click() } })
   dlg.onclick = e => {

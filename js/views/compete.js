@@ -46,12 +46,13 @@ function bestSequence(role) {
 
 export function view() {
   const tournaments = [...S.profile.tournaments].sort(byDateAsc)
-  const next = tournaments.find(t => t.date >= today())
+  const [next, ...later] = tournaments.filter(t => t.date >= today())
   const past = tournaments.filter(t => t.date < today()).reverse()
   return `<div class="page-head"><div><h1>Compete</h1><p class="lede">Prepare for your next tournament with a countdown, a checklist and an A-game plan. Afterward, log every match.</p></div>
     <div class="head-actions"><button class="btn" data-act="new-comp">Add tournament</button></div></div>
     <div class="stat-grid">
       ${next ? prepPanel(next) : `<section class="panel wide"><h2>No tournament coming up</h2><p class="muted" style="margin-bottom:12px">Add the next event you’re entering. You get a countdown, a prep checklist and a game plan built from your sequences.</p><button class="btn" data-act="new-comp">Add tournament</button></section>`}
+      ${later.length ? `<section class="panel wide"><h2>After that</h2><ul class="list">${later.map(t => `<li class="move-line"><span>${esc(t.name)} <span class="small muted">${fmtDateLong(t.date)}</span></span><button class="mini" data-act="edit-comp" data-id="${t.id}">Edit</button></li>`).join('')}</ul></section>` : ''}
       <div class="wide">${fold('rules', `<b>Rules for your division</b><span class="small muted">${MATCH_MINUTES[currentRank().belt]}-minute matches</span>`, rulesPanel())}
       ${fold('past', `<b>Past events</b><span class="small muted">${plural(past.length, 'event')}</span>`, pastPanel(past), true)}</div>
     </div>`

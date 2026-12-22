@@ -4,6 +4,7 @@ import { UI } from '../ui.js'
 import { cap, esc, newId, plural, posRole, toast, today } from '../util.js'
 import { masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
+import { focusName } from '../focus.js'
 import { PARTNERS, STARTS, TURNS, describe, lastRoll, myGame, newRoll, play } from '../sim.js'
 
 export function view() {
@@ -18,8 +19,10 @@ function setup() {
   const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
   choice.personal ??= logged
+  const focus = S.settings.focus?.k
   const toggle = (k, label) => pick('sim-toggle', k, label, !!choice[k])
   return `<h2>Start a roll</h2>
+    ${focus && !my.starts.includes(focus) ? `<p class="field-label" style="margin-top:12px">Your focus</p><div class="choice-grid">${pick('sim-start', focus, esc(focusName(focus)), choice.start === focus)}</div>` : ''}
     ${my.starts.length ? `<p class="field-label" style="margin-top:12px">Where you usually start</p>
     <div class="choice-grid">${my.starts.map(k => pick('sim-start', k, posRole(...k.split('|')), choice.start === k)).join('')}
       ${last ? pick('sim-start', 'last', `Recreate my last roll: ${posRole(last.roll.position, last.roll.role)}${last.roll.level && last.roll.level !== 'Unknown' ? `, ${esc(last.roll.level.toLowerCase())} belt` : ''}${last.roll.size ? `, ${esc(sizeLabel(last.roll.size))}` : ''}`, choice.start === 'last') : ''}</div>` : ''}
@@ -112,13 +115,13 @@ export function saveChain(c, intoId, note = `From live roll on ${today()}`) {
   if (fresh[0]) fresh[0].note = note
   if (home) {
     if (fresh.length) save({ ...home, nodes: [...home.nodes, ...fresh] })
-    toast(fresh.length ? `Added to ${home.name}. Find it in Game → Sequences.` : `${home.name} already has this chain.`)
+    toast(fresh.length ? `Added to ${home.name}. Find it in Learn → My game.` : `${home.name} already has this chain.`)
     return home.id
   }
   const moves = c.steps.filter(s => s.who === 'me').map(s => techById(s.techId).name.toLowerCase())
   const rec = { id: newId('seq'), kind: 'seq', name: `${c.from.pos}: ${moves[0]} to ${moves[moves.length - 1]}`, position: c.from.pos, role: c.from.role, notes: note, nodes }
   save(rec)
-  toast('Saved. Find it in Game → Sequences.')
+  toast('Saved. Find it in Learn → My game.')
   return rec.id
 }
 
