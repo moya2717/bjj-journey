@@ -2,6 +2,8 @@
 // over the day after. Nothing is stored but your say in it, in settings.samurai: { id, off, plain }. id is the
 // competition it's about (so you've been asked), off means you left the mode for that one, and plain keeps your
 // own theme on. Everything else is worked out from the date.
+// Ashigaru Mode is for regular training, the rest of the year. settings.ashigaru is true once you've gone in, and
+// false if you'd rather not.
 import { S, cached } from './store.js'
 import { byDateAsc, isoDate, parseD, rate, today } from './util.js'
 import { seqById } from './model.js'
@@ -37,6 +39,7 @@ export const runUp = (day = today()) => cached('runUp ' + day, () => {
   return { t, days, week, phase: PHASES.find(p => (left -= p.weeks) <= 0), asked: !!say, off: !!say?.off, plain: !!say?.plain }
 })
 export const samurai = day => { const c = runUp(day); return c && !c.off ? c : null }
+export const ashigaru = () => !samurai() && !!S.settings.ashigaru
 
 // ---------- The theme ----------
 

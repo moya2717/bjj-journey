@@ -1,9 +1,9 @@
 // Offline support: the app's own files are cached on install, so it opens with no signal.
 // Bump VERSION whenever you change a file, so phones pick up the new version.
-const VERSION = 'bjj-journey-v63'
+const VERSION = 'bjj-journey-v64'
 
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/saira-stencil.woff2', 'img/worn.png', 'img/grain.png', 'img/brush.png', 'img/drips.svg',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/saira-stencil.woff2', 'fonts/pixelify.woff2', 'fonts/new-rocker.woff2', 'fonts/dela-gothic.woff2', 'img/worn.png', 'img/grain.png', 'img/brush.png', 'img/drips.svg', 'img/torn.svg',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/util.js', 'js/vocab.js', 'js/catalog.js', 'js/model.js',
   'js/analysis.js', 'js/goals.js', 'js/charts.js', 'js/sheet.js', 'js/photos.js', 'js/backup.js', 'js/examples.js',

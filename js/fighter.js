@@ -4,7 +4,8 @@
 // A look is colors: { skin, hair, gi, trim, belt, bulk } and, if they have them, pants (no-gi), beard, band, bun, stripe.
 // Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
 // tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
-// kabuto is the samurai helmet worn in Samurai Mode, as { bowl, trim }: two colors.
+// kabuto is the samurai helmet worn in Samurai Mode, and jingasa the foot soldier's hat in Ashigaru Mode, each as
+// { bowl, trim }: two colors.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
@@ -94,7 +95,7 @@ const part = {
     if (look.stripe) dot(...spot(13, -1), 7.5, look.hair)
     ctx.restore()
     if (look.band) line([spot(4, -11.5), spot(4, 11.5)], 4, look.band)
-    if (look.kabuto) helmet(look.kabuto, x, y, front, up)
+    if (look.kabuto || look.jingasa) helmet(look.kabuto || look.jingasa, x, y, front, up, !look.kabuto)
     const eye = spot(0.5, 6.5), out = o?.tired
     if (out) line([spot(1, 4), spot(0, 8.5)], 1.8, INK)
     else dot(...eye, 1.9, INK)
@@ -103,10 +104,16 @@ const part = {
 }
 
 // Drawn in the head's own directions, so it turns with it: across is toward the face, up is up.
-function helmet({ bowl, trim }, x, y, front, up) {
+function helmet({ bowl, trim }, x, y, front, up, hat) {
   const shape = (d, color, width = 1.7) => { const path = new Path2D(d); ctx.fillStyle = color; ctx.fill(path); if (width) { ctx.strokeStyle = INK; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(path) } }
   ctx.save()
   ctx.transform(front[0], front[1], up[0], up[1], x, y)
+  if (hat) {
+    shape('M-24 2C-12 9-4 17 0 25C4 17 12 9 24 2C10 7-10 7-24 2Z', bowl)
+    ctx.strokeStyle = trim; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-19, 4.6); ctx.quadraticCurveTo(0, 9.5, 19, 4.6); ctx.stroke()
+    ctx.beginPath(); ctx.arc(3, 13, 2.6, 0, 7); ctx.fillStyle = trim; ctx.fill()
+    return ctx.restore()
+  }
   shape('M-9 5L-20 1L-26-11L-15-13L-9-8Z', bowl) // the neck guard, in three plates
   ctx.strokeStyle = trim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-10, 0.5); ctx.lineTo(-21.5, -3); ctx.moveTo(-10, -4); ctx.lineTo(-23.5, -7); ctx.moveTo(-14.5, -12); ctx.lineTo(-25, -10); ctx.stroke()
   shape('M-14.5 4C-17 17-8 22-1 22C8 22 14 15 14 5C5 8-6 8-14.5 4Z', bowl) // the bowl and its ribs

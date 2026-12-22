@@ -2,11 +2,12 @@
 import { check, done, newPhone } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
-import { PHASES, aGame, nextBlade, pickTheme, runUp, samurai, startOf, wears } from '../js/samurai.js'
+import { PHASES, aGame, ashigaru, nextBlade, pickTheme, runUp, samurai, startOf, wears } from '../js/samurai.js'
 import { exampleRecords } from '../js/examples.js'
 import { todaysFocus } from '../js/loop.js'
 import { loadPlan } from '../js/loadplan.js'
 import { pick } from '../js/today.js'
+import { FIGHTERS, PALETTES, paletteOf } from '../js/vocab.js'
 import { pickLine, yours } from '../js/lines.js'
 
 const event = (days, more) => ({ id: 'comp', date: daysAgo(-days), name: 'Made-up Open', ...more })
@@ -23,6 +24,14 @@ check('every stretch is as long as it says', PHASES.every(p => walk.slice(0, 42)
 await compete(event(-1)); check('the day after, it’s over', !samurai())
 await compete(event(80, { id: 'far' }), event(10), event(-5, { id: 'old' })); check('it’s about the next one', samurai().t.id === 'comp')
 await save({ ...S.settings, races: [{ id: 'r', date: daysAgo(-20), distance: 'Half marathon', name: '' }] }); await compete(); check('a race never starts it', !samurai())
+
+// Ashigaru Mode has the rest of the year, once you've gone in.
+await compete(event(80)); check('Ashigaru Mode waits for you', !ashigaru())
+await save({ ...S.settings, ashigaru: true }); check('regular training is Ashigaru Mode', ashigaru() && !samurai())
+await compete(event(42)); check('Samurai Mode takes over at six weeks', !ashigaru() && samurai())
+await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leave Samurai Mode and it’s Ashigaru again', ashigaru())
+await save({ ...S.settings, samurai: null }); await compete(event(-1)); check('and again the day after', ashigaru())
+check('every theme is known', [...PALETTES, ...FIGHTERS].every(([k]) => paletteOf(k) === k))
 
 // The theme it wears, and yours underneath.
 await compete(event(20)); await save({ ...S.settings, palette: 'blue' })

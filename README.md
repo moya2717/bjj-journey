@@ -68,7 +68,23 @@ The last six weeks before a competition. Add one in **You → Fighter → Compet
 
 Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
 
-Grime's textures are in `img/`: alpha masks made from noise, so they take the theme's colors. The mask and the helmet are original drawings, and the lettering is Saira Stencil One (license in `fonts/OFL.txt`).
+## Ashigaru Mode
+
+The rest of the year. Named for the foot soldiers who did the daily work: Home opens on your classes this week and what to bring to the next one, the app wears the Ashigaru theme, and your fighter wears the wide hat. It asks once whether you want it; change that under **You → Fighter → Settings and backups**, "Regular training". Samurai Mode takes over six weeks before a competition and hands back the day after. The theme and the mode are separate, so you can wear any theme in either one.
+
+## Themes
+
+**You → Fighter → Settings and backups** has six colors and five fighter themes, each in neon and matte, light and dark. Fighter themes also change the lettering, the background, the header's edge, titles and buttons:
+
+| Theme | Feel |
+|---|---|
+| **Ashigaru** | Dark greys with worn red and yellow |
+| **Grime** | Black and yellow, stencils and dripping paint |
+| **Arcade** | A coin-op cabinet: pixel type, scanlines, and your week's load as a health bar |
+| **Inferno** | A pit under the arena: embers, molten titles, cut corners |
+| **Grand Prix** | A big arena: spotlights, ring ropes, slanted red slabs |
+
+Colors and what each adds are in `css/app.css` under "Palettes" and "Fighter themes"; the names are in `js/vocab.js`. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
 
 ## Your fighter
 
@@ -240,7 +256,7 @@ js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
 js/today.js           how hard to take class today, and your races
-js/samurai.js         Samurai Mode: the six weeks before a competition
+js/samurai.js         Ashigaru Mode, and Samurai Mode for the six weeks before a competition
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats

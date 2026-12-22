@@ -2,7 +2,7 @@
 // and running are drawn here too, and open from Stats.
 import { S, allRecords, eraseEverything, removeMany, save, saveMany } from '../store.js'
 import { UI } from '../ui.js'
-import { BELT_LOOK, PALETTES, RANKS, paletteOf } from '../vocab.js'
+import { BELT_LOOK, FIGHTERS, PALETTES, RANKS, paletteOf } from '../vocab.js'
 import { $, byDateAsc, esc, fmtDate, fmtMonthY, hrs, isoDate, newId, plural, span, sum, toast, today, weekStart } from '../util.js'
 import { field, selectEl, armDelete, openSheet, radioChips } from '../sheet.js'
 import { ageDivision, currentRank, logMode, rankName } from '../model.js'
@@ -131,6 +131,7 @@ export function mount(root) {
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(pick).ready.catch(() => {}) // skipped if you tap again mid-fade
     else pick()
   })
+  $('#ashigaru')?.addEventListener('change', e => save({ ...S.settings, ashigaru: !!e.target.value, ...(e.target.value ? { palette: 'ashigaru' } : {}) }))
   $('#one-by-one')?.addEventListener('change', e => save({ ...S.settings, askOneByOne: !!e.target.value }))
   $('#log-mode')?.addEventListener('change', e => save({ ...S.settings, logMode: e.target.value }))
   $('#weekly-target')?.addEventListener('change', e => save({ ...S.settings, weeklyTarget: Math.max(1, Math.min(14, parseInt(e.target.value, 10) || 3)) }))
@@ -287,17 +288,20 @@ function promotionForm(id) {
 
 function dataPanel() {
   const last = S.settings.lastBackup, finish = S.settings.finish === 'matte' ? 'matte' : 'neon', hasExamples = allRecords().some(r => r.example)
+  const swatch = ([key, name]) => `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === wears(paletteOf(S.settings.palette))}"><span class="sw-card"><i></i><i></i></span><span class="sw-name">${name}</span></button>`
   return `<section class="panel wide"><h2>Settings and backups</h2>
     <div class="settings-list">
       <label class="setting"><span>When you log something <span class="hint">The questions lead you through the same form, and you can save at any point</span></span>${selectEl('', [{ value: '1', label: 'One question at a time' }, { value: '', label: 'The whole form' }], S.settings.askOneByOne === false ? '' : '1', 'id="one-by-one"')}</label>
       <label class="setting"><span>Whole form <span class="hint">Simple keeps it to your rounds and a note; Detailed opens everything</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'detailed', label: 'Detailed' }], logMode(), 'id="log-mode"')}</label>
       <label class="setting"><span>Weekly session target</span><input type="number" id="weekly-target" min="1" max="14" inputmode="numeric" value="${esc(S.settings.weeklyTarget || 3)}"></label>
       <label class="setting"><span>Run distances in</span>${selectEl('', [{ value: 'mi', label: 'Miles' }, { value: 'km', label: 'Kilometers' }], distUnit(), 'id="dist-unit"')}</label>
+      <label class="setting"><span>Regular training <span class="hint">Ashigaru Mode leads Home with your week. Samurai Mode still takes over six weeks before a competition</span></span>${selectEl('', [{ value: '1', label: 'Ashigaru Mode' }, { value: '', label: 'Plain Home' }], S.settings.ashigaru ? '1' : '', 'id="ashigaru"')}</label>
       <label class="setting"><span>Look</span>${selectEl('', [{ value: '', label: 'Match my phone' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }], S.settings.theme || '', 'id="theme"')}</label>
       <div class="setting theme-setting" id="look-picker"><span id="palettes-label">Theme <span class="hint">Neon glows; Matte is calmer and easier to read in bright light. Black and White stay dark or light whatever the Look.${samurai() ? ` Samurai Mode wears Grime until ${esc(samurai().t.name)} is over, then your own theme comes back. Pick another to wear that instead.` : ''}</span></span>
         <div class="seg" role="group" aria-label="Finish">${[['neon', 'Neon'], ['matte', 'Matte']].map(([k, label]) => `<button type="button" data-pick-finish="${k}" aria-pressed="${k === finish}">${label}</button>`).join('')}</div>
-        <div class="theme-sws" id="palettes" role="radiogroup" aria-labelledby="palettes-label">${PALETTES.map(([key, name]) =>
-        `<button type="button" class="theme-sw" data-palette="${key}" ${finish === 'matte' ? 'data-finish="matte" ' : ''}role="radio" aria-checked="${key === wears(paletteOf(S.settings.palette))}"><span class="sw-card"><i></i><i></i></span><span class="sw-name">${name}</span></button>`).join('')}</div></div>
+        <div class="theme-sws" id="palettes" role="radiogroup" aria-labelledby="palettes-label">${PALETTES.map(swatch).join('')}</div>
+        <p class="w-lbl" id="fighters-label">Fighter themes</p>
+        <div class="theme-sws fighters" role="radiogroup" aria-labelledby="fighters-label">${FIGHTERS.map(swatch).join('')}</div></div>
     </div>
     <p class="small muted" style="margin-top:10px;max-width:70ch">Your journal lives only on this device and works without internet. Nobody else can see it. Back it up now and then: on iPhone, choose “Save to Files” so it lands in iCloud Drive. ${last ? `Last backup: ${fmtDate(last)}.` : '<strong>No backup yet.</strong>'}</p>
     <div class="data-actions">
