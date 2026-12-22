@@ -18,6 +18,7 @@ import { distUnit, fmtClock, isLift, isRun, paceOf, rpeIntensity } from '../load
 import { latestTags, nextPlan } from '../loop.js'
 import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
+import { lessonsFor } from '../classnotes.js'
 
 // ---------- Calendar ----------
 
@@ -143,6 +144,7 @@ function entryCard(s) {
       ${games.length ? `<div class="log-rolls">${games.map(g => roundMini(g)).join('')}</div>` : ''}
       ${rolls.length || taps.some(Boolean) ? `<div class="log-rolls">${rollSummary(rolls, taps)}${rolls.map(rollMini).join('')}</div>` : ''}
       ${(s.focus || []).length || drilled.length ? `<div class="tags">${(s.focus || []).map(p => `<span class="tag pos">${esc(p)}</span>`).join('')}${drilled.map(t => `<span class="tag">${esc(t.name)}</span>`).join('')}</div>` : ''}
+      ${lessonsFor(s.drilled || []).length ? `<p class="small">Go over it: ${lessonsFor(s.drilled).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a>`).join(' · ')}</p>` : ''}
       ${reps.length ? `<p class="small">Reps: ${reps.map(r => `${r.count} × ${esc(techById(r.techId).name.toLowerCase())}`).join(', ')}</p>` : ''}
       ${(s.wentWell || []).length || (s.trouble || []).length ? `<div class="tags">${(s.wentWell || []).map(a => `<span class="tag good">✓ ${esc(a)}</span>`).join('')}${(s.trouble || []).map(a => `<span class="tag bad">✗ ${esc(a)}</span>`).join('')}</div>` : ''}
       ${notes.length ? `<dl class="refl">${notes.map(([k, v]) => `<dt>${k}</dt><dd>${clamp(v)}</dd>`).join('')}</dl>` : ''}

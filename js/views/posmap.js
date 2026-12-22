@@ -16,6 +16,7 @@ import { opponents } from '../rivals.js'
 import { fold } from './hub.js'
 import { chips, howHere, posChip } from './library.js'
 import { videosSection } from './videos.js'
+import { spotLessons } from './classnotes.js'
 import { isHere, rated, ratingsOf } from '../focus.js'
 
 const sideOf = role => role === 'Bottom' ? 'Bottom' : 'Top'
@@ -30,6 +31,7 @@ export function posMap(k) {
   return `<p class="hint">${esc(describe({ pos, role }))}.</p>
     ${pos !== 'Standing' ? `<div class="flow-chips"><span class="flow-tag">Their side</span>${posChip(pos + '|' + flip(role))}</div>` : ''}
     ${o ? goalsCard(k, o) : '<p class="hint">No objectives written for this spot yet.</p>'}
+    ${spotLessons(k)}
     ${o ? fold('pm-how', '<b>Key details and mistakes</b>', `<ul class="small fix-list">${o.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
       <p class="flow-sub">Common mistakes</p><ul class="small fix-list pm-mistakes">${o.mistakes.map(([text, cause]) => `<li>${esc(text)}${cause ? ` <button class="tag fix-tag" data-act="fix" data-reason="${esc(cause)}" aria-label="How to fix: ${esc(cause)}">${esc(cause)} <span aria-hidden="true">›</span></button>` : ''}</li>`).join('')}</ul>`) : ''}
     ${o ? fold('pm-theirs', `<b>What they want</b><span class="small muted">shut it down</span>`, `<ul class="small fix-list">${o.theirs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`) : ''}

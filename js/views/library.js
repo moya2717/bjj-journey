@@ -12,6 +12,7 @@ import { techStats } from '../analysis.js'
 import { moreButton } from './hub.js'
 import { videosSection } from './videos.js'
 import { posMap } from './posmap.js'
+import { moveLessons } from './classnotes.js'
 import { OBJECTIVES } from '../objectives.js'
 
 export function view() {
@@ -22,6 +23,7 @@ export function view() {
     <div class="head-actions"><button class="btn" data-act="new-tech">Add a move</button></div></div>
     <button class="dojo-row" data-act="tab" data-view="resources"><span><b>Maps, checklists and videos</b><span class="small muted">Position maps, belt checklists, glossary, your links</span></span><span aria-hidden="true">›</span></button>
     <button class="dojo-row" data-act="tab" data-view="study"><span><b>Video notes and fixes</b><span class="small muted">What you watched, and cues for common mistakes</span></span><span aria-hidden="true">›</span></button>
+    <button class="dojo-row" data-act="goto" data-view="resources" data-anchor="lessons"><span><b>Instructor’s lessons</b><span class="small muted">${S.lesson.length ? `${S.lesson.length} to open, by section` : 'Bring in a lesson list'}</span></span><span aria-hidden="true">›</span></button>
     <div class="lib-tools">
       <label class="field search"><span class="field-label">Search moves</span><input type="search" id="lib-search" value="${esc(UI.libQ)}" placeholder="Try “armbar” or “sweep”"></label>
       <div class="seg" role="group" aria-label="Which moves">
@@ -163,6 +165,7 @@ function movePage(t) {
       ${/^https?:\/\//i.test(t.link || '') ? `<a class="btn sm ghost" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">My link</a>` : ''}
       <button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">Edit</button>
     </div>
+    ${moveLessons(t.id)}
     ${videosSection({ techId: t.id, pos: t.position })}`
 }
 

@@ -39,7 +39,7 @@ The bar at the bottom has four sections around one **+** button, which logs anyt
 |---|---|---|
 | **Home** | | One question, your week, and what to bring to your next class |
 | **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
-| **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos and your links (Library) |
+| **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos, your links and your instructor’s lessons (Library) |
 | **You** | Fighter · Stats | Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
 
 Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
@@ -115,6 +115,23 @@ Your words are kept as the note. The reading happens on the phone, by matching w
 **Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
 **Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
+
+## Your instructor's lessons
+
+**Learn → Library → Instructor's lessons** keeps the lessons from your instructor's own site or notes, in their sections and order. Each one opens the original page. The app comes with none: you bring in a small list file once, it stays on your phone with your entries, and it's in your backups. Nothing from it is in this code.
+
+The lessons turn up where they're useful: on the pages of the moves and positions they're about, under a class that covered those moves, and as cues marked **Your instructor** next to the app's own. After a round that went wrong they lead the ideas for what to try next time, on the roll's card, in Study and under what to bring to your next class. A cue is picked by the move you tried or got caught with, then what went wrong, then the position. Where the lessons say nothing, you see only the app's own.
+
+A newer list updates the old one by each lesson's address, so nothing doubles up, and your notes and ticks stay. A list is JSON:
+
+```json
+{ "app": "elmoya-lessons", "name": "My class", "lessons": [
+  { "section": "Half guard", "title": "A lesson on the knee shield", "url": "https://…", "about": "One line on what it covers", "parts": [
+    { "title": "Knee shield", "video": "https://…", "at": ["Half guard|Bottom"], "moves": ["Knee shield"], "vs": ["Knee cut pass"],
+      "cues": [{ "text": "Your own short version of the tip", "why": ["Frames"] }] } ] } ] }
+```
+
+`at` is a position and your side, `moves` are Library names, `vs` is what the part defends against, and `why` names causes from the roll form. Write cues in your own words and link to the lesson for the rest. The rules live in `js/classnotes.js`, and `node tests/run-lessons.js` checks them.
 
 ## Moving your entries over from the claude.ai version
 

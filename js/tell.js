@@ -11,6 +11,8 @@ import { chainBuilder, loadChain, readChain, setChainStart } from './picker.js'
 import { chainSteps, fillDetails, hear, missChips } from './describe.js'
 import { nodeDepth, partnerProfile, seqById, sizeLabel, treeOrder } from './model.js'
 import { partnerPicker } from './partners.js'
+import { cuesForRoll } from './classnotes.js'
+import { coachChips } from './views/classnotes.js'
 
 export const TAPS = { worked: 'Worked', partial: 'Partly', broke: 'Broke down' }
 export const resultChips = (name, value = '') => `<div class="chips result-chips">${Object.entries(TAPS).map(([k, label]) =>
@@ -47,7 +49,7 @@ export function tellFields(k, r = {}, { it = '', hint = '', note = '', went = ''
     who: ask(k + 'who', fold('who', r, `${partnerPicker(k, r.partner, { label: 'Name', note })}
       <div class="grid2">${field('Their belt', selectEl(k + 'level', BELTS, r.level || 'Unknown'))}${field('Their size', selectEl(k + 'size', [{ value: '', label: 'Not noted' }, ...SIZES], r.size || ''))}</div>`)),
     why: ask(k + 'why', fold('why', r, chipsEl(k + 'reasons', REASONS, r.reasons || []), r.result === 'worked' ? 'hidden' : '')),
-    next: ask(k + 'next', fold('next', r, `<textarea name="${k}tryNext" rows="2" aria-label="${QUESTIONS.next}" placeholder="Crossface first, then cut">${esc(r.tryNext)}</textarea><div class="pick-chips" data-cues>${cues(r.reasons || [])}</div>`)),
+    next: ask(k + 'next', fold('next', r, `<textarea name="${k}tryNext" rows="2" aria-label="${QUESTIONS.next}" placeholder="Crossface first, then cut">${esc(r.tryNext)}</textarea><div data-cues>${cues(r)}</div>`)),
     more: `<details class="more" ${(r.styles || []).length || r.seqId || r.techId ? 'open' : ''}><summary>Their style, the sequence you ran</summary><div>
       <fieldset><legend>Their style</legend>${chipsEl(k + 'styles', STYLES, r.styles || [])}</fieldset>
       <div class="grid2">${field('Sequence you ran', selectEl(k + 'seqId', seqOptions(), r.seqId))}${field('Step it reached', `<select name="${k}nodeId">${stepOptions(r.seqId, r.nodeId)}</select>`)}</div>
@@ -56,8 +58,12 @@ export function tellFields(k, r = {}, { it = '', hint = '', note = '', went = ''
 }
 const again = label => `<button type="button" class="btn sm ghost" data-tell-again>${label}</button>`
 
-// A fix or two for each cause you tapped, ready to tap as the thing to try.
-const cues = reasons => reasons.flatMap(x => (FIXES[x]?.cues || []).slice(0, reasons.length > 1 ? 1 : 3)).slice(0, 4).map(c => `<button type="button" class="pick-chip" data-cue>${esc(c)}</button>`).join('')
+// Ready to tap as the thing to try: your instructor's cues for where it went wrong, then a fix or two for each cause.
+const fixes = reasons => reasons.flatMap(x => (FIXES[x]?.cues || []).slice(0, reasons.length > 1 ? 1 : 3)).slice(0, 4).map(c => `<button type="button" class="pick-chip" data-cue="${esc(c)}">${esc(c)}</button>`).join('')
+function cues(r) {
+  const coach = coachChips(cuesForRoll(r)), app = fixes(r.reasons || [])
+  return coach + (coach && app ? '<p class="flow-sub">Or a general fix</p>' : '') + (app && `<div class="pick-chips">${app}</div>`)
+}
 
 const ASKED = ['where', 'who', 'why', 'next']
 const boxOf = (form, k) => $(`[data-tell="${k}"]`, form)
@@ -103,6 +109,7 @@ function listen(form, k, replace = false) {
 function sumUp(form, k) {
   const now = answersNow(form, k)
   Object.keys(answers).forEach(q => { $('summary', partOf(form, k, q)).textContent = answers[q](now) || QUESTIONS[q] })
+  $('[data-cues]', partOf(form, k, 'next')).innerHTML = cues({ ...now, ...readChain($(`[data-chain="${k}"]`, form)), result: form.elements[k + 'result']?.value })
 }
 
 // Pressing Save on the telling screen shows what was heard first. Returns the question to go to, if any.
@@ -123,7 +130,6 @@ export function wireTell(form) {
     }
     // In the class form each round has its tap up in the list; the one on this screen is the same answer.
     if (name === 'went') $$(`input[name="${k}result"]`, form).forEach(i => { if (i.checked !== (i.value === value && e.target.checked)) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })) } })
-    if (name === 'reasons') $('[data-cues]', partOf(form, k, 'next')).innerHTML = cues(new FormData(form).getAll(k + 'reasons'))
     if (name === 'partner') fillFromPartner(form, k, value)
     if (name === 'seqId') {
       const seq = seqById(value)
@@ -134,7 +140,9 @@ export function wireTell(form) {
   })
   form.addEventListener('click', e => {
     const cue = e.target.closest('[data-cue]'), redo = e.target.closest('[data-tell-again]')
-    if (cue) { const box = $('textarea', cue.closest('.ask-part')); box.value = cue.textContent; box.dispatchEvent(new Event('change', { bubbles: true })) }
+    if (cue) { const box = $('textarea', cue.closest('.ask-part')); box.value = cue.dataset.cue; box.dispatchEvent(new Event('change', { bubbles: true })) }
+    // Moves you tap in change what's worth trying next.
+    if (e.target.closest('[data-ch],[data-go]')) $$('[data-tell]', form).forEach(box => sumUp(form, box.dataset.tell))
     if (redo) listen(form, redo.closest('[data-describe]').dataset.describe, true)
   })
 }

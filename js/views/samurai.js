@@ -7,6 +7,7 @@ import { nextPlan, todaysFocus } from '../loop.js'
 import { suggestion } from '../today.js'
 import { MATCH_MINUTES, PHASES, aGame, nextCompetition, runUp, samurai, startOf } from '../samurai.js'
 import { bjjCard, hurtLine } from './today.js'
+import { coachTip } from './classnotes.js'
 
 // The masks, half of each, cut like a stencil. The other half is the same paths mirrored. A samurai's helmet,
 // and the wide hat of an ashigaru, the foot soldier.
@@ -24,13 +25,13 @@ function track(c) {
 
 // Leads Home during the mode, in place of the usual card about your next class.
 export function samuraiCard() {
-  const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { text: plan.text, why: 'You planned this one' } : todaysFocus()[0]
+  const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { ...plan, why: 'You planned this one' } : todaysFocus()[0]
   const openers = aGame(c.t).filter(g => g.seq)
   return `<section class="today samurai ${s.kind}" aria-labelledby="sam-h">
     <div class="sam-head">${mask(SAMURAI)}<div><h2 class="w-lbl" id="sam-h">Shogun Mode</h2><p class="sam-days">${countdown(c)}</p></div></div>
     ${track(c)}
     ${c.days ? `<p class="small"><b>${c.phase.name}.</b> ${c.phase.line}</p>
-      ${idea ? `<div class="sam-bring"><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p></div>` : ''}
+      ${idea ? `<div class="sam-bring"><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p>${coachTip(idea)}</div>` : ''}
       <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>`
       : `<p><b>The training is done.</b> Trust your A-game.</p>${openers.length ? `<ul class="sam-openers">${openers.map(g => `<li><span class="w-lbl">${g.label}</span> ${esc(g.seq.name)}</li>`).join('')}</ul>` : ''}`}
     ${hurtLine()}

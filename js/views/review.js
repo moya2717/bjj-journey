@@ -9,6 +9,7 @@ import { logMode } from '../model.js'
 import { fold } from './hub.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { focusBlock, weekLine } from '../focus.js'
+import { spotOf } from '../classnotes.js'
 import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
 
 const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
@@ -99,7 +100,7 @@ export const actions = {
   'plan-focus': el => {
     const f = todaysFocus()[+el.dataset.i]
     if (!f) return
-    save({ ...S.settings, nextPlan: { text: f.text, techId: f.techId || '', seqId: f.seqId || '' } })
+    save({ ...S.settings, nextPlan: { text: f.text, techId: f.techId || '', seqId: f.seqId || '', k: f.k || spotOf(f.at), cause: f.cause || '' } })
     toast('Planned. It’s filled in when you log your next session.')
   },
   'clear-plan': () => { save({ ...S.settings, nextPlan: null }) },

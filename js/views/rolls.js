@@ -11,6 +11,8 @@ import { TAPS, fillFromPartner, readTell, resultChips, stepOptions, tellFields, 
 import { hydratePhotos } from '../photos.js'
 import { MOVE_OUTCOMES, logMode, nodePath, rollTechId, roundResults, seqById, sizeLabel, techById } from '../model.js'
 import { noteFor, partnerDatalist, partnerLinker } from '../partners.js'
+import { cuesForRoll } from '../classnotes.js'
+import { coachCues } from './classnotes.js'
 
 // Rolls has a few sides: your roll notes, your opponents with their stories and matchups.
 const sides = on => `<div class="seg roll-sides" role="group" aria-label="Show">${[['', 'Roll notes'], ['opponents', 'Opponents']].map(([k, label]) =>
@@ -68,6 +70,7 @@ export function rollCard(r) {
       </div>
       ${r.promoted && seqById(r.promoted.seqId) ? `<p class="promoted">Added to ${esc(seqById(r.promoted.seqId).name)}. <button class="link" data-act="open-seq" data-id="${r.promoted.seqId}">Open it</button></p>` : ''}
     </div>` : ''}
+    ${coachCues(cuesForRoll(r))}
     <div class="row-actions"><button class="btn sm ghost" data-act="edit-roll" data-id="${r.id}">Edit</button></div>
   </article>`
 }

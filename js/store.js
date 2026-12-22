@@ -2,7 +2,7 @@
 // The whole journal is loaded into memory at launch; every change writes through.
 
 const DB_NAME = 'bjj-journey'
-export const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'thought']
+export const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'thought', 'lesson']
 
 export const S = emptyState()
 

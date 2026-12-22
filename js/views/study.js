@@ -12,6 +12,8 @@ import { ANSWERS, PER_WEEK, scenarioLog, thisWeek } from '../scenarios.js'
 import { hydratePhotos } from '../photos.js'
 import { masteryButton } from './library.js'
 import { fold, more } from './hub.js'
+import { cuesOn } from '../classnotes.js'
+import { coachCues } from './classnotes.js'
 
 export function view() {
   return `<div class="page-head"><div><h1>Study</h1><p class="lede">Think through the rounds that went wrong, keep notes from what you watch, and fix what keeps going wrong.</p></div>
@@ -55,6 +57,7 @@ function scenarioCard() {
         ${sc.tryNext ? `<h3>Your plan</h3><p>${esc(sc.tryNext.text)} <span class="tag ${sc.tryNext.status === 'worked' ? 'good' : sc.tryNext.status === 'failed' ? 'bad' : ''}">${sc.tryNext.status === 'open' ? 'not tested yet' : sc.tryNext.status === 'worked' ? 'worked' : 'didn’t work'}</span></p>` : ''}
         ${sc.notes ? `<h3>Your note on this step</h3><p>${esc(sc.notes)}</p>` : ''}
         ${fix ? `<h3>Fix: ${esc(fix.reason)}</h3><ul class="small fix-list">${fix.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="small"><b>Drill:</b> ${esc(fix.drill)}</p>` : ''}
+        ${coachCues(sc.coach)}
         ${sc.next ? `<h3>What comes next</h3><p class="small muted">${esc(sc.next.from)}</p><ul class="small fix-list">${sc.next.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
         ${move ? `<div class="row-actions">
           <a class="btn sm ghost" href="${esc(move.link || videoSearch(move.name))}" target="_blank" rel="noopener noreferrer">${move.link ? 'My link' : 'Find videos'}</a>
@@ -145,6 +148,7 @@ function fixBody(reason) {
   return `<p style="margin:8px 0">${esc(f.summary)}</p>
     <h3>Common errors</h3><ul class="small fix-list">${f.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
     <h3>Cues to fix it</h3><ul class="small fix-list">${f.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+    ${coachCues(cuesOn(reason), 3, true)}
     <h3>Drill</h3><p class="small">${esc(f.drill)}</p>`
 }
 

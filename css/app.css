@@ -175,6 +175,14 @@ p{margin:0}
 .path{font-size:.9rem;color:var(--muted);margin-top:4px}
 .trynext{margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:.93rem}
 .status{font-size:.8rem;font-weight:650}
+.coach{margin:10px 0;padding:10px 12px;background:var(--surface-2);border-left:3px solid var(--mat);border-radius:var(--r-sm)}
+.coach a,.lesson-from a,.lesson-part a{color:var(--mat);font-weight:600}
+.coach .pick-chips{margin:6px 0 8px}
+.coach-by{color:var(--mat);font-size:.8rem;font-weight:700}
+.lesson-part{margin-top:12px;font-weight:600}
+.lesson-from+.lesson-from{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
+.lesson-intro{max-width:70ch;margin-bottom:4px}
+.lesson-tools{margin-top:18px}
 .status.open{color:var(--mat)}.status.worked{color:var(--worked)}.status.failed{color:var(--broke)}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:end}
 .filters .field{min-width:160px;margin:0}

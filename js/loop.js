@@ -27,7 +27,7 @@ export const liveRollSeqs = () => S.seq.map(s => {
 // position (or your own words) follow. Without one, what your log suggests, most specific first.
 export const focusIdeas = () => cached('focusIdeas', () => {
   const b = focusBlock(), here = b && isHere(b.k)
-  const goals = b ? b.goals.filter(g => g.rating < 3).slice(0, 3).map(g => ({ text: g.text, goalId: g.id, techId: '', seqId: '', why: `${b.name}, ${weekLine(b).toLowerCase()}` })) : []
+  const goals = b ? b.goals.filter(g => g.rating < 3).slice(0, 3).map(g => ({ text: g.text, goalId: g.id, k: b.k, techId: '', seqId: '', why: `${b.name}, ${weekLine(b).toLowerCase()}` })) : []
   // A gap you picked on My game, for two weeks.
   const gap = S.settings.gameFocus, picked = gap?.text && gap.set >= daysAgo(13) ? [{ text: gap.text, techId: gap.techId || '', seqId: '', why: 'A gap in your game' }] : []
   return [...picked, ...goals, ...logIdeas(b?.k.split('|')[0]).filter(f => !b || !f.at || here(f.at))]
@@ -45,7 +45,7 @@ function logIdeas(position) {
   const spot = badSpots(daysAgo(59)).groups[0]
   if (spot) {
     const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
-    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, techId: '', seqId: '', why: `Your top problem spot, ${spot.n} breakdowns in 60 days` })
+    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, cause, techId: '', seqId: '', why: `Your top problem spot, ${spot.n} breakdowns in 60 days` })
   }
   // A move you use that's one step from its next mastery level, the most used first. Solo drills don't count.
   const move = myTechs().filter(t => t.type !== 'Movement' && (!position || t.position === position)).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
@@ -63,7 +63,7 @@ export const recentNotes = (key, days) => S.session.filter(s => s.date >= daysAg
 // focus, then the ideas above.
 export const todaysFocus = () => cached('todaysFocus', () => {
   const wf = weekFocus(), blade = nextBlade(), seen = new Set()
-  return [...(blade ? [blade] : []), ...(wf ? [{ ...wf, why: 'Your focus this week' }] : []), ...focusIdeas()].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
+  return [...(blade ? [blade] : []), ...(wf ? [{ ...wf, k: wf.goalId ? focusBlock()?.k : '', why: 'Your focus this week' }] : []), ...focusIdeas()].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
 })
 
 // The plan waiting for your next session log, if you picked one.

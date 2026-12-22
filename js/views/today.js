@@ -5,13 +5,14 @@ import { field, openSheet, radioChips } from '../sheet.js'
 import { nextPlan, todaysFocus } from '../loop.js'
 import { RACES, nextRace, races, suggestion } from '../today.js'
 import { activeInjuries, duration, injuryName } from '../body.js'
+import { coachTip } from './classnotes.js'
 
 // Ashigaru Mode puts its own head on the card.
 export function bjjCard(head = '') {
-  const s = suggestion(), plan = nextPlan(), idea = plan ? { text: plan.text, why: 'You planned this one' } : todaysFocus()[0]
+  const s = suggestion(), plan = nextPlan(), idea = plan ? { ...plan, why: 'You planned this one' } : todaysFocus()[0]
   return `<section class="today ${head && 'samurai'} ${s.kind}" aria-labelledby="today-h">${head}
     <div class="history-head"><p class="w-lbl">Bring to your next class</p>${nextEvent()}</div>
-    ${idea ? `<div><h2 id="today-h">${esc(idea.text)}</h2><p class="small muted">${esc(idea.why)}</p></div>` : '<h2 id="today-h">One thing to fix</h2><p class="small muted">Answer the questions after class, and what you want to fix waits for you here.</p>'}
+    ${idea ? `<div><h2 id="today-h">${esc(idea.text)}</h2><p class="small muted">${esc(idea.why)}</p></div>${coachTip(idea)}` : '<h2 id="today-h">One thing to fix</h2><p class="small muted">Answer the questions after class, and what you want to fix waits for you here.</p>'}
     <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>
     ${hurtLine()}
     <button class="card-link" data-act="tab" data-view="focus">Your focus and other ideas</button>
