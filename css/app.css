@@ -1747,7 +1747,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 :root:is([data-palette="grime"],[data-palette="ashigaru"]) :is(.page-head,.sub-head) h1{padding:7px 36px 8px 14px;margin-left:-6px;color:var(--mat-ink)}
 :root:is([data-palette="grime"],[data-palette="ashigaru"]) :is(.page-head,.sub-head) h1::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--mat);-webkit-mask:url(../img/brush.png) 0 0/100% 100%;mask:url(../img/brush.png) 0 0/100% 100%}
 :root:is([data-palette="grime"],[data-palette="ashigaru"]) .top::after{-webkit-mask:url(../img/drips.svg) 0 -1px/390px 24px repeat-x;mask:url(../img/drips.svg) 0 -1px/390px 24px repeat-x}
-:root:is([data-palette="grime"],[data-palette="ashigaru"]) .btn:not(.ghost):not(.danger):not(.done),#way-in .btn{position:relative;z-index:0;background:none;border-color:transparent;box-shadow:none;color:var(--mat-ink);font-weight:750}
+:root:is([data-palette="grime"],[data-palette="ashigaru"]) .btn:not(.ghost):not(.danger):not(.done),#way-in .btn{position:relative;z-index:0;background:color-mix(in srgb,var(--mat) 74%,var(--surface));border-color:transparent;box-shadow:none;color:var(--mat-ink);font-weight:750}
 :root:is([data-palette="grime"],[data-palette="ashigaru"]) .btn:not(.ghost):not(.danger):not(.done)::before,#way-in .btn::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:3px;background:var(--mat);-webkit-mask:url(../img/worn.png) 0 -205px/300px;mask:url(../img/worn.png) 0 -205px/300px}
 
 /* Arcade: a coin-op cabinet. Pixel type with a hard shadow, scanlines, buttons that press in and a health bar. */
