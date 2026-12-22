@@ -144,6 +144,7 @@ function buildIndex(techs, personal) {
   techs.forEach(t => shortNames(t.name).forEach(p => add(p, [t.id], 0.9, 'short')))
   techs.forEach(t => (t.aliases || []).forEach(a => add(phraseKey(a), [t.id], 0.95, 'alias')))
   Object.entries(ALIASES).forEach(([p, names]) => add(phraseKey(p), names.map(n => byName[n]?.id).filter(Boolean), GENERIC.has(p) ? 0.5 : 0.95, 'alias'))
+  GENERIC.forEach(p => { if (phrases.has(p)) phrases.get(p).conf = 0.5 })
   Object.entries(personal || {}).forEach(([p, id]) => { if (techs.some(t => t.id === id)) phrases.set(phraseKey(p), { p: phraseKey(p), ids: [id], conf: 1, src: 'yours', n: phraseKey(p).split(' ').length, order: {} }) })
   const fixes = Object.entries(FIXES).map(([from, to]) => [from.split(' '), to.split(' ')]).sort((a, b) => b[0].length - a[0].length)
   const vocab = new Set([...phrases.keys(), ...Object.keys(POS_WORDS)].flatMap(p => p.split(' ')))
@@ -331,6 +332,9 @@ function choose(ev, now, index, usage) {
       if (fits(t, { pos: now.pos, role: side })) s += 1
     }
     if (t.type === 'Movement') s -= 3
+    // "An armbar" isn't a flying one unless you say so.
+    const fancy = /^(flying|inverted|spinning|step-over)/i.exec(t.name)
+    if (fancy && !ev.phrase.includes(fancy[0].toLowerCase().split('-')[0])) s -= 2.5
     return s
   }
   const ranked = ev.ids.map(id => [id, score(id)]).sort((a, b) => b[1] - a[1])
