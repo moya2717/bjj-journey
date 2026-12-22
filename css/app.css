@@ -1122,7 +1122,7 @@ dialog.viewer::backdrop{background:#000}
 .radar .spoke{stroke:var(--line)}
 .radar .now{fill:color-mix(in srgb,var(--neon) 30%,transparent);stroke:var(--neon);stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--neon) calc(60% * var(--glow-strength)),transparent))}
 .radar .then{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
-.radar .caught{fill:color-mix(in srgb,var(--broke) 14%,transparent);stroke:color-mix(in srgb,var(--broke) 45%,transparent);stroke-width:1}
+.radar .caught{stroke:var(--broke);stroke-width:5;stroke-linecap:round}
 .radar text{font-size:12px;font-weight:700;fill:var(--ink)}
 .radar text .v{font-weight:800;fill:var(--neon-2)}
 .radar.mini{width:100%;height:56px;margin:2px 0}
@@ -1130,7 +1130,7 @@ dialog.viewer::backdrop{background:#000}
 .key .rk-now,.key .rk-then,.key .rk-caught{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .key .rk-now{background:color-mix(in srgb,var(--neon) 45%,transparent);border:1.5px solid var(--neon)}
 .key .rk-then{border:1.5px dashed var(--muted)}
-.key .rk-caught{background:color-mix(in srgb,var(--broke) 20%,transparent)}
+.key .rk-caught{height:5px;background:var(--broke)}
 
 /* Simple or Advanced: the quiet switch at the bottom of a screen */
 

@@ -75,7 +75,7 @@ function side(a, grew) {
     <p class="side-head"><b>${esc(a.label)}</b><span class="side-v">${a.v}</span><span class="small muted">${grew && a.v !== a.then ? `${a.then} three months ago` : 'out of 100'}</span></p>
     <h3>What would grow it</h3><ul class="list">${pushes(a).map(p => move(p, p.how, `<b class="to">${a.v} → ${p.to}</b>`)).join('')}</ul>
     ${a.top.length ? `<h3>What’s behind it</h3><ul class="list">${a.top.map(m => move(m, behind(m), '<span aria-hidden="true">›</span>')).join('')}</ul>` : ''}
-    <p class="small side-patch">${dot(patch)}${patch.got ? `${cap(patch.thing(patch.got - 1))} is on your fighter.` : `No ${a.label.toLowerCase()} patch yet.`}${patch.next ? ` ${plural(patch.left, `more ${patch.one}`, `more ${patch.many}`)} drilling or landing one ${patch.got ? 'and it grows' : 'and it’s sewn on'}.` : ''}</p>
+    <p class="small side-patch">${dot(patch)}${patch.got ? `The ${a.label.toLowerCase()} patch is on your fighter.` : `No ${a.label.toLowerCase()} patch yet.`}${patch.next ? ` ${plural(patch.left, `more ${patch.one}`, `more ${patch.many}`)} drilling or landing one ${patch.got ? 'and it grows' : 'and it’s sewn on'}.` : ''}</p>
     ${a.traps.length ? `<p class="small side-traps">Partners catch you with ${a.traps.map(m => `<b>${esc(m.tech.name.toLowerCase())}</b> (${plural(m.caught, 'time')})`).join(' and ')}.</p>` : ''}</div>`
 }
 

@@ -92,7 +92,7 @@ function moreStats() {
 // Sparkline points are { label, v, text }: what a tap on one bar says. Only roll rates are ever missing.
 const pts = (list, v, text = String) => list.map(x => ({ label: x.label, v: v(x), text: v(x) == null ? 'no rolls' : text(v(x)) }))
 const TILES = {
-  load: ['Training load', () => { const t = loadTrend(); return [t.now, t.ratio == null ? 'this week so far' : `${pct(t.ratio)} of usual`, pts(loadWeeks(8), w => w.total, v => `load ${v}`), t.spike ? 'warn' : ''] }],
+  load: ['Training load', () => { const t = loadTrend(); return [t.now.toLocaleString(), t.ratio == null ? 'this week so far' : `${pct(t.ratio)} of usual`, pts(loadWeeks(8), w => w.total, v => `load ${v}`), t.spike ? 'warn' : ''] }],
   runs: ['Running', () => { const r = runStats(); return [`${fmtDist(r.week.dist)}<small> ${r.unit}</small>`, r.n ? `this week · ${plural(r.month.n, 'run')} this month` : 'log a run', r.n ? pts(r.weeks.slice(-8), w => w.counts[0], v => `${fmtDist(v)} ${r.unit}`) : null] }],
   games: ['Positional rounds', () => { const r = rounds(daysAgo(29)), tries = sum(r, 'tries'), weak = roundSpots(daysAgo(59)).filter(s => s.tries >= 4).sort((a, b) => a.rate - b.rate)[0]; return [tries ? pct(sum(r, 'wins') / tries) : '—', weak ? 'weakest · ' + esc(spotName(weak.position, weak.side)) : tries ? 'scored, 30 days' : 'log a sparring game', pts(roundMonths(6), m => m.v, pct)] }],
   success: ['Roll success', () => { const s = monthlySeries(6), cur = s.at(-1).rate ?? s.filter(x => x.rate != null).at(-1)?.rate; return [pct(cur), 'by month', pts(s, x => x.rate, pct)] }],

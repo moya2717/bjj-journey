@@ -146,7 +146,7 @@ export function sparkBars(points) {
 }
 
 // A radar of your game: one spoke per axis (values 0–100), a lit shape for now, an optional dashed
-// shape from before and a faint one for where partners catch you. A tiny starter shape shows
+// shape from before and a red bar along each side where partners catch you. A tiny starter shape shows
 // before there's anything logged, so the chart always reads as something to grow.
 export function radar(axes, { mini = false, then = false, caught = false, pick } = {}) {
   const W = mini ? 100 : 340, H = mini ? 72 : 300, cx = W / 2, cy = H / 2 + (mini ? 0 : 4), R = mini ? 32 : 88, n = axes.length
@@ -157,9 +157,9 @@ export function radar(axes, { mini = false, then = false, caught = false, pick }
   return `<svg class="radar ${mini ? 'mini' : ''}" viewBox="0 0 ${W} ${H}" ${mini ? 'aria-hidden="true"' : `role="group" aria-label="${esc('Your game, out of 100: ' + label)}"`}>
     ${[25, 50, 75, 100].map(v => `<polygon class="ring" points="${shape(() => v)}"></polygon>`).join('')}
     ${axes.map((a, i) => { const [x, y] = at(i, 100); return `<line class="spoke" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"></line>` }).join('')}
-    ${caught ? `<polygon class="caught" points="${shape(a => a.caught)}"></polygon>` : ''}
     ${then ? `<polygon class="then" points="${shape(a => a.then)}"></polygon>` : ''}
     <polygon class="now" points="${shape(a => Math.max(10, a.v))}"></polygon>
+    ${caught ? axes.map((a, i) => { const [x, y] = at(i, a.caught); return a.caught ? `<line class="caught" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"></line>` : '' }).join('') : ''}
     ${axes.map((a, i) => { const [x, y] = at(i, 116), anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end', top = y < cy - 4
       // Each side's slice of the chart, out past its label, is its tap target.
       const out = mini ? 110 : 150, wedge = [[cx, cy], ...[-0.5, -0.25, 0, 0.25, 0.5].map(d => at(i + d, out))].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')
