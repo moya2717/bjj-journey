@@ -1700,6 +1700,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .room-next{padding:8px 18px 4px}
 
 /* ---------- Power level, forms and achievements ---------- */
+.power-lv{gap:3px}
 .power-lv b{font-size:2rem}
 :root[data-palette="contender"] .power-lv b{font-size:1.5rem}
 .room-next b{color:var(--ink)}
