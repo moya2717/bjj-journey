@@ -109,7 +109,7 @@ The big number on your fighter's card, and the page behind it: ten forms from Fi
 | **Getting back up** | A better round after a rough one 50, an escape 30, writing down what went wrong 20 (each once a day), and 150 for coming back after two weeks away |
 | **Big days** | A competition 500 and 50 a match, a race 300, a half marathon or longer 500, a stripe 250, a belt 1,000. The result never matters |
 
-A seventh day in a row earns less than resting does, the week before a race or a competition counts in full whether you train or not, and nothing runs down while you're away. When you reach a new form it fills the screen once; the first time, it counts up everything you'd already logged. In Live roll the energy is around you while you're on your feet and flares when you score, and your power stands next to your partner's. Theirs is how hard they are for you, put as a number, and neither changes the odds.
+A seventh day in a row earns less than resting does, the week before a race or a competition counts in full whether you train or not, and nothing runs down while you're away. When you reach a new form it fills the screen once; the first time, it counts up everything you'd already logged. In Live roll the energy stands around you on your feet, spreads low on the ground and flares when you score, and your power stands next to your partner's. Theirs is how hard they are for you, put as a number, and neither changes the odds.
 
 Power isn't your BJJ level. The level says how much jiu-jitsu you know, and lives on the Skill tree. The rules are in `js/power.js`, the screens in `js/views/power.js`, the energy in `js/aura.js`, and `node tests/run-power.js` checks them. The only thing saved is the last form you were shown (`settings.risen`).
 

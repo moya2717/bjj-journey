@@ -142,21 +142,21 @@ export function draw(now = 0, dt = 0) {
   ctx.scale(cam.z, cam.z)
   ctx.translate(-cam.x, -cam.y)
   drawMat()
-  const lit = energy && around(bodies[0].p, now)
-  if (lit) aura.back(ctx, lit)
+  if (energy) around(bodies[0].p, now, aura.back)
   drawPair(bodies, s, s.mood)
-  if (lit) aura.front(ctx, lit)
+  if (energy) around(bodies[0].p, now, aura.front)
   marker(bodies[0].p)
   drawFx(dt, false)
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   drawFx(dt, true)
 }
 
-// Your energy, all of it while you're on your feet and down to the glow on the mat once it goes to the ground. It flares
-// when you score.
-function around(p, now) {
-  const up = clamp((p[5] - p[3] - 14) / 22, 0, 1), form = Math.round(mix(Math.min(1, energy.form), energy.form, up))
-  return { ...energy, form, x: p[4], y: FLOOR - 3, now: still() ? 0 : now, k: Math.min(1, .5 + crowd * .5) }
+// Your energy stands around you while you're on your feet and spreads low and wide on the ground. It flares when you score.
+function around(p, now, which) {
+  const up = clamp((p[5] - p[3] - 14) / 22, 0, 1), xs = [p[0], p[4], p[14], p[18]], x = mix((Math.min(...xs) + Math.max(...xs)) / 2, p[4], up)
+  ctx.save(); ctx.translate(x, FLOOR - 3); ctx.scale(mix(1.45, 1, up), mix(0.56, 1, up))
+  which(ctx, { ...energy, x: 0, y: 0, now: still() ? 0 : now, k: Math.min(1, 0.72 + crowd * 0.4) })
+  ctx.restore()
 }
 
 // A small arrow over your head, so you never lose yourself in a scramble.
