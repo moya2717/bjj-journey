@@ -33,7 +33,7 @@ Send them the same address and these install steps. Everyone's journal is separa
 
 ## Finding your way around
 
-The bar at the bottom has four sections around one **+** button, which logs anything: a class, run, lift, ski day or thought. A section has at most three tabs, and the other screens open from inside them:
+The bar at the bottom has four sections around one **+** button, which logs anything: a class, round, run, lift, ski day or thought. A section has at most three tabs, and the other screens open from inside them:
 
 | Section | Tabs | Opens from inside |
 |---|---|---|
@@ -105,6 +105,10 @@ It counts each session once and says so when your log, or your classes or runs, 
 ## Logging
 
 A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Fighter → Settings**.
+
+**A round, by telling it.** Tap **+ → Round**, or a round's number in the class form, and say what happened: type it, or use the mic on your keyboard, run-on sentences and all. The next screen shows what it heard: how it went, the moves in order, who it was with, what went wrong and what you'll try next time. Tap a move to switch landed, tried or caught by, tap **Change** on a line to fix it, and save. It then asks only for what you left out, and you can skip that. Rather not write? **I'd rather tap through it** asks one question at a time.
+
+Your words are kept as the note. The reading happens on the phone, by matching words, so it can mishear: a move it isn't sure of asks “Did you mean…” and remembers your answer. A move in “next time I'll try…” isn't logged as one you did. The rules live in `js/parse.js` (moves) and `js/lessons.js` (why and what's next), the screens in `js/tell.js`. `node tests/run-parse.js --talked` and `node tests/run-tell.js` check them on made-up rounds.
 
 ## One focus
 

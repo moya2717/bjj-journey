@@ -8,7 +8,8 @@ import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../note
 import { hasDetail, logMode, rollMoves, roundResults, techById } from '../model.js'
 import { heatLevel } from '../charts.js'
 import { addPhotos, removePhotos, hydratePhotos, openViewer, photoURL } from '../photos.js'
-import { movesUsed, partnerDatalist, readTell, resultChips, tellFields, tellSteps, wireTell } from './rolls.js'
+import { movesUsed, partnerDatalist } from './rolls.js'
+import { readTell, resultChips, tellFields, tellSteps, unchecked, wireTell } from '../tell.js'
 import { partnerLinker } from '../partners.js'
 import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } from './rounds.js'
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
@@ -240,21 +241,20 @@ function repRow(i, rep = { techId: 'c:shrimp', count: '' }) {
 
 const roundTap = (i, result) => `<div class="tap-round" data-tap="${i}" role="group" aria-label="Round ${i + 1}"><span>Round ${i + 1}</span>${resultChips(`r${i}_result`, result)}</div>`
 
-function toldRound(i, hint) {
-  const t = tellFields(`r${i}_`, {}, { it: `round ${i + 1}`, hint })
+function toldRound(i, hint, result) {
+  const t = tellFields(`r${i}_`, { result }, { it: `round ${i + 1}`, hint, went: resultChips(`r${i}_went`, result), rated: !!result })
   return `<div class="ql-roll" data-row="${i}"><div class="ql-roll-head"><h3>Round ${i + 1}</h3><button type="button" class="mini" data-remove-row>Remove</button></div>
-    ${t.who}${t.where}${t.what}${t.next}${ask(`r${i}_again`, '<button type="button" class="link small" data-again>Tell me about another round</button>')}${t.more}</div>`
+    ${t.tell}${t.heard}${t.went}${t.where}${t.who}${t.why}${t.next}${ask(`r${i}_again`, '<button type="button" class="link small" data-again>Tell me about another round</button>')}${t.more}</div>`
 }
 
 // The rows follow the number of rounds you set, the question about the best one follows your taps.
 function wireYourRounds(form, { hint, usual, done, goTo }) {
   const taps = $('#s-taps', form), told = $('#s-rolls', form), pick = $('[data-pick]', form), number = form.elements.rounds
-  const rated = () => $$('[data-tap]', taps).filter(t => $('input:checked', t)).map(t => +t.dataset.tap)
+  const rounds = () => $$('[data-tap]', taps).map(t => +t.dataset.tap).filter(i => !done.includes(i + 1)), rated = () => $$('[data-tap]', taps).filter(t => $('input:checked', t)).map(t => +t.dataset.tap)
   const picks = () => {
-    // Every round has its place from the start, so nothing moves under your thumb as you tap.
-    const all = $$('[data-tap]', taps).map(t => +t.dataset.tap).filter(i => !done.includes(i + 1)), can = rated(), on = $$('[data-row]', told).map(r => +r.dataset.row)
+    const all = rounds(), on = $$('[data-row]', told).map(r => +r.dataset.row)
     pick.hidden = !all.length
-    $('[data-picks]', pick).innerHTML = all.map(i => `<button type="button" class="pick-chip" data-tell="${i}" aria-label="Tell about round ${i + 1}" aria-pressed="${on.includes(i)}" ${can.includes(i) ? '' : 'disabled'}>${i + 1}${on.includes(i) ? ' ✓' : ''}</button>`).join('')
+    $('[data-picks]', pick).innerHTML = all.map(i => `<button type="button" class="pick-chip" data-tell="${i}" aria-label="Tell about round ${i + 1}" aria-pressed="${on.includes(i)}">${i + 1}${on.includes(i) ? ' ✓' : ''}</button>`).join('')
   }
   const rows = (wanted = +number.value) => {
     const n = Math.min(40, Math.max(wanted, ...rated().map(i => i + 1))), now = $$('[data-tap]', taps)
@@ -271,15 +271,13 @@ function wireYourRounds(form, { hint, usual, done, goTo }) {
     if (!tell) return
     const i = +tell.dataset.tell
     if (!$(`[data-row="${i}"]`, told)) {
-      told.insertAdjacentHTML('beforeend', toldRound(i, hint))
-      // The questions word themselves by how the round went.
-      $(`[data-tap="${i}"] input:checked`, taps).dispatchEvent(new Event('change', { bubbles: true }))
+      told.insertAdjacentHTML('beforeend', toldRound(i, hint, form.elements[`r${i}_result`].value))
       picks()
     }
-    goTo(`r${i}_who`)
+    goTo(`r${i}_tell`)
   })
   rows(+number.value || usual)
-  return { picks, left: () => rated().some(i => !done.includes(i + 1) && !$(`[data-row="${i}"]`, told)) }
+  return { picks, left: () => rounds().some(i => !$(`[data-row="${i}"]`, told)) }
 }
 
 export const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
@@ -289,7 +287,7 @@ export const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? 
 function classQuestions(form, left) {
   const rows = $$('[data-row]', form).map(row => +row.dataset.row), went = i => form.elements[`r${i}_result`]?.value
   const told = rows.flatMap((i, j) => {
-    const steps = tellSteps(`r${i}_`, went(i))
+    const steps = tellSteps(form, `r${i}_`)
     if (left() && j === rows.length - 1) steps.at(-1).push(`r${i}_again`)
     return steps
   })
@@ -330,7 +328,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
     ${step(2, 'Your rounds', ask('rounds', `<fieldset><legend>How did your rounds go?</legend><p class="hint">Skip any you don’t remember.</p>
         <div class="tap-rounds" id="s-taps">${roundResults(s).map((x, i) => roundTap(i, x)).join('')}</div>
         <button type="button" class="link small" data-one-more>One more round</button></fieldset>
-      <fieldset data-pick hidden><legend>Which one taught you the most?</legend><p class="hint">Tap its number for a few questions about just that one, or save.</p><div class="round-picks" data-picks></div></fieldset>`) + `
+      <fieldset data-pick hidden><legend>Want to tell me about one?</legend><p class="hint">Tap its number and say what happened. I’ll fill in the rest.</p><div class="round-picks" data-picks></div></fieldset>`) + `
       ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${r.round ? `Round ${r.round}: ` : ''}${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit what you told about a round from the journal.</p></div>` : ''}
       <div class="ql-rolls" id="s-rolls"></div>`)}
     ${step(3, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
@@ -422,7 +420,9 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       const said = t => t.position || t.what || t.tryNext || t.seqId || t.techId || t.reasons.length || t.styles.length
       const told = $$('[data-row]', form).map(row => [+row.dataset.row, readTell(fd, form, `r${row.dataset.row}_`, went(row.dataset.row))]).filter(([i, t]) => said(t) || fd.get(`r${i}_partner`).trim())
       const missing = told.find(([, t]) => !t.result)
-      if (missing) { $('#form-error').textContent = `Tap how round ${missing[0] + 1} went, or remove it.`; return false }
+      const look = unchecked(form)
+      if (look) { guide.go(look); return false }
+      if (missing) { $('#form-error').textContent = `Tap how round ${missing[0] + 1} went, or remove it.`; guide?.go(`r${missing[0]}_went`); return false }
       // A game block nobody touched is left out; one with anything in it needs its goes counted.
       const games = $$('[data-game-row] [data-round]', form).map(box => [box.dataset.round, readRound(fd, box)]).filter(([, r]) => r.tries || r.moves.length || r.note || r.partner)
       const played = games.map(([, r]) => r)
@@ -601,11 +601,12 @@ function logSheet(date = UI.view === 'journal' ? UI.calDay : '') {
   const item = (act, label, small, extra = '') => `<button type="button" class="dojo-row" data-act="${act}" data-date="${date}" ${extra}><span><b>${label}</b><span class="small muted">${small}</span></span><span aria-hidden="true">›</span></button>`
   openSheet(date && date !== today() ? `Log for ${fmtDateLong(date)}` : 'Log', `<div class="stack log-menu">
     ${item('new-session', 'Class', 'BJJ, with your notes and rolls')}
+    ${item('new-roll', 'Round', 'Say what happened, and it fills in the rest')}
     ${item('new-run', 'Run', 'Distance, time and effort')}
     ${item('new-lift', 'Lift', 'Sets, reps and weight')}
     ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}
     ${item('new-thought', 'Thought', 'Your own journal, about anything')}</div>
-    <div class="row-actions log-more"><button type="button" class="link small" data-act="new-roll">One roll</button><button type="button" class="link small" data-act="new-round">Positional round</button><button type="button" class="link small" data-act="new-activity" data-date="${date}">Another activity</button></div>`)
+    <div class="row-actions log-more"><button type="button" class="link small" data-act="new-round">Positional round</button><button type="button" class="link small" data-act="new-activity" data-date="${date}">Another activity</button></div>`)
 }
 
 export const actions = {

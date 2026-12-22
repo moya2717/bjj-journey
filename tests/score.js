@@ -1,16 +1,17 @@
 // Scores the parser on the cases: move recall (expected moves it found), outcomes, order and start.
 import { CATALOG } from '../js/catalog.js'
 import { parseRoll } from '../js/parse.js'
-import { BLIND, CASES, HELD_OUT } from './parse-cases.js'
+import { lessonsIn } from '../js/lessons.js'
+import { BLIND, CASES, HELD_OUT, TALKED } from './parse-cases.js'
 
 const idOf = name => CATALOG.find(t => t.name === name)?.id || '?' + name
 const nameOf = id => CATALOG.find(t => t.id === id)?.name || id
 
-export { BLIND, CASES, HELD_OUT }
+export { BLIND, CASES, HELD_OUT, TALKED }
 export function runCases(cases = CASES, techs = CATALOG) {
   let expected = 0, found = 0, outcomes = 0, extra = 0, starts = 0, inOrder = 0
   const rows = cases.map(c => {
-    const got = parseRoll(c.text, { techs })
+    const got = parseRoll(lessonsIn(c.text).story, { techs })
     const ids = got.chain.map(m => m.techId), want = c.chain.map(([n, o]) => [idOf(n), o])
     const hits = want.filter(([id]) => ids.includes(id))
     expected += want.length; found += hits.length

@@ -14,9 +14,9 @@
 <p>Each sentence is parsed against the built-in move library. Recall is the share of expected moves found.</p>
 <div id="out">Running…</div>
 <script type="module">
-  import { BLIND, CASES, HELD_OUT, runCases } from './score.js'
+  import { BLIND, CASES, HELD_OUT, TALKED, runCases } from './score.js'
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-  document.getElementById('out').innerHTML = [['Tuned suite', CASES], ['Held out', HELD_OUT], ['Blind', BLIND]].map(([title, cases]) => {
+  document.getElementById('out').innerHTML = [['Tuned suite', CASES], ['Held out', HELD_OUT], ['Blind', BLIND], ['Said out loud', TALKED]].map(([title, cases]) => {
     const { rows, summary: s } = runCases(cases)
     return `<h2>${title}: ${s.recall}% move recall, ${s.outcomes}% outcomes, ${s.passed}/${s.cases} chains right</h2><ol>${rows.map(r =>
       `<li class="${r.ok ? 'ok' : 'fail'}">${esc(r.text)}<br><small>want: ${esc(r.want.join(' → '))}<br>got: ${esc(r.got.join(' → '))} [${esc(r.start)}]</small></li>`).join('')}</ol>`

@@ -1598,9 +1598,20 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .sheet-form:has([data-asking]) .sheet-progress{display:none}
 .ask-all{align-self:center;min-height:44px}
 .sheet-body[data-asking] .ql-roll{border:0;padding:0;background:none}
-.sheet-body[data-asking] .partner-pick>.field:first-child>.field-label{font-size:1.25rem;font-weight:750;line-height:1.25;margin-bottom:10px;color:var(--ink)}
-/* What went wrong comes first; the box under it is an extra. */
-.sheet-body[data-asking] [data-why]:not([hidden])+.field>.field-label{font-size:1rem;margin-bottom:4px}
+/* Telling about a round: your words, what was heard in them, and each answer folded to one line. */
+.sheet-body[data-asking] .tell>.field>.field-label{font-size:1.25rem;font-weight:750;line-height:1.25;margin-bottom:10px;color:var(--ink)}
+.tell{display:flex;flex-direction:column;gap:12px}
+.tell textarea{min-height:150px}
+.tell>.link{align-self:center;min-height:44px}
+.sheet-body:not([data-asking]) [data-tap-through],[data-heard]:empty,.ask-part:has(>[data-heard]:empty),.ask-part:has(>details[hidden]){display:none}
+[data-heard]{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.tell-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:650;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.tell-fold>summary::-webkit-details-marker{display:none}
+.tell-fold:not([open]){border-top:1px solid var(--line);padding-top:4px}
+.tell-fold:not([open])>summary::after{content:"Change";flex:none;color:var(--mat);font-size:.9rem}
+.tell-fold>div{display:flex;flex-direction:column;gap:14px}
+.sheet-body[data-asking] .tell-fold[open]>summary{font-size:1.25rem;font-weight:750;line-height:1.25}
+.sheet-body[data-asking] .ask-part legend:has(+.chain>.flow){display:none}
 .sheet-body:not([data-asking]) [data-again]{display:none}
 .ask-part>.link{align-self:center;min-height:44px}
 /* Your rounds, one tap each */

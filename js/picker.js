@@ -241,6 +241,10 @@ function positionStep(state) {
 
 function builderHtml(state) {
   if (!state.pos || state.picking) return positionStep(state)
+  // What your own words came to: the flow to check, and the rest of the builder a tap away.
+  if (state.brief) return `${flowHtml(state, true)}${unsureHtml(state)}
+    <p class="hint">${state.steps.some(s => s.techId) ? 'Tap a move to switch landed, tried or caught by.' : 'No moves in that, only where it was.'}</p>
+    <div><button type="button" class="btn sm ghost" data-ch="full">Add a move or change the start</button></div>`
   const { now } = replay(state), them = theirs(now)
   const mine = suggest(now, state.steps).map(techById), theirsList = suggest(them, state.steps).slice(0, 6).map(techById)
   const shown = state.more ? 24 : 8, myMoves = state.steps.filter(s => s.techId).length
@@ -283,8 +287,8 @@ function update(box, state) {
 }
 
 // A chain the describer built from your words replaces what the builder had.
-export function loadChain(box, { pos, role, steps }) {
-  update(box, { ...stateOf(box), pos, role, steps, picking: false, saved: false, more: false })
+export function loadChain(box, { pos, role, steps, brief = false }) {
+  update(box, { ...stateOf(box), pos, role, steps, brief, picking: false, saved: false, more: false })
 }
 
 // A sequence picked elsewhere in the form sets where the chain starts, unless moves are already in.
@@ -339,6 +343,7 @@ export function wireChains(form) {
       case 'undo': state.steps.pop(); return update(box, { ...state, saved: false })
       case 'drop': state.steps.splice(i, 1); return update(box, { ...state, saved: false })
       case 'cycle': state.steps[i].outcome = OUTCOME_NEXT[state.steps[i].outcome] || 'landed'; return update(box, { ...state, saved: false })
+      case 'full': return update(box, { ...state, brief: false })
       case 'more': return update(box, { ...state, more: true })
       case 'add': return addStep(box, state, btn.dataset.id, btn.dataset.who)
       case 'browse': return findMove({ title: 'Add a move', near: replay(state).now, onPick: id => id && addStep(box, stateOf(box), id, 'me') })

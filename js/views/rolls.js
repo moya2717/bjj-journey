@@ -1,17 +1,16 @@
 import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
-import { BELTS, POSITIONS, REASONS, RESULTS, SIZES, STYLES } from '../vocab.js'
-import { FIXES } from '../fixes.js'
+import { POSITIONS, RESULTS } from '../vocab.js'
 import { $, $$, byDateDesc, esc, fmtDate, fmtDateLong, newId, posRole, toast, today, trunc } from '../util.js'
-import { ask, askOneByOne, field, selectEl, chipsEl, techSelect, openSheet, wireUntoggle } from '../sheet.js'
+import { ask, askOneByOne, field, selectEl, techSelect, openSheet, wireUntoggle } from '../sheet.js'
 import { more, subOf } from './hub.js'
 import { opponentList, opponentStory } from './opponents.js'
 import { roundList } from './rounds.js'
-import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
-import { describeBox } from '../describe.js'
+import { rollFlow } from '../picker.js'
+import { TAPS, fillFromPartner, readTell, resultChips, stepOptions, tellFields, tellSteps, unchecked, wireTell } from '../tell.js'
 import { hydratePhotos } from '../photos.js'
-import { MOVE_OUTCOMES, logMode, nodeDepth, nodePath, partnerProfile, rollTechId, roundResults, seqById, sizeLabel, techById, treeOrder } from '../model.js'
-import { noteFor, partnerDatalist, partnerLinker, partnerPicker } from '../partners.js'
+import { MOVE_OUTCOMES, logMode, nodePath, rollTechId, roundResults, seqById, sizeLabel, techById } from '../model.js'
+import { noteFor, partnerDatalist, partnerLinker } from '../partners.js'
 
 // Rolls has a few sides: your roll notes, your opponents with their stories and matchups.
 const sides = on => `<div class="seg roll-sides" role="group" aria-label="Show">${[['', 'Roll notes'], ['opponents', 'Opponents']].map(([k, label]) =>
@@ -79,89 +78,7 @@ export function movesUsed(r) {
   return parts.length ? `<p class="moves-used">${parts.map(([label, list]) => `<span><strong>${label}:</strong> ${list.map(t => esc(t.name)).join(', ')}</span>`).join('')}</p>` : ''
 }
 
-export function stepOptions(seqId, selected, first = 'Whole sequence') {
-  const seq = seqById(seqId)
-  if (!seq) return '<option value="">Pick a sequence first</option>'
-  return `<option value="">${esc(first)}</option>` + treeOrder(seq).map(n =>
-    `<option value="${n.id}" ${n.id === selected ? 'selected' : ''}>${' '.repeat(nodeDepth(seq, n))}${n.who === 'them' ? 'They: ' : 'You: '}${esc(trunc(n.label, 60))}</option>`).join('')
-}
-
 export { partnerDatalist }
-
-const seqOptions = () => [{ value: '', label: 'None' }, ...S.seq.map(s => ({ value: s.id, label: s.name }))]
-
-// How a round went, in one tap.
-export const TAPS = { worked: 'Worked', partial: 'Partly', broke: 'Broke down' }
-export const resultChips = (name, value = '') => `<div class="chips result-chips">${Object.entries(TAPS).map(([k, label]) =>
-  `<label class="chip r-${k}"><input type="radio" name="${name}" value="${k}" ${k === value ? 'checked' : ''} data-untoggle><span>${label}</span></label>`).join('')}</div>`
-
-// ---------- Telling about one round ----------
-// The class form asks this about the rounds you pick, the roll form about a roll on its own. Each part is a
-// question; k prefixes its fields ("r2_") and `it` is what the questions call the round.
-
-const WHAT = { worked: 'What made it work?', partial: 'What worked, and what didn’t?', broke: 'What happened?' }
-
-export function tellFields(k, r = {}, { it = 'it', hint = '', note = '' } = {}) {
-  return {
-    who: ask(k + 'who', `${partnerPicker(k, r.partner, { label: `Who was ${it} with?`, note })}
-      <div class="grid2">${field('Their belt', selectEl(k + 'level', BELTS, r.level || 'Unknown'))}${field('Their size', selectEl(k + 'size', [{ value: '', label: 'Not noted' }, ...SIZES], r.size || ''))}</div>`),
-    where: ask(k + 'where', `<fieldset><legend>Where did ${it} turn?</legend>${chainBuilder(k, r, hint)}</fieldset>
-      <details class="more"><summary>Rather tell it in your own words?</summary><div>${describeBox(k)}</div></details>`),
-    what: ask(k + 'what', `<fieldset data-why ${r.result === 'worked' ? 'hidden' : ''}><legend>What went wrong?</legend>${chipsEl(k + 'reasons', REASONS, r.reasons || [])}</fieldset>
-      <label class="field"><span class="field-label" data-what-label>${WHAT[r.result] || WHAT.broke}</span><textarea name="${k}what" rows="3" placeholder="Type it, or tap the mic on your keyboard and say it">${esc(r.what)}</textarea></label>`),
-    next: ask(k + 'next', `${field('What will you try next time?', `<textarea name="${k}tryNext" rows="2" placeholder="Crossface first, then cut">${esc(r.tryNext)}</textarea>`)}<div class="pick-chips" data-cues>${cues(r.reasons || [])}</div>`),
-    more: `<details class="more" ${(r.styles || []).length || r.seqId || r.techId ? 'open' : ''}><summary>Their style, the sequence you ran</summary><div>
-      <fieldset><legend>Their style</legend>${chipsEl(k + 'styles', STYLES, r.styles || [])}</fieldset>
-      <div class="grid2">${field('Sequence you ran', selectEl(k + 'seqId', seqOptions(), r.seqId))}${field('Step it reached', `<select name="${k}nodeId">${stepOptions(r.seqId, r.nodeId)}</select>`)}</div>
-      ${field('Main move (if not in a sequence)', techSelect(k + 'techId', r.techId || ''))}</div></details>`,
-  }
-}
-
-// When it worked there's nothing to fix, so the last question goes away.
-export const tellSteps = (k, result) => ['who', 'where', 'what', ...(result === 'worked' ? [] : ['next'])].map(q => [k + q])
-
-// A fix or two for each cause you tapped, ready to tap as the thing to try.
-const cues = reasons => reasons.flatMap(x => (FIXES[x]?.cues || []).slice(0, reasons.length > 1 ? 1 : 3)).slice(0, 4).map(c => `<button type="button" class="pick-chip" data-cue>${esc(c)}</button>`).join('')
-
-export function wireTell(form) {
-  const part = (k, q, sel) => $(`[data-ask="${k}${q}"] ${sel}`, form)
-  form.addEventListener('change', e => {
-    const [, k = '', name] = /^(r\d+_)?(result|reasons|partner|seqId)$/.exec(e.target.name) || [], value = e.target.value
-    if (!name || !part(k, 'what', '[data-why]')) return
-    if (name === 'result') { part(k, 'what', '[data-why]').hidden = value === 'worked'; part(k, 'what', '[data-what-label]').textContent = WHAT[value] }
-    if (name === 'reasons') part(k, 'next', '[data-cues]').innerHTML = cues(new FormData(form).getAll(k + 'reasons'))
-    if (name === 'partner') fillFromPartner(form, k, value)
-    if (name === 'seqId') {
-      const seq = seqById(value)
-      form.elements[k + 'nodeId'].innerHTML = stepOptions(value, '')
-      if (seq) setChainStart($(`[data-chain="${k}"]`, form), seq.position, seq.role)
-    }
-  })
-  form.addEventListener('click', e => {
-    const cue = e.target.closest('[data-cue]')
-    if (cue) $('textarea', cue.closest('.ask-part')).value = cue.textContent
-  })
-}
-
-function fillFromPartner(form, k, name) {
-  // Someone new keeps the belt you picked for them, but never the last partner's.
-  const known = partnerProfile(name), box = $(`[data-ask="${k}who"]`, form), p = known || {}
-  if (!known && !box.dataset.filled) return
-  box.dataset.filled = known ? '1' : ''
-  form.elements[k + 'level'].value = p.level || 'Unknown'
-  form.elements[k + 'size'].value = p.size || ''
-  $$(`input[name="${k}styles"]`, form).forEach(c => c.checked = (p.styles || []).includes(c.value))
-}
-
-// What you told, as a roll's own fields. Anything you left alone stays blank.
-export function readTell(fd, form, k, result) {
-  const g = name => String(fd.get(k + name) || '').trim(), { position, role, moves, chain } = readChain($(`[data-chain="${k}"]`, form))
-  return {
-    level: g('level') || 'Unknown', size: g('size'), styles: fd.getAll(k + 'styles'), position, role, moves, chain, result,
-    seqId: g('seqId'), nodeId: g('seqId') ? g('nodeId') : '', techId: g('techId'), reasons: result === 'worked' ? [] : fd.getAll(k + 'reasons'),
-    what: g('what'), tryNext: g('tryNext').replace(/\s+/g, ' '),
-  }
-}
 
 function rollForm(id, preset = {}) {
   const session = preset.sessionId ? S.session.find(s => s.id === preset.sessionId) : null
@@ -181,12 +98,13 @@ function rollForm(id, preset = {}) {
   const sessionOptions = [{ value: '', label: 'Not linked' }, ...[...S.session].sort(byDateDesc).slice(0, 60).map(s => ({ value: s.id, label: fmtDateLong(s.date) + ', ' + s.type }))]
   // Simple mode folds the position, moves and what to try away, and opens them when a roll already has some.
   const simple = logMode() === 'simple', detailed = id && (r.position || r.tryNext || r.seqId || r.techId || r.styles?.length)
-  const tell = tellFields('', r, { hint: last?.position, note: id ? noteFor(r) : '' })
+  const tell = tellFields('', r, { hint: last?.position, note: id ? noteFor(r) : '', went: resultChips('result', r.result) })
+
+  let guide
 
   openSheet(id ? 'Edit roll note' : 'Log a roll', `
-    ${rounds.length ? ask('round', `<fieldset><legend>Which round taught you the most?</legend><div class="chips">${rounds.map(x => `<label class="chip"><input type="radio" name="round" value="${x.n}" data-result="${x.result}"><span>Round ${x.n} <span class="chip-hint">${TAPS[x.result].toLowerCase()}</span></span></label>`).join('')}</div></fieldset>`) : ''}
-    ${ask('result', `<fieldset><legend>How did it go?</legend>${resultChips('result', r.result)}</fieldset>`)}
-    ${tell.who}${simple ? tell.what : tell.where + tell.what + tell.next}
+    ${rounds.length ? ask('round', `<fieldset><legend>Which round was it?</legend><div class="chips">${rounds.map(x => `<label class="chip"><input type="radio" name="round" value="${x.n}" data-result="${x.result}"><span>Round ${x.n} <span class="chip-hint">${TAPS[x.result].toLowerCase()}</span></span></label>`).join('')}</div></fieldset>`) : ''}
+    ${tell.tell}${tell.heard}${tell.went}${simple ? tell.who + tell.why : tell.where + tell.who + tell.why + tell.next}
     ${simple ? `<details class="more" ${detailed ? 'open' : ''}><summary>Add more detail <span class="hint">position, moves, what to try next</span></summary><div>${tell.where}${tell.next}${tell.more}</div></details>` : tell.more}
     ${ask('when', `<div class="grid2">${field('Date', `<input type="date" name="date" id="r-date" value="${esc(r.date)}" required>`)}${field('Class', selectEl('sessionId', sessionOptions, r.sessionId, 'id="r-session"'))}</div>`)}
     ${partnerDatalist()}
@@ -199,11 +117,11 @@ function rollForm(id, preset = {}) {
       $('#r-session', form).addEventListener('change', e => { const s = S.session.find(x => x.id === e.target.value); if (s) form.elements.date.value = s.date })
       form.addEventListener('change', e => {
         const result = e.target.name === 'round' && $(`input[name="result"][value="${e.target.dataset.result}"]`, form)
-        if (result) { result.checked = true; result.dispatchEvent(new Event('change', { bubbles: true })) }
+        if (result) { $('[data-tell]', form).dataset.rated = ''; result.checked = true; result.dispatchEvent(new Event('change', { bubbles: true })) }
       })
       if (!id && r.partner) fillFromPartner(form, '', r.partner)
-      if (!id && S.settings.askOneByOne !== false) askOneByOne(form, () => {
-        const steps = [[rounds.length ? 'round' : 'result'], ...tellSteps('', form.elements.result.value)]
+      if (!id && S.settings.askOneByOne !== false) guide = askOneByOne(form, () => {
+        const steps = [['round'], ...tellSteps(form, '')]
         if (!session) steps.at(-1).push('when')
         return steps
       })
@@ -211,7 +129,9 @@ function rollForm(id, preset = {}) {
     onSubmit: (fd, form) => {
       const date = fd.get('date'), result = fd.get('result')
       if (!date) { $('#form-error').textContent = 'Add the date of the roll.'; return false }
-      if (!result) { $('#form-error').textContent = 'Tap how it went first.'; return false }
+      const look = unchecked(form) || !result && 'went'
+      if (!result && look === 'went') $('#form-error').textContent = 'Tap how it went first.'
+      if (look) { guide?.go(look); if (guide || !result) return false }
       const rollId = id || newId('roll'), partners = partnerLinker(), sessionId = fd.get('sessionId'), t = readTell(fd, form, '', result)
       const rec = {
         ...(id ? r : {}), id: rollId, kind: 'roll', date, sessionId, ...t,

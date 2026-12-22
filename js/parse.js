@@ -21,10 +21,14 @@ const FIXES = {
   'side mount': 'side control', 'cross side': 'side control', 'crossside': 'side control', 'sidecontrol': 'side control', 'knee on stomach': 'knee on belly', 'kob': 'knee on belly',
   'butter fly': 'butterfly', 'tore ando': 'toreando', 'toriando': 'toreando', 'toreando': 'toreando', 'bull fighter': 'bullfighter', 'rear naked': 'rear naked', 'rear naked choked': 'rear naked choke',
   'seat belt': 'seatbelt', 'cross face': 'crossface', 'under hook': 'underhook', 'over hook': 'overhook', 'take down': 'takedown', 'took down': 'takedown', 'stand up': 'standup', 'full mount': 'mount',
+  'chimera': 'kimura', 'camorra': 'kimura', 'kemura': 'kimura', 'torando': 'toreando', 'tornado': 'toreando', 'toreado': 'toreando', 'cross faced': 'crossfaced', 'wrist lock': 'wristlock', 'armlock': 'armbar', 'arm lock': 'armbar', 'back stepped': 'back step', 'backstepped': 'back step', 'backstep': 'back step',
+  'naked choke': 'rear naked choke', 'rear neck choke': 'rear naked choke', 'real naked choke': 'rear naked choke', 'close guard': 'closed guard', 'closed card': 'closed guard', 'clothes guard': 'closed guard', 'half card': 'half guard', 'to amount': 'to mount', 'full amount': 'mount', 'mound': 'mount',
+  'north and south': 'north south', 'knee ride': 'knee on belly', 'scarf hold': 'kesa gatame', 'collar and sleeve guard': 'collar sleeve guard',
   'fifty fifty': '50 50', '411': 'saddle', '4 11': 'saddle', 'hip bumped': 'hip bump', 'knee sliced': 'knee slice', 'knee cut': 'knee cut', 'leg dragged': 'leg drag',
 }
 
 const BACK_TAKES = ['Seatbelt back take', 'Mount to back take', 'Back take from half guard', 'Arm drag to back', 'Back take from De La Riva', 'Back take from turtle (hooks in)', 'Butterfly back take', 'Kimura grip to back', 'Back take from dogfight', 'Lasso to back take']
+const TAKEDOWNS = ['Double leg', 'Single leg', 'Body lock takedown']
 const GUARD_BREAKS = ['Standing guard break', 'Kneeling guard break', 'Knee in the middle break']
 // Slang and short names, each to the moves it can mean. Where you are decides between them.
 const ALIASES = {
@@ -42,52 +46,63 @@ const ALIASES = {
   'technical standup': ['Technical stand-up from guard'], 'granby': ['Granby roll escape', 'Granby roll recovery'], 'seatbelt': ['Seatbelt control'], 'truck': ['Truck entry'], 'deep half': ['Deep half guard entry', 'Deep half sweep'],
   'recovered guard': ['Shrimp to guard recovery', 'Guard retention (frames and hips)', 'Back escape to guard', 'Turtle to guard recovery'], 'recovered my guard': ['Shrimp to guard recovery', 'Guard retention (frames and hips)'],
   'baseball choke': ['Baseball bat choke'], 'north south choke': ['North-south choke'], 'darce': ['D’arce choke'], 'anaconda': ['Anaconda choke'], 'loop': ['Loop choke'], 'clock': ['Clock choke'],
-  'takedown': ['Double leg', 'Single leg', 'Body lock takedown'], 'sprawled': ['Sprawl'], 'wrestled up': ['Wrestle up'], 'arm drag': ['Arm drag', 'Arm drag to back', 'Arm drag sweep'],
+  'takedown': TAKEDOWNS, 'sprawled': ['Sprawl'], 'wrestled up': ['Wrestle up'], 'arm drag': ['Arm drag', 'Arm drag to back', 'Arm drag sweep'],
   'gift wrap': ['Gift wrap'], 'smashed through': ['Smash pass'], 'leg weave': ['Leg weave pass'], 'kimura trap': ['Kimura', 'Kimura from side control'],
   'kimura grip': ['Kimura grip to back'], 'deep half guard': ['Deep half guard entry'], 'broke posture': ['Breaking posture'], 'broke his posture': ['Breaking posture'], 'broke her posture': ['Breaking posture'],
   'break posture': ['Breaking posture'], 'hip escape': ['Shrimp to guard recovery', 'Elbow-knee escape'],
+  'takedown with a body lock': ['Body lock takedown'], 'takedown from a body lock': ['Body lock takedown'], 'foot sweep': ['De ashi barai (foot sweep)'], 'trip': ['Inside trip', 'Outside trip'], 'hip throw': ['Hip toss', 'O goshi'], 'leg lock': ['Straight ankle lock', 'Inside heel hook', 'Kneebar', 'Toe hold'], 'old school': ['Old school sweep'],
+  'took down': TAKEDOWNS, 'take down': TAKEDOWNS, 'taken down': TAKEDOWNS, 'choke': ['Rear naked choke', 'Cross collar choke', 'Guillotine', 'Arm triangle'],
   'opened his guard': GUARD_BREAKS, 'opened her guard': GUARD_BREAKS, 'opened the guard': GUARD_BREAKS, 'broke his guard': GUARD_BREAKS, 'broke the guard': GUARD_BREAKS, 'guard break': GUARD_BREAKS, 'opened guard': GUARD_BREAKS, 'break his posture': ['Breaking posture'], 'broke him down': ['Breaking posture'],
 }
 // Generic phrases are guesses: they always ask "Did you mean…".
-const GENERIC = new Set(['takedown', 'underhook', 'recovered guard', 'shrimp', 'collar choke', 'heel hook'])
+const GENERIC = new Set(['takedown', 'took down', 'take down', 'taken down', 'choke', 'trip', 'leg lock', 'kimura grip', 'underhook', 'recovered guard', 'shrimp', 'collar choke', 'heel hook'])
 const RESTATED = new Set(BACK_TAKES)
+const TAKEN = new Set(['took down', 'take down', 'taken down', 'takedown'])
 
 // Where you are. A position named without a side gets one from the words around it.
 const POS_WORDS = {
-  'standing': 'Standing', 'on the feet': 'Standing', 'on our feet': 'Standing', 'front headlock': 'Front headlock', 'front head lock': 'Front headlock',
+  'standing': 'Standing', 'on the feet': 'Standing', 'on our feet': 'Standing', 'on my feet': 'Standing', 'from the feet': 'Standing', 'from our feet': 'Standing', 'front headlock': 'Front headlock', 'front head lock': 'Front headlock',
   'closed guard': 'Closed guard', 'full guard': 'Closed guard', 'guard': 'Closed guard', 'half guard': 'Half guard', 'half': 'Half guard', 'top half': 'Half guard', 'bottom half': 'Half guard',
   'butterfly': 'Butterfly guard', 'butterfly guard': 'Butterfly guard', 'butterfly hooks': 'Butterfly guard', 'de la riva': 'De La Riva', 'de la riva guard': 'De La Riva',
-  'reverse de la riva': 'Reverse De La Riva', 'x guard': 'X-guard', 'spider': 'Spider / lasso', 'spider guard': 'Spider / lasso', 'lasso': 'Spider / lasso', 'lasso guard': 'Spider / lasso',
-  'lapel guard': 'Lapel guards', 'open guard': 'Open guard', 'leg entanglement': 'Leg entanglement', 'leg entanglements': 'Leg entanglement', 'leg lock position': 'Leg entanglement',
-  'side control': 'Side control', 'mount': 'Mount', 'mounted': 'Mount', 'back control': 'Back', 'back mount': 'Back', 'back': 'Back', 'knee on belly': 'Knee on belly', 'north south': 'North-south',
+  'reverse de la riva': 'Reverse De La Riva', 'x guard': 'X-guard', 'spider': 'Spider / lasso', 'spider guard': 'Spider / lasso', 'lasso': 'Spider / lasso', 'lasso guard': 'Spider / lasso', 'leg lasso': 'Spider / lasso', 'leg lasso guard': 'Spider / lasso', 'collar sleeve': 'Open guard',
+  'lapel guard': 'Lapel guards', 'open guard': 'Open guard', 'leg entanglement': 'Leg entanglement', 'leg entanglements': 'Leg entanglement', 'leg lock position': 'Leg entanglement', 'leg locks': 'Leg entanglement',
+  'side control': 'Side control', 'side': 'Side control', 'top side': 'Side control', 'bottom side': 'Side control', 'mount': 'Mount', 'mounted': 'Mount', 'back control': 'Back', 'back mount': 'Back', 'back': 'Back', 'knee on belly': 'Knee on belly', 'north south': 'North-south',
   'turtle': 'Turtle', 'turtled': 'Turtle', 'turtled up': 'Turtle',
 }
 const PINS = ['Mount', 'Side control', 'Knee on belly', 'North-south', 'Front headlock']
 // Name endings dropped to make the short name you'd say: "Scissor sweep" → "scissor", "Armbar from guard" → "armbar".
 const TAILS = ['choke', 'sweep', 'pass', 'escape', 'takedown']
 // Short names too common as plain words to count as a move on their own.
-const BLOCK = new Set(['hook', 'smash', 'chair', 'float', 'stack', 'muscle', 'balloon', 'overhead', 'single leg defense', 'collar sleeve', 'hip switch half', 'lapel guard', 'spider guard', 'technical stand up', 'kesa gatame', 'lockdown', 'electric', 'old school', 'arm'])
+const BLOCK = new Set(['hook', 'smash', 'chair', 'float', 'stack', 'muscle', 'balloon', 'overhead', 'single leg defense', 'collar sleeve', 'hip switch half', 'lapel guard', 'spider guard', 'technical stand up', 'kesa gatame', 'lockdown', 'electric', 'old school', 'arm', 'collar', 'choke'])
 
 // Words that set who did it and how it went.
-const ME = new Set(['i', 'im', 'ive', 'id', 'ill'])
+const ME = new Set(['i', 'im', 'ive', 'id', 'ill', 'we'])
 const THEM = new Set(['he', 'she', 'they', 'hes', 'shes', 'theyre', 'partner', 'opponent', 'guy', 'girl', 'dude', 'buddy', 'bro', 'training partner'])
 const OBJECTS = new Set(['him', 'her', 'them'])
+// Said out loud, a round has no full stops: "he passed i framed got back to guard". A new person starts a new step,
+// and so does a new verb once the last move is over.
+const PEOPLE = new Set(['i', 'im', 'ive', 'he', 'she', 'they', 'we', 'hes', 'shes', 'theyre'])
+const VERBS = new Set(['took', 'got', 'hit', 'went', 'passed', 'swept', 'finished', 'tapped', 'held', 'landed', 'ended', 'tried', 'caught', 'snapped', 'shot', 'started', 'recovered', 'escaped', 'lost', 'switched', 'moved', 'secured', 'attempted', 'submitted', 'couldnt', 'didnt'])
+const OVER = new Set(['again', 'twice', 'early', 'late', 'time', 'times', 'there', 'up', 'down', 'out', 'over', 'off', 'him', 'her', 'them', 'me', 'later'])
+// Words before a name that make it the one it was done to: "tapped Jess", "rolled with Sam", "a sweep on Ana".
+const DONE_TO = new Set(['with', 'against', 'vs', 'versus', 'on', 'to', 'by', 'for', 'of', 'past', 'at', 'from', 'tapped', 'caught', 'swept', 'passed', 'mounted', 'submitted', 'subbed', 'choked', 'beat', 'pulled', 'took', 'hit', 'got', 'had', 'put', 'held', 'pinned', 'triangled', 'armbarred', 'guillotined', 'finished', 'fought', 'and', 'was'])
 const OWNERS = { his: 'them', her: 'them', their: 'them', my: 'me' }
 const UNDO = new Set(['couldnt', 'didnt', 'failed', 'missed', 'cant', 'wasnt', 'unable', 'never'])
 const TRIED = new Set(['tried', 'try', 'trying', 'attempted', 'attempt', 'attempting', 'almost', 'nearly', 'couldnt', 'cant', 'didnt', 'wasnt', 'failed', 'missed', 'lost', 'fishing', 'hunting', 'threatened', 'unable', 'close'])
 const TRIED_PAIRS = ['went for', 'go for', 'going for', 'looked for', 'looking for', 'set up', 'no luck', 'not finish', 'never finished', 'too slow']
 const LANDED = new Set(['hit', 'got', 'finished', 'finish', 'swept', 'passed', 'took', 'tapped', 'landed', 'secured', 'locked', 'sunk', 'sank', 'used', 'threw', 'choked', 'submitted', 'subbed', 'nailed', 'pulled', 'completed', 'scored', 'did', 'caught', 'snatched', 'won'])
 const DEFEND = new Set(['fought', 'hand fought', 'recovered', 'escaped', 'defended', 'blocked', 'stacked', 'popped', 'slipped', 'survived', 'hid', 'stuffed', 'sprawled', 'postured', 'countered', 'broke', 'stripped', 'pulled out', 'got out', 'rolled out'])
+const STOPPED = new Set(['defended', 'blocked', 'survived', 'stuffed', 'stopped', 'escaped', 'fought'])
 const STUCK = new Set(['stuck', 'trapped', 'pinned', 'flattened', 'smashed', 'crushed', 'defending', 'escaping', 'surviving'])
 const GAIN = new Set(['got', 'get', 'take', 'took', 'reached', 'secured', 'established', 'ended', 'came', 'went', 'moved', 'transitioned', 'passed', 'swept', 'hit', 'landed', 'settled', 'pulled', 'recovered', 'achieved', 'switched', 'rolled'])
-const PASSIVE = new Set(['caught', 'swept', 'passed', 'mounted', 'tapped', 'choked', 'submitted', 'subbed', 'armbarred', 'triangled', 'taken', 'reversed', 'guillotined', 'kimurad', 'heel', 'finished'])
+const PASSIVE = new Set(['caught', 'swept', 'passed', 'mounted', 'tapped', 'choked', 'smashed', 'crushed', 'flattened', 'crossfaced', 'submitted', 'subbed', 'armbarred', 'triangled', 'taken', 'reversed', 'guillotined', 'kimurad', 'heel', 'finished'])
 const SPLIT = new Set(['then', 'and', 'but', 'after', 'so', 'before', 'until', 'when', 'while', 'which', 'because', 'also', 'plus', 'eventually', 'finally', 'later', 'afterwards', 'though', 'although', 'where'])
 const EARLY = ['early on', 'early', 'at the start', 'at the beginning', 'in the beginning', 'first thing', 'right away', 'to start']
 const FILLER = new Set(['a', 'an', 'the', 'his', 'her', 'my', 'their', 'him', 'me', 'them', 'it', 'this', 'that', 'some', 'kind', 'of', 'sort', 'for', 'in', 'with', 'to', 'on', 'nice', 'tight', 'quick', 'sneaky', 'little', 'really', 'good', 'big'])
 // Plain words never stretched to a near-miss move name ("sleep" is not "sweep").
 const COMMON = new Set(('then that this with when were went want have hard after again came come could couldnt didnt from into just kept keep made make more most over roll rolled round same some still stuck than them they there time took turn very what where which while will would your mine their first early later start started ended ending '
   + 'finally caught tapped finish finished attempt attempted escaped escape defended sweep swept passed guard half choke lock grip grips sleep mouth count month body arms legs head neck knee foot feet hand hands side long good great nice rough tight bigger smaller heavier lighter '
-  + 'partner tired gassed smashed flat pressure heavy bottom always never ever eventually able other another around about cause because before being both each even every going gone half held hold holding inside outside instead later maybe minute minutes much once only open position pretty quite really should since sort super though through thing things tried trying under until while whole without worked working move moves second seconds stand stood stayed felt feel last next tapping caught ').split(' '))
+  + 'partner tired gassed smashed flat pressure heavy bottom always never ever eventually able other another around about cause because before being both each even every going gone half held hold holding inside outside instead later maybe minute minutes much once only open position pretty quite really should since sort super though through thing things tried trying under until while whole without pass passes passing switch shot submission worked working move moves second seconds stand stood stayed felt feel last next tapping caught ').split(' '))
 // Partner details.
 const BELT_WORDS = ['white', 'blue', 'purple', 'brown', 'black']
 const HEAVIER = new Set(['bigger', 'heavier', 'larger', 'huge', 'big', 'heavy', 'stronger', 'strong', 'massive', 'giant'])
@@ -176,11 +191,11 @@ const near = (w, x) => w === x || w.length >= 4 && x.length >= 4 && !COMMON.has(
 // Longest phrase first: a move or a position, exact, then a near miss. "Snapped him down" reads as "snap down".
 function matchAt(toks, i, index) {
   const run = [], ends = []
-  for (let j = i; j < toks.length && !toks[j].sep && run.length < 6; j++) if (j === i || !OBJECTS.has(toks[j].w)) { run.push(toks[j]); ends.push(j - i + 1) }
+  for (let j = i; j < toks.length && !toks[j].sep && run.length < 6; j++) if (j === i || !OBJECTS.has(toks[j].w) && toks[j].w !== 'me') { run.push(toks[j]); ends.push(j - i + 1) }
   const words = run.map(t => stem(t.w, index.vocab))
   for (let k = run.length; k >= 1; k--) {
     const n = ends[k - 1], m = matchRun(run.slice(0, k), words.slice(0, k), toks, i, index)
-    if (m) return { ...m, n }
+    if (m) return { ...m, n, me: toks.slice(i, i + n).some(t => t.w === 'me') }
   }
   for (let n = Math.min(run.length, 4); n >= 1; n--) {
     const ws = words.slice(0, n).map(x => x.w)
@@ -192,13 +207,15 @@ function matchAt(toks, i, index) {
 }
 
 // One run of words, as typed or stemmed. Plain "back" and "half" are only positions after "his", "the", "to"...
-const LOOSE = { back: ['his', 'her', 'their', 'my', 'the', 'to', 'on'], half: ['his', 'her', 'their', 'my', 'to', 'in', 'into', 'from', 'top', 'bottom'] }
+const LOOSE = { side: ['to', 'in', 'into', 'from', 'my', 'the'], back: ['his', 'her', 'their', 'my', 'the', 'to', 'on'], half: ['his', 'her', 'their', 'my', 'to', 'in', 'into', 'from', 'top', 'bottom'], 'old school': ['a', 'an', 'the', 'my', 'hit', 'with'] }
 function matchRun(run, words, toks, i, index) {
   const p = words.map(x => x.w).join(' '), plain = run.map(t => t.w).join(' ')
   let pos = POS_WORDS[plain] || POS_WORDS[p]
-  if (LOOSE[plain] && !LOOSE[plain].includes(toks[i - 1]?.w)) pos = null
+  if (LOOSE[plain] && !LOOSE[plain].includes(toks[i - 1]?.w)) { if (!pos) return null; pos = null }
+  // "Caught me off guard" and "he kept standing up" aren't places.
+  if (plain === 'guard' && toks[i - 1]?.w === 'off' || plain === 'standing' && toks[i + 1]?.w === 'up') pos = null
   const mv = index.phrases.get(plain) || index.phrases.get(p)
-  if (mv && !(pos && mv.src !== 'yours')) return { kind: 'move', entry: mv, phrase: mv.p, verb: words[words.length - 1].verb, fuzzy: false }
+  if (mv && !(pos && mv.src !== 'yours')) return { kind: 'move', entry: mv, phrase: mv.p, verb: words[words.length - 1].verb, last: run[run.length - 1].w, fuzzy: false }
   if (pos) return { kind: 'pos', pos, phrase: p, verb: words[words.length - 1].verb || plain === 'turtled' }
   return null
 }
@@ -219,6 +236,8 @@ function clausesOf(toks, index) {
   const close = () => { if (cur.items.length) clauses.push(cur) }
   items.forEach(it => {
     if (it.k === 'sep') { close(); if (it.strong) sentence++; cur = { items: [], conn: it.strong ? '.' : ',', sentence }; return }
+    const prev = cur.items[cur.items.length - 1]
+    if (it.k === 'w' && cur.items.some(x => x.k !== 'w' || !SPLIT.has(x.w)) && (PEOPLE.has(it.w) || VERBS.has(it.w) && !(it.w === 'passed' && prev.phrase?.endsWith('guard')) && cur.items.some(x => x.k !== 'w') && (prev.k !== 'w' || OVER.has(prev.w)))) { close(); cur = { items: [], conn: 'run', sentence } }
     if (it.k === 'w' && SPLIT.has(it.w) && cur.items.some(x => x.k !== 'w' || !SPLIT.has(x.w))) { close(); cur = { items: [], conn: it.w, sentence } }
     if (it.k === 'w' && SPLIT.has(it.w) && !cur.items.length) cur.conn = cur.conn === '.' || cur.conn === ',' ? it.w : cur.conn
     cur.items.push(it)
@@ -234,19 +253,25 @@ const has = (c, set) => wordsOf(c).some(w => set.has(w)) || [...set].some(p => p
 // Who did it: the first person named, "me" after the verb ("he caught me"), or a passive ("got swept").
 // A passive is only this clause: "I got swept, then recovered guard" is you again.
 function subjectOf(c, partners) {
-  const ws = c.items.map(x => x.k === 'w' ? x.w : x.k === 'move' && x.phrase.startsWith('took my') ? '@my' : '#')
+  const ws = c.items.map(x => x.k === 'w' ? x.w : x.me || x.k === 'move' && x.phrase.startsWith('took my') ? '@my' : x.phrase === 'taken down' ? 'taken' : x.k === 'move' && x.verb ? x.last : '#')
   const first = c.items.findIndex(x => x.k === 'move')
   for (const [i, w] of ws.entries()) {
     if (first >= 0 && i > first) break
     if (ME.has(w)) return passive(ws, i) ? { who: 'them', passive: true } : { who: 'me' }
-    if (THEM.has(w) || partners.has(w)) return passive(ws, i) ? { who: 'me', passive: true } : { who: 'them' }
+    if ((THEM.has(w) || partners.has(w)) && !doneTo(ws, i)) return passive(ws, i) ? { who: 'me', passive: true } : { who: 'them' }
   }
   if (ws.includes('@my')) return { who: 'them' }
-  if (ws.some((w, i) => w === 'me' && i > 0 && !['to', 'for', 'and', 'like'].includes(ws[i - 1]))) return { who: 'them', passive: true }
+  if (ws.some((w, i) => w === 'me' && i > 0 && !['to', 'for', 'and', 'like'].includes(ws[i - 1]) && !(ws[i - 1] === 'got' && ['to', 'into', 'on', 'back', 'out'].includes(ws[i + 1])))) return { who: 'them', passive: true }
   if (passive(ws, -1)) return { who: 'them', passive: true }
   return null
 }
-const passive = (ws, from) => ws.some((w, i) => i > from && (['got', 'get', 'getting', 'was', 'were', 'been'].includes(ws[i - 1]) && PASSIVE.has(w) || w === 'tapped' && ['to', 'out'].includes(ws[i + 1])))
+// "by a bigger guy", "tapped Jess": look back past the small words for what was done to them.
+function doneTo(ws, i) {
+  let j = i - 1
+  while (j >= 0 && (FILLER.has(ws[j]) && !DONE_TO.has(ws[j]) || HEAVIER.has(ws[j]) || LIGHTER.has(ws[j]) || BELT_WORDS.includes(ws[j]) || ws[j] === 'belt')) j--
+  return j >= 0 && DONE_TO.has(ws[j]) && !(ws[j] === 'and' && j === 0)
+}
+const passive = (ws, from) => ws.some((w, i) => i > from && (PASSIVE.has(w) && ws[i - 2] === 'my' && ['got', 'had', 'getting'].includes(ws[i - 3]) || ['got', 'get', 'getting', 'was', 'were', 'been'].includes(ws[i - 1]) && PASSIVE.has(w) || w === 'tapped' && ['to', 'out'].includes(ws[i + 1])))
 
 const SIDE_WORDS = { top: 'Top', bottom: 'Bottom', under: 'Bottom', underneath: 'Bottom' }
 const rel = (who, role) => who === 'them' ? flip(role) : role
@@ -270,8 +295,10 @@ function roleFor(c, it, who) {
   if (to && has(c, DEFEND)) return rel(who, GUARDS.includes(it.pos) || it.pos === 'Turtle' ? 'Bottom' : 'Top')
   // "He smashed me in side control", "I was stuck in mount": you're the one underneath. "I pinned him": you're on top.
   if (has(c, STUCK)) return who === 'me' && wordsOf(c).some(w => ['him', 'her', 'them'].includes(w)) ? attackerOf(it.pos) : flip(attackerOf(it.pos))
+  // "He had me in side control", "I held her in mount".
+  if (/ (had|has|got|kept|held|holding|put|pinned) (me|him|her|them) (down )?(in|under) /.test(textOf(c))) return rel(who, attackerOf(it.pos))
   if (has(c, DEFEND)) return rel(who, flip(attackerOf(it.pos)))
-  if (it.verb || to || has(c, GAIN)) return rel(who, attackerOf(it.pos))
+  if (it.verb || to || has(c, GAIN) || ['played', 'playing'].includes(prev?.w)) return rel(who, attackerOf(it.pos))
   return null
 }
 
@@ -307,8 +334,10 @@ function choose(ev, now, index, usage) {
     return s
   }
   const ranked = ev.ids.map(id => [id, score(id)]).sort((a, b) => b[1] - a[1])
-  const close = ranked.length > 1 && ranked[0][1] - ranked[1][1] < 1
-  const conf = ev.fuzzy ? 0.6 : Math.min(ev.conf, close ? 0.7 : 1)
+  const close = ranked.length > 1 && ranked[0][1] - ranked[1][1] < (ev.exact === ranked[0][0] ? 0.5 : 1)
+  // "Took his back" and "choked him" from the back say enough: nobody means to be asked which one.
+  const plain = ev.ids.every(id => RESTATED.has(index.byId[id].name)) || ev.phrase === 'choke' && now?.pos === 'Back'
+  const conf = plain && now ? 0.8 : ev.fuzzy ? 0.6 : Math.min(ev.conf, close ? 0.7 : 1)
   return { techId: ranked[0][0], conf, alts: ranked.slice(1, 4).map(([id]) => id) }
 }
 
@@ -316,23 +345,36 @@ function choose(ev, now, index, usage) {
 
 export function parseRoll(text, { techs = [], personal = {}, partners = [], usage = {} } = {}) {
   const index = buildIndex(techs, personal)
-  const partnerSet = new Set(partners.map(p => normWord(p.split(' ')[0])))
+  const firstName = p => normWord(p.split(' ')[0]), partnerSet = new Set(partners.map(firstName))
   const toks = tokenize(String(text || ''), index)
   const partner = partnerHints(toks, text, partnerSet, index)
-  if (partner.name) partnerSet.add(normWord(partner.name.split(' ')[0]))
+  if (partner.name) {
+    partnerSet.add(firstName(partner.name))
+    // "Sam" is your Sam Ortiz, unless you know two.
+    const known = partners.filter(p => firstName(p) === firstName(partner.name))
+    if (known.length === 1 && !known.includes(partner.name)) partner.name = known[0]
+  }
   const clauses = clausesOf(toks, index)
 
   // Each clause becomes events: positions and moves, with who did them and how they went.
   // A sentence with no one named is you; inside a sentence the last person named carries on, loosely.
-  let who = 'me', mode = 'landed', sentence = -1
-  const groups = [], unmatched = [], notes = []
+  let who = 'me', mode = 'landed', sentence = -1, lastActor = 'me'
+  const groups = [], unmatched = [], notes = [], taps = [], flips = []
   clauses.forEach((c, ci) => {
     if (c.sentence !== sentence) { sentence = c.sentence; who = 'me'; mode = 'landed' }
-    const subject = subjectOf(c, partnerSet), actor = subject?.who || who
+    const ws = wordsOf(c), subject = subjectOf(c, partnerSet)
+    // "I got subbed with a guillotine, then with a triangle": the same person, still at it.
+    const same = !subject && ws.find(w => !SPLIT.has(w)) === 'with' && c.sentence === clauses[ci - 1]?.sentence
+    const actor = subject?.who || (same ? lastActor : who)
+    lastActor = actor
     if (subject && !subject.passive) who = subject.who
-    const soft = !subject && who === 'them'
+    const soft = !subject && !same && who === 'them'
     const ownVerb = has(c, TRIED) || has(c, LANDED) || c.items.some(x => x.verb)
-    mode = has(c, TRIED) || TRIED_PAIRS.some(p => textOf(c).includes(' ' + p + ' ')) ? 'tried' : ownVerb || !['and', 'or', ','].includes(c.conn) ? 'landed' : mode
+    mode = has(c, TRIED) || TRIED_PAIRS.some(p => textOf(c).includes(' ' + p + ' ')) ? 'tried' : ownVerb || subject || !['and', 'or', ','].includes(c.conn) ? 'landed' : mode
+    const type = x => index.byId[x.entry.ids[0]].type, before = groups.flat().filter(e => e.t === 'move').pop(), beforeType = before && index.byId[before.ids[0]].type
+    // "Took him down" and "choked him" only count when the move itself wasn't named right there.
+    const vague = x => x.k === 'move' && (TAKEN.has(x.phrase) && 'Takedown' || x.phrase === 'choke' && 'Submission')
+    c.items = c.items.filter(x => { const t = vague(x); return !t || !c.items.some(y => y !== x && y.k === 'move' && !vague(y) && type(y) === t) && !(beforeType === t && before.who === actor && before.outcome !== 'tried') })
     const events = [], moves = c.items.filter(x => x.k === 'move')
     c.items.forEach((it, i) => {
       // "took his back with a seatbelt" is one move; "heel hook from 50/50" says where it happened.
@@ -343,6 +385,9 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
         const prior = c.items.slice(0, i).filter(x => x.k === 'w').map(x => x.w)
         const mine = it.phrase.startsWith('took my') || prior.slice(-2).includes('me') && prior.includes('caught') || ['ate', 'eat', 'fell'].some(w => prior.slice(-3).includes(w)) ? 'them' : actor
         const ev = { t: 'move', ids: it.entry.ids, order: it.entry.order, exact: it.entry.exact, ci, conf: it.entry.conf, fuzzy: it.fuzzy, phrase: it.phrase, who: mine, outcome: mine === 'them' ? 'caughtBy' : mode, soft, span: [it.s, it.e] }
+        // "I defended the choke": theirs, and it didn't land.
+        const stopped = mine === 'me' && prior.slice(-3).some(w => STOPPED.has(w)) && ['Submission', 'Sweep', 'Pass', 'Takedown'].includes(type(it))
+        if (stopped) { events.push({ ...ev, who: 'them', t: 'hint' }); return }
         // What they tried and didn't get isn't in your chain, but it says where you were.
         if (mine === 'them' && mode === 'tried') { notes.push(it.phrase); events.push({ ...ev, t: 'hint' }); return }
         events.push(ev)
@@ -350,6 +395,8 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
         const prev = c.items[i - 1], last = events.filter(e => e.t !== 'pos').pop()
         const to = prev?.k === 'w' && ['to', 'into', 'onto', 'in', 'up'].includes(prev.w)
         const ev = { t: 'pos', pos: it.pos, role: roleFor(c, it, actor), vague: it.phrase === 'guard', gain: actor === 'me' && (to || it.verb || has(c, GAIN)), phrase: it.phrase, ci, span: [it.s, it.e] }
+        // "Hit the outside trip and landed in half guard": whoever took it there is on top.
+        if (GUARDS.includes(it.pos) && !OWNERS[prev?.w] && groups.flat().pop() === before && before?.outcome !== 'tried' && ['Takedown', 'Sweep'].includes(beforeType) && !/ (top|bottom) /.test(textOf(c)) && before?.who === actor && has(c, GAIN)) ev.role = rel(actor, 'Top')
         // "scissor sweep to mount": where the move ended. "kimura from closed guard", "guillotine standing": where it started.
         if (last?.t === 'move' && to) last.post = { pos: it.pos, role: roleAfter(c, index.byId[last.ids[0]], it.pos, last.who), span: [it.s, it.e] }
         else if (last && (prev?.k === 'move' || prev?.w === 'from') && events[events.length - 1] === last) { events.splice(events.length - 1, 0, ev); last.qual = it.phrase }
@@ -357,20 +404,32 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
       }
     })
     // "I passed" with no pass named: you're in side control.
-    const ws = wordsOf(c)
     if (!moves.length && ws.includes('passed') && !c.items.some((x, i) => x.k === 'pos' && i > c.items.findIndex(y => y.w === 'passed'))) events.push({ t: 'pos', pos: 'Side control', role: rel(actor, 'Top'), span: spanOf(c, 'passed') })
+    // "I swept him", "he rolled me over", "ended up on top": the same spot, the other way up.
+    const said = textOf(c), rolled = mode === 'landed' && (ws.includes('swept') || ws.includes('reversed') || / (hit|got|get|landed|had) .*(sweep|reversal) /.test(said) || / (rolled|flipped|bucked|bumped) (me|him|her|them) (over|off) /.test(said))
+    const on = / on (top|bottom) /.exec(said)?.[1]
+    if (!c.items.some(x => x.k !== 'w') && (rolled || on)) events.push({ t: 'side', role: rel(actor, on === 'bottom' && !rolled ? 'Bottom' : 'Top') })
+    const tap = ws.includes('nobody') || mode === 'tried' || has(c, UNDO) ? '' : tapIn(said, subject, actor)
+    if (tap) taps.push(tap)
+    if (rolled) flips.push(actor)
     // "but he escaped", "couldn't finish", or their defense from the spot your move started in: that move didn't land.
     const prevMove = groups.flat().filter(e => e.t === 'move').pop(), prevTech = prevMove && index.byId[prevMove.ids[0]]
     const defense = events.find(e => e.t === 'move'), defTech = defense && index.byId[defense.ids[0]]
     const undone = !moves.length && actor === 'them' && has(c, DEFEND) || !moves.length && actor === 'me' && has(c, UNDO)
       || defense?.who === 'them' && ['Escape', 'Retention'].includes(defTech?.type) && (c.conn === 'but' || defTech.position === prevTech?.position)
-    if (undone && prevMove?.who === 'me' && prevMove.outcome === 'landed') prevMove.outcome = 'tried'
+    // Unless you'd already gone somewhere from it: "snapped him down, got the front headlock, but he got out".
+    if (undone && groups.flat().pop() === prevMove && prevMove?.who === 'me' && prevMove.outcome === 'landed') prevMove.outcome = 'tried'
+    // "Went for the hip bump and that got me to mount": it worked after all.
+    if (!moves.length && actor === 'me' && prevMove?.who === 'me' && prevMove.outcome === 'tried' && !has(c, UNDO) && / (got it|hit it|it worked|that worked|(got|took) me to) /.test(said)) prevMove.outcome = 'landed'
     // "...and tapped": you tapped, so the submission before was theirs.
     if (!moves.length && actor === 'me' && ws.includes('tapped') && !ws.some(w => OBJECTS.has(w)) && prevMove?.outcome !== 'caughtBy' && prevTech?.type === 'Submission') Object.assign(prevMove, { who: 'them', outcome: 'caughtBy' })
     if (!moves.length) unmatched.push(...leftovers(c, text))
     groups.push(events)
     c.early = EARLY.some(p => textOf(c).includes(' ' + p + ' ')) && ci > 0
     c.afterOf = c.conn === 'after' && ci > 0 && clauses[ci - 1].sentence === c.sentence
+    // "He guillotined me when I shot a double", "got kneebarred while trying to pass": what was going on came first.
+    const answered = ['when', 'while', 'as'].includes(c.conn) && ci > 0 && clauses[ci - 1].sentence === c.sentence && groups[ci - 1].some(e => e.t === 'move' && e.who === 'them')
+    if (answered && actor === 'me' && events.length) { c.afterOf = true; events.forEach(e => { if (e.t === 'move') e.outcome = 'tried' }) }
   })
 
   // A position named with no side takes the side of the next move made from it, in the order you told it.
@@ -404,6 +463,11 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
   const onMenu = (id, at, who) => (TABLE[key(at.pos, rel(who, at.role))] || []).some(m => m.id === id)
   const homeOf = (t, who) => POSITIONS.includes(t.position) && { pos: t.position, role: rel(who, moverRole(t, t.position)) }
   events.forEach((ev, i) => {
+    if (ev.t === 'side') {
+      const next = events[i + 1]
+      if (!now || now.pos === 'Standing' || now.role === ev.role || next?.t === 'pos') return
+      return goTo({ pos: ev.role === 'Top' === (now.role === 'Top') || GUARDS.includes(now.pos) || now.pos === 'Leg entanglement' ? now.pos : 'Closed guard', role: ev.role })
+    }
     if (ev.t === 'pos') {
       // "went to knee on belly" from side control: the library's move for that switch, if it has one.
       const move = now && ev.gain && rel('me', ev.role) === 'Top' && index.list.find(e => e.src === 'name' && e.p === phraseKey(now.pos + ' to ' + ev.pos))
@@ -448,14 +512,14 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
   })
   const positions = events.flatMap(e => e.t === 'pos' ? [e.span] : e.post ? [e.post.span] : []).filter(Boolean)
   const places = [...new Set(events.flatMap(e => e.t === 'pos' ? [e.pos] : e.post ? [e.post.pos] : []))]
-  return { position: start?.pos || '', role: start?.role || '', steps, chain, partner, result: resultOf(chain, index, toks), unmatched, notes, positions, places }
+  return { position: start?.pos || '', role: start?.role || '', steps, chain, partner, result: resultOf(chain, index, toks, taps, flips), unmatched, notes, positions, places }
 }
 
 // Class notes: every move you name that you did (drilled, tried or hit), and the positions class covered.
 // Moves that caught you aren't yours, so they're left out. Same matching as a roll, without the story.
 export function parseClass(text, opts) {
   const got = parseRoll(text, opts), seen = new Set()
-  const moves = got.chain.filter(m => m.outcome !== 'caughtBy' && !seen.has(m.techId) && seen.add(m.techId))
+  const moves = got.chain.filter(m => m.outcome !== 'caughtBy' && !TAKEN.has(m.phrase) && m.phrase !== 'choke' && !seen.has(m.techId) && seen.add(m.techId))
     .map(({ techId, confidence, alts, phrase, span }) => ({ techId, confidence, alts, phrase, span }))
   return { moves, places: got.places, unmatched: got.unmatched }
 }
@@ -481,6 +545,7 @@ function leftovers(c, text) {
 }
 
 // "a bigger blue belt", "rolled with Sam".
+const NOT_NAMES = new Set(['someone', 'somebody', 'everyone', 'nobody', 'gi', 'nogi', 'no', 'coach', 'professor', 'just', 'almost', 'quickly', 'immediately', 'two', 'both', 'also', 'one', 'another', 'who'])
 function partnerHints(toks, text, partners, index) {
   const ws = toks.map(t => t.w || ''), out = {}
   ws.forEach((w, i) => {
@@ -489,21 +554,38 @@ function partnerHints(toks, text, partners, index) {
     if (HEAVIER.has(w) && near) out.size ||= 'Heavier'
     if (LIGHTER.has(w) && near) out.size ||= 'Lighter'
     if ((w === 'size' && ['same', 'similar', 'my'].includes(ws[i - 1]))) out.size ||= 'Similar'
-    if (w === 'with' && /^\p{Lu}/u.test(toks[i + 1]?.raw || '') && !ME.has(ws[i + 1]) && !THEM.has(ws[i + 1]) && !index.vocab.has(ws[i + 1]) && !FILLER.has(ws[i + 1])) out.name ||= toks[i + 1].raw
+    let j = i + 1
+    while (HEAVIER.has(ws[j]) || LIGHTER.has(ws[j]) || ['my', 'this', 'coach', 'professor', 'friend', 'buddy', 'teammate', 'partner'].includes(ws[j])) j++
+    const next = toks[j], someone = next?.w && /^\p{Lu}/u.test(next.raw) && !ME.has(next.w) && !THEM.has(next.w) && !index.vocab.has(next.w) && !FILLER.has(next.w) && !NOT_NAMES.has(next.w)
+    if (['with', 'against', 'vs', 'versus', 'named', 'called'].includes(w) && (someone || partners.has(next?.w))) out.name ||= next.raw
     if (!out.name && partners.has(w) && /^\p{Lu}/u.test(toks[i].raw)) out.name = toks[i].raw
+    // "Luis took me down": a new name at the start, doing something to you.
+    if (!i && !out.name && /^\p{Lu}/u.test(toks[0].raw) && (PASSIVE.has(ws[1]) || LANDED.has(ws[1])) && ws.slice(2, 5).some(x => x === 'me' || x === 'my') && !COMMON.has(w) && !index.vocab.has(w) && !FILLER.has(w) && !SPLIT.has(w) && !ME.has(w) && !THEM.has(w) && !NOT_NAMES.has(w)) out.name = toks[0].raw
   })
   return out
 }
 
-// Worked when you finished them and they didn't finish you; broke when only they did.
-function resultOf(chain, index, toks) {
-  const sub = m => index.byId[m.techId]?.type === 'Submission'
-  const mine = chain.some(m => m.outcome === 'landed' && sub(m)), theirs = chain.some(m => m.outcome === 'caughtBy' && sub(m))
-  if (mine && !theirs) return 'worked'
-  if (theirs && !mine) return 'broke'
-  if (mine && theirs) return 'partial'
+// Who tapped, when no submission says so: "he tapped", "choked him out", "I got subbed twice".
+function tapIn(said, subject, actor) {
+  if (/ (got|get|for) (the|a|my) (tap|finish|sub|submission) /.test(said)) return actor
+  if (/ (tapped|submitted|subbed|finished|choked|choke) (him|her|them|me)( out)? /.test(said)) return actor
+  if (/ tapped /.test(said)) return subject?.passive ? actor : subject && !/ tapped (?!out|to|again|twice|from)\w/.test(said) ? flipWho(actor) : ''
+  return subject?.passive && / (submitted|subbed|choked|choke) /.test(said) ? actor : ''
+}
+const flipWho = who => who === 'me' ? 'them' : 'me'
+
+// Worked when you finished them and they didn't finish you; broke when only they did. With no finish, it's how you
+// said it went, then whose sweeps, passes, takedowns and back takes landed.
+const SCORES = new Set(['Sweep', 'Pass', 'Takedown'])
+function resultOf(chain, index, toks, taps, flips) {
+  const type = m => index.byId[m.techId]?.type, by = who => m => (who === 'me' ? 'landed' : 'caughtBy') === m.outcome
+  const verdict = (mine, theirs) => mine && theirs ? 'partial' : mine ? 'worked' : theirs ? 'broke' : ''
+  const sub = who => taps.includes(who) || chain.some(m => by(who)(m) && type(m) === 'Submission')
+  const finish = verdict(sub('me'), sub('them'))
+  if (finish) return finish
   const ws = ' ' + toks.map(t => t.w || '.').join(' ') + ' '
-  if (/ (went well|dominated|great roll|good roll|felt great) /.test(ws)) return 'worked'
-  if (/ (got smashed|rough|bad roll|fell apart|got destroyed|struggled) /.test(ws)) return 'broke'
-  return chain.some(m => m.outcome === 'landed') && chain.some(m => m.outcome !== 'landed') ? 'partial' : ''
+  if (/ ((i|just|got|get|getting) (smashed|crushed|destroyed|mauled|dominated by)|(he|she|they) (dominated|smashed|crushed|destroyed|controlled)|rough|bad (roll|round)|fell apart|nothing worked|struggled|couldnt (get out|do anything|move)) /.test(ws)) return 'broke'
+  if (/ (went well|i dominated|i controlled|(great|good|best) (roll|round)|felt great) /.test(ws)) return 'worked'
+  const scored = who => flips.includes(who) || chain.some(m => by(who)(m) && (SCORES.has(type(m)) || RESTATED.has(index.byId[m.techId]?.name)))
+  return verdict(scored('me'), scored('them')) || (chain.some(m => m.outcome === 'landed') && chain.some(m => m.outcome !== 'landed') ? 'partial' : '')
 }

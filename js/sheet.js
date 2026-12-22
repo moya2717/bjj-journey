@@ -151,6 +151,8 @@ export function askOneByOne(form, steps, from = 0) {
     $('span', nav).textContent = `${at + 1} of ${n}`
   }
   const keep = [nav, all, $('.form-error', body)], show = to => {
+    // On an iPhone a button doesn't take the focus, so what you were typing only counts once we let go of it.
+    if (body.contains(document.activeElement)) document.activeElement.blur()
     const list = asked()
     at = Math.max(0, Math.min(list.length - 1, to))
     const on = [...list[at], ...keep]
@@ -166,7 +168,7 @@ export function askOneByOne(form, steps, from = 0) {
   all.addEventListener('click', stop)
   // Enter goes to the next question; on the last one it saves. In a search box it picks the top match.
   body.addEventListener('keydown', e => { if (e.key === 'Enter' && nav.isConnected && !next.hidden && e.target.matches('input:not([type=search])')) { e.preventDefault(); show(at + 1) } })
-  body.addEventListener('click', e => { if (nav.isConnected && e.target.closest('[data-answer]')) moveOn() })
+  body.addEventListener('click', e => { if (nav.isConnected && e.target.closest('[data-answer]') && asked()[at].length === 1) moveOn() })
   body.addEventListener('change', e => {
     if (!nav.isConnected) return
     count()
@@ -278,6 +280,7 @@ export function openSheet(title, body, { submitLabel = 'Save', onSubmit, onMount
     e.preventDefault()
     const save = $('[type=submit]', form)
     if (!onSubmit || save.disabled) return
+    if ($('.sheet-body', form).contains(document.activeElement)) document.activeElement.blur()
     // The sheet only closes once the entry is really stored. If that fails, what you typed stays put.
     try {
       if (await onSubmit(new FormData(form), form) === false) return
