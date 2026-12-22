@@ -3,7 +3,6 @@
 // zoom in to tap a single move. Your BJJ level sits on top.
 import { UI } from '../ui.js'
 import { cap, esc, fmtDate, pct, plural } from '../util.js'
-import { isSimple } from '../model.js'
 import { MAT_HOURS, PROBLEM, THRESHOLDS, TIERS, bjjLevel, skillTree } from '../skills.js'
 import { more, subHead, subOf } from './hub.js'
 import { OBJECTIVES } from '../objectives.js'
@@ -74,7 +73,7 @@ const bar = b => `<span class="st-mix" aria-hidden="true">${b.tiers.map((n, i) =
 
 function branchRow(b) {
   return `<li><button class="st-row" data-act="st-branch" data-b="${esc(b.name)}"><span class="st-dot t${b.top}" aria-hidden="true"></span>
-    <span class="st-row-main"><b>${esc(b.name)}</b>${bar(b)}<span class="small muted">${b.lit} of ${b.nodes.length} explored${b.top > 1 ? ' · best ' + TIERS[b.top].toLowerCase() : ''}${!isSimple() && (b.wins || b.caught) ? ` · ${b.wins} live wins${b.caught ? ` · caught ${b.caught}×` : ''}` : ''}</span></span>
+    <span class="st-row-main"><b>${esc(b.name)}</b>${bar(b)}<span class="small muted">${b.lit} of ${b.nodes.length} explored${b.top > 1 ? ' · best ' + TIERS[b.top].toLowerCase() : ''}${b.wins || b.caught ? ` · ${b.wins} live wins${b.caught ? ` · caught ${b.caught}×` : ''}` : ''}</span></span>
     <span class="st-row-pct">${pct(b.pct)}</span></button></li>`
 }
 
@@ -105,8 +104,8 @@ function branchView(tree, b) {
     <div class="st-branch-head"><span class="st-dot big t${b.top}" aria-hidden="true"></span><div><b>${pct(b.pct)} explored</b><span class="small muted">${b.lit} of ${b.nodes.length} moves${b.top > 1 ? ` · best ${TIERS[b.top].toLowerCase()}` : ''}</span></div></div>
     ${bar(b)}
     ${mapButtons(b.name, 'skills')}
-    ${isSimple() ? '' : `<div class="st-stats">${TIERS.map((l, i) => `<div><b>${b.tiers[i]}</b><span class="small muted">${l}</span></div>`).join('')}</div>
-      <p class="small muted">${plural(b.wins, 'live success', 'live successes')} · caught ${b.caught}× here</p>`}
+    <div class="st-stats">${TIERS.map((l, i) => `<div><b>${b.tiers[i]}</b><span class="small muted">${l}</span></div>`).join('')}</div>
+    <p class="small muted">${plural(b.wins, 'live success', 'live successes')} · caught ${b.caught}× here</p>
     ${blind.length ? `<ul class="list st-blinds">${blind.map(s => `<li class="st-blind"><span>${esc(s.text)}</span></li>`).join('')}</ul>` : ''}
     ${b.groups.map(g => `<section class="st-group"><h2 class="field-label">${esc(g.name)} <span class="muted">${g.nodes.filter(n => n.tier).length}/${g.nodes.length}</span></h2>
       <div class="st-nodes">${g.nodes.map(node).join('')}</div></section>`).join('')}

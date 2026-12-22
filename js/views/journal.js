@@ -2,7 +2,7 @@ import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { ACTIVITY_TYPES, AREAS, BELTS, ENERGY, FEELS, PLAN_HIT, PROMPTS, REASONS, RESULTS, SESSION_TYPES, SIZES, SLEEP, promptFor } from '../vocab.js'
 import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, weekStart, ym } from '../util.js'
-import { field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet } from '../sheet.js'
+import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet } from '../sheet.js'
 import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
 import { describeBox } from '../describe.js'
 import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../notemoves.js'
@@ -203,8 +203,8 @@ function howItWent(s) {
     ${field('What did you plan to work on?', `<input type="text" name="plan" id="f-plan" value="${esc(s.plan || '')}" placeholder="Win the underhook before I cut">`)}
     <fieldset><legend>Did you stick to your plan?</legend>${radioChips('planHit', PLAN_HIT, s.planHit || '')}</fieldset>
     ${techById(s.planTechId) ? `<fieldset data-plan-move><legend>How did ${esc(techById(s.planTechId).name)} go? <span class="hint">Raises its mastery when you stuck to the plan</span></legend>${tagChips('planResult', PLAN_RESULT, s.planResult || '')}</fieldset>` : ''}
-    <fieldset><legend>What went well? <span class="hint">Pick any</span></legend>${chipsEl('wentWell', AREAS, s.wentWell || [])}</fieldset>
-    <fieldset><legend>What gave you trouble? <span class="hint">Pick any</span></legend>${chipsEl('trouble', AREAS, s.trouble || [])}</fieldset>
+    ${ask('went-well', `<fieldset><legend>What went well? <span class="hint">Pick any</span></legend>${chipsEl('wentWell', AREAS, s.wentWell || [])}</fieldset>`)}
+    ${ask('trouble', `<fieldset><legend>What gave you trouble? <span class="hint">Pick any</span></legend>${chipsEl('trouble', AREAS, s.trouble || [])}</fieldset>`)}
     ${field('Lesson to keep', `<textarea name="lesson" id="f-lesson" rows="2" placeholder="One sentence you want to remember">${esc(s.lesson || '')}</textarea>`)}`
 }
 
@@ -231,11 +231,11 @@ function noteStep(s, simple) {
   const line = (name, value, hint) => (value || '').includes('\n')
     ? `<textarea name="${name}" id="f-${name}" rows="3">${esc(value)}</textarea>`
     : `<input type="text" name="${name}" id="f-${name}" value="${esc(value || '')}" placeholder="${hint}">`
-  return `${field('How was class? What did you learn?', `<textarea name="notes" id="f-notes" rows="4" placeholder="${simple ? 'We worked on escaping when someone is on top of you. I got stuck a lot, but my partner showed me how to bridge.' : 'What class covered, how the rolls went, ideas to try'}">${esc(s.notes || '')}</textarea>`)}
-    ${noteMovesBox()}
+  return `${ask('note', `${field('How was class? What did you learn?', `<textarea name="notes" id="f-notes" rows="4" placeholder="${simple ? 'We worked on escaping when someone is on top of you. I got stuck a lot, but my partner showed me how to bridge.' : 'What class covered, how the rolls went, ideas to try'}">${esc(s.notes || '')}</textarea>`)}
+    ${noteMovesBox()}`)}
     <div class="grid2">
-      ${field('Something that worked', line('worked', s.worked, simple ? 'Keeping my elbows tight' : 'Framing early on bottom'))}
-      ${field('Something to fix', line('struggled', s.struggled, simple ? 'I held my breath and got tired' : 'Let them flatten me out'))}
+      ${ask('worked', field('What worked?', line('worked', s.worked, simple ? 'Keeping my elbows tight' : 'Framing early on bottom')))}
+      ${ask('fix', field('What do you want to fix?', line('struggled', s.struggled, simple ? 'I held my breath and got tired' : 'Let them flatten me out')))}
     </div>`
 }
 
@@ -266,7 +266,11 @@ function rollRow(i, preset) {
 
 export const effortPicker = rpe => `<fieldset><legend>How hard was it, 1 to 10? <span class="hint">1 is a walk, 10 is all-out</span></legend>${radioChips('rpe', RPE, String(rpe || ''))}</fieldset>`
 
-function sessionForm(id, date) {
+// Class, one question at a time: what it was, how hard, your focus, then what you'll want to remember.
+const CLASS_QUESTIONS = [['class'], ['effort'], ['focus'], ['worked', 'went-well'], ['fix', 'trouble'], ['note'], ['rolls']]
+const oneByOne = () => S.settings.askOneByOne !== false
+
+function sessionForm(id, date, asking = !id && oneByOne()) {
   const last = [...S.session].sort(byDateDesc)[0] || { type: 'Gi', minutes: 90, rounds: 5 }
   // A new log picks up the plan you chose on Home, and today's check-in when it's for today.
   const plan = nextPlan(), check = latestTags()
@@ -275,14 +279,14 @@ function sessionForm(id, date) {
     plan: plan?.text || '', planTechId: plan?.techId || '', ...((date || today()) === today() && check.from === 'check-in' ? { sleep: check.sleep, energy: check.energy } : {}),
   }
   if (!s) return
-  const block = !id && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
+  const block = (!id || (asking && !s.reflectA)) && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
   const lastRoll = [...S.roll].sort(byDateDesc)[0] || { position: 'Half guard', role: 'Top', seqId: '' }
   const rollPreset = { position: lastRoll.position, role: lastRoll.role, seqId: seqById(lastRoll.seqId) ? lastRoll.seqId : '' }
   const existingRolls = id ? S.roll.filter(r => r.sessionId === id) : [], existingRounds = id ? S.round.filter(g => g.sessionId === id) : []
   const keptPhotos = [...(s.photos || [])], newFiles = []
   // Simple mode folds everything past the note into one "Add more detail". An entry that already
   // has detail opens it, so nothing you wrote is ever hidden.
-  const mode = logMode(), simple = mode === 'simple', firstRun = !id && !S.settings.logMode && !S.session.length
+  const mode = logMode(), simple = mode === 'simple', firstRun = !asking && !id && !S.settings.logMode && !S.session.length
   const showDetail = id && (hasDetail(s) || existingRolls.length)
   let rows = 0, games = 0
 
@@ -291,14 +295,13 @@ function sessionForm(id, date) {
       <div class="first-run-picks"><button type="button" class="btn sm" data-log-mode="simple">I’m new to jiu-jitsu: keep it simple</button><button type="button" class="btn sm ghost" data-log-mode="detailed">I want everything</button></div></div>` : ''}
     <div class="log-mode-row" ${firstRun ? 'hidden' : ''}><div class="seg" role="group" aria-label="How much to log">${['simple', 'detailed'].map(m => `<button type="button" data-log-mode="${m}" aria-pressed="${m === mode}">${cap(m)}</button>`).join('')}</div>
       ${id ? '' : `<button type="button" class="link small" data-act="new-activity" data-date="${esc(s.date)}">Log a run or other activity</button>`}</div>
-    ${step(1, 'The session', `
+    ${step(1, 'The session', ask('class', `
       <div class="grid3">${field('Date', `<input type="date" name="date" id="s-date" value="${esc(s.date)}" required>`)}${field('Class type', selectEl('type', SESSION_TYPES, s.type, 'id="s-type"'))}<span data-detail-only>${field('Class time', classTime(s.time || ''))}</span></div>
       <div class="grid2">
         ${field('Minutes on the mat', `<input type="number" name="minutes" id="s-min" min="0" max="600" step="5" inputmode="numeric" value="${esc(s.minutes)}">`)}
         ${field(simple ? 'Rounds of sparring' : 'Rounds rolled', `<input type="number" name="rounds" id="s-rounds" min="0" max="40" inputmode="numeric" value="${esc(s.rounds)}">`)}
-      </div>
-      ${effortPicker(s.rpe)}`)}
-    ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? question(s, about) : ''))}
+      </div>`) + ask('effort', effortPicker(s.rpe)))}
+    ${step(2, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
     <details class="more" ${(s.photos || []).length ? 'open' : ''}><summary>Add a photo</summary><div>
       <div class="photos" id="s-photos"></div>
       <label class="btn sm ghost file-btn">Add photos<input type="file" id="s-file" accept="image/*" multiple></label>
@@ -318,10 +321,10 @@ function sessionForm(id, date) {
         <div><button type="button" class="btn sm ghost" id="s-add-rep">+ Add reps</button></div>
       </div></details>
       <details class="more" ${s.reflectA || s.coachQ ? 'open' : ''}><summary>${about ? 'A question for your coach' : 'Think it through: reflection and a question for your coach'}</summary><div>${thinkItThrough(s, about)}</div></details>
-      ${step(4, simple ? 'Rolls' : 'Key exchanges', `<p class="hint">${simple ? 'One note per roll you want to remember' : 'One note per exchange that mattered'}. A roll without a result isn’t saved.</p>
+      ${step(4, simple ? 'Rolls' : 'Key exchanges', ask('rolls', `<p class="hint">${simple ? 'One note per roll you want to remember' : 'One note per exchange that mattered'}. A roll without a result isn’t saved.</p>
         ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit saved rolls from the journal.</p></div>` : ''}
         <div class="ql-rolls" id="s-rolls"></div>
-        <div><button type="button" class="btn sm ghost" id="s-add-roll">+ Add a roll</button></div>`)}
+        <div><button type="button" class="btn sm ghost" id="s-add-roll">+ Add a roll</button></div>`))}
     </div></details>
     ${partnerDatalist()}</div>
     <p class="form-error" id="form-error"></p>`, {
@@ -343,15 +346,14 @@ function sessionForm(id, date) {
       form.addEventListener('click', e => {
         const pick = e.target.closest('[data-log-mode]')
         if (!pick) return
-        const m = pick.dataset.logMode, box = $('[data-log-form]', form), firstPick = !!pick.closest('[data-first-run]')
+        const m = pick.dataset.logMode, box = $('[data-log-form]', form)
         box.dataset.mode = m
         $('[data-add-detail]', form).open = m === 'detailed' || !!showDetail
         $$('.seg [data-log-mode]', form).forEach(b => b.setAttribute('aria-pressed', b.dataset.logMode === m))
         $('[data-first-run]', form)?.remove()
         $('.log-mode-row', form).hidden = false
         if (m === 'detailed' && !$('[data-row]', rollBox)) addRoll(rollPreset)
-        // The first-run pick sets the whole app's mode too: "I want everything" means Advanced.
-        saveMany([{ ...S.settings, logMode: m, ...(firstPick ? { mode: m === 'detailed' ? 'advanced' : 'simple' } : {}) }])
+        saveMany([{ ...S.settings, logMode: m }])
       })
 
       $('#s-add-roll', form).addEventListener('click', () => {
@@ -396,7 +398,8 @@ function sessionForm(id, date) {
         })
         e.target.value = ''
       })
-      if (!id && !simple) addRoll(rollPreset)
+      if (!id && !simple && !asking) addRoll(rollPreset)
+      if (asking) askOneByOne(form, CLASS_QUESTIONS, id && s.minutes ? 1 : 0)
     },
     onSubmit: async (fd, form) => {
       const date = fd.get('date')
@@ -498,22 +501,23 @@ function activityForm(id, date, type) {
   if (!a) return
   openSheet(id ? 'Edit activity' : type === 'Skiing' ? 'Log a ski day' : 'Log other activity', `
     ${type ? `<input type="hidden" name="type" value="${esc(type)}">` : `<p class="hint">Training outside BJJ. It shows on your calendar and in your training load, but doesn’t count toward mat hours.${id ? '' : ` Went for a run? <button type="button" class="link" data-act="new-run" data-date="${esc(a.date)}">Log a run</button> to get your pace.`}</p>
-    <fieldset><legend>Activity</legend>${radioChips('type', ACTIVITY_TYPES, a.type)}</fieldset>`}
-    <div class="steppers two">${stepper('minutes', 'Minutes', Math.round(+a.minutes || 0), { step: type === 'Skiing' ? 15 : 5, max: 1440 })}
+    ${ask('type', `<fieldset><legend>What did you do?</legend>${radioChips('type', ACTIVITY_TYPES, id || type ? a.type : '')}</fieldset>`)}`}
+    ${ask('time', `<div class="steppers two">${stepper('minutes', 'Minutes', Math.round(+a.minutes || 0), { step: type === 'Skiing' ? 15 : 5, max: 1440 })}
       <div class="stack">${field('Date', `<input type="date" name="date" id="a-date" value="${esc(a.date)}" required>`)}
       ${field('Time', `<input type="time" name="time" id="a-time" value="${esc(a.time)}">`)}</div></div>
     <div class="grid2" data-distance ${DISTANCE_TYPES.includes(a.type) ? '' : 'hidden'}>
       ${field('Distance', `<input type="number" name="distance" id="a-dist" min="0" step="0.1" inputmode="decimal" value="${esc(a.distance)}">`)}
       ${field('Unit', selectEl('unit', ['mi', 'km'], a.unit, 'id="a-unit"'))}
-    </div>
-    ${effortPicker(a.rpe)}
-    ${field('Notes', `<textarea name="notes" id="a-notes" rows="3" placeholder="${type === 'Skiing' ? 'Where, the snow, your best run' : 'What you did, how you felt, how it carried over to the mat'}">${esc(a.notes)}</textarea>`)}
+    </div>`)}
+    ${ask('effort', effortPicker(a.rpe))}
+    ${ask('note', field('Anything to remember?', `<textarea name="notes" id="a-notes" rows="3" placeholder="${type === 'Skiing' ? 'Where, the snow, your best run' : 'What you did, how you felt, how it carried over to the mat'}">${esc(a.notes)}</textarea>`))}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save activity',
     onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
-    onMount: form => form.addEventListener('change', e => {
-      if (e.target.name === 'type') $('[data-distance]', form).hidden = !DISTANCE_TYPES.includes(e.target.value)
-    }),
+    onMount: form => {
+      form.addEventListener('change', e => { if (e.target.name === 'type') $('[data-distance]', form).hidden = !DISTANCE_TYPES.includes(e.target.value) })
+      if (!id && oneByOne()) askOneByOne(form, [['type'], ['time'], ['effort'], ['note']])
+    },
     onSubmit: fd => {
       const date = fd.get('date')
       if (!date) { $('#form-error').textContent = 'Add the date.'; return false }
@@ -539,7 +543,7 @@ export function runForm(id, date) {
   if (!a) return
   const secs = Math.round((+a.minutes || 0) * 60)
   openSheet(id ? 'Edit run' : 'Log a run', `
-    <div class="inline-row dist-row">
+    ${ask('run', `<div class="inline-row dist-row">
       ${field('Distance', `<input type="number" name="distance" id="r-dist" min="0" step="0.01" inputmode="decimal" value="${esc(a.distance)}" placeholder="3.1">`)}
       ${field('Unit', selectEl('unit', ['mi', 'km'], a.unit || 'mi', 'id="r-unit"'))}
     </div>
@@ -549,12 +553,12 @@ export function runForm(id, date) {
       ${field('Seconds', `<input type="number" name="s" id="r-s" min="0" max="59" inputmode="numeric" value="${secs % 60 || ''}" placeholder="30">`)}
     </div>
     <p class="pace-live" id="r-pace" aria-live="polite"></p>
-    ${effortPicker(a.rpe)}
     <div class="grid2">
       ${field('Date', `<input type="date" name="date" id="r-date" value="${esc(a.date)}" required>`)}
       ${field('Time', `<input type="time" name="time" id="r-time" value="${esc(a.time)}">`)}
-    </div>
-    ${field('Notes', `<textarea name="notes" id="r-notes" rows="2" placeholder="Route, how your legs felt, intervals">${esc(a.notes)}</textarea>`)}
+    </div>`)}
+    ${ask('effort', effortPicker(a.rpe))}
+    ${ask('note', field('Anything to remember?', `<textarea name="notes" id="r-notes" rows="2" placeholder="Route, how your legs felt, how it affected class">${esc(a.notes)}</textarea>`))}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save run',
     onDelete: id ? () => { remove(a); forgetGarmin(a) } : null,
@@ -565,6 +569,7 @@ export function runForm(id, date) {
       }
       form.addEventListener('input', show)
       show()
+      if (!id && oneByOne()) askOneByOne(form, [['run'], ['effort'], ['note']])
     },
     onSubmit: fd => {
       const date = fd.get('date'), minutes = runMinutes(fd), rpe = +fd.get('rpe') || ''
@@ -604,6 +609,7 @@ export const actions = {
   'edit-activity': el => { const { id } = el.dataset, a = S.activity.find(x => x.id === id); if (a) (isRun(a) ? runForm : isLift(a) ? liftForm : activityForm)(id) },
   'new-session': el => sessionForm(null, el.dataset.date),
   'edit-session': el => sessionForm(el.dataset.id),
+  'ask-session': el => sessionForm(el.dataset.id, '', true),
   'cal-month': el => { UI.calMonth = shiftMonth(UI.calMonth, +el.dataset.d) },
   'cal-today': () => { UI.calMonth = ym(new Date()); UI.calDay = today() },
   'cal-day': el => { UI.calDay = el.dataset.date },

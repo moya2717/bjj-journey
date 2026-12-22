@@ -119,6 +119,41 @@ export function armDelete(button, onConfirm) {
   return false
 }
 
+// Walks through a form one question at a time. It's the same form with everything else out of sight, so
+// Save works at any point and "Show the whole form" is one tap. `steps` lists the data-ask names each question
+// shows. A question that's only a row of choices moves on when you tap one.
+export function askOneByOne(form, steps, from = 0) {
+  const body = $('.sheet-body', form), save = $('[type=submit]', form), asked = steps.map(names => names.map(n => $(`[data-ask="${n}"]`, body)).filter(Boolean)).filter(els => els.length)
+  body.insertAdjacentHTML('beforeend', `<div class="ask-nav"><button type="button" class="btn ghost" data-go="-1">Back</button><span class="small muted" aria-live="polite"></span><button type="button" class="btn" data-go="1">Next</button></div>
+    <button type="button" class="link small ask-all">Show the whole form</button>`)
+  const nav = $('.ask-nav', body), all = $('.ask-all', body), [back, next] = $$('button', nav)
+  $$('details', body).filter(d => asked.flat().some(el => d.contains(el))).forEach(d => d.open = true)
+  let at = Math.min(from, asked.length - 1)
+  const keep = [nav, all, $('.form-error', body)], show = to => {
+    at = Math.max(0, Math.min(asked.length - 1, to))
+    const on = [...asked[at], ...keep]
+    $$('*', body).forEach(n => n.toggleAttribute('data-off', !on.some(el => el?.contains(n) || n.contains(el))))
+    body.dataset.asking = ''
+    back.disabled = !at
+    next.hidden = at === asked.length - 1
+    save.classList.toggle('ghost', !next.hidden)
+    $('span', nav).textContent = `${at + 1} of ${asked.length}`
+    body.scrollTop = 0
+  }
+  const stop = () => { $$('[data-off]', body).forEach(n => n.removeAttribute('data-off')); delete body.dataset.asking; save.classList.remove('ghost'); nav.remove(); all.remove() }
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(at + +b.dataset.go) })
+  all.addEventListener('click', stop)
+  // Enter goes to the next question; on the last one it saves.
+  body.addEventListener('keydown', e => { if (e.key === 'Enter' && nav.isConnected && !next.hidden && e.target.matches('input')) { e.preventDefault(); show(at + 1) } })
+  body.addEventListener('change', e => {
+    if (!nav.isConnected || next.hidden || e.target.type !== 'radio') return
+    const inputs = asked[at].flatMap(el => $$('input,textarea,select', el)), here = at
+    if (inputs.every(i => i.type === 'radio' && i.name === e.target.name)) setTimeout(() => nav.isConnected && at === here && show(at + 1), 220)
+  })
+  show(at)
+}
+export const ask = (name, html) => `<div class="ask-part" data-ask="${name}">${html}</div>`
+
 const dialog = () => $('#sheet')
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 

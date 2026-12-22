@@ -6,7 +6,6 @@
 // files can round that second differently, so a near miss with the same length is the same activity too.
 import { S, keepMany, removeMany, save, saveMany } from './store.js'
 import { parseCSV, parseDate, parseTime, parseType } from './importer.js'
-import { ACTIVITY_TYPES } from './vocab.js'
 import { byDateDesc } from './util.js'
 
 export const BJJ = 'BJJ', SKIP = 'skip'

@@ -1,40 +1,21 @@
 import { S } from '../store.js'
 import { ACTIVITY_TYPES, FEELS, POSITIONS } from '../vocab.js'
 import { dayPart, daysAgo, esc, hrs, monthLabel, pct, plural, rate, sum, ym } from '../util.js'
-import { areaCounts, badSpots, bodyInsights, gameMap, monthlySeries, moveTrends, problemTrends, weeklySessions, weeklyStreak } from '../analysis.js'
+import { areaCounts, bodyInsights, gameMap, monthlySeries, moveTrends, problemTrends, weeklySessions, weeklyStreak } from '../analysis.js'
 import { butterfly, heatmap, lineChart, radar, spark, sparkBars, stackedBars, trendLine } from '../charts.js'
 import { UI } from '../ui.js'
-import { MASTERY, currentRank, isSimple, partnerNames } from '../model.js'
-import { readiness } from '../loop.js'
+import { MASTERY, currentRank, partnerNames } from '../model.js'
 import { fmtDist, loadTrend, loadWeeks, runStats } from '../load.js'
-import { advancedRow, modeLink, subHead, subOf, tile } from './hub.js'
+import { subHead, subOf, tile } from './hub.js'
+import { QUESTIONS, gameTiles, reviewRow } from './questions.js'
 import { roundMonths, roundSpots, rounds, spotName, spotTrend } from '../rounds.js'
 
-// A hero with this month's numbers and the calendar heatmap, then a tile per panel.
-// Each tile shows one number and opens the full panel as a sub-screen.
+// How consistent you are, your game map, your best moves and three questions about your game. Everything
+// else is one tap away under More stats, a tile per panel.
 export function view() {
-  const month = ym(new Date()), thisMonth = S.session.filter(s => s.date.startsWith(month))
-  const sub = SUBS[subOf('stats')]
-  if (subOf('stats') === 'advanced') return `<h1 class="sr">Stats</h1>${subHead('Advanced stats', 'Stats')}${advancedHub()}`
+  const sub = SUBS[subOf('stats')] || QUESTIONS[subOf('stats')]
+  if (subOf('stats') === 'advanced') return `<h1 class="sr">Stats</h1>${subHead('More stats', 'Stats')}${moreStats()}`
   if (sub) return `<h1 class="sr">Stats</h1>${subHead(sub[0], 'Stats')}<div class="stat-grid">${sub[1]()}</div>`
-  if (isSimple()) return simpleView()
-  return `<h1 class="sr">Stats</h1>
-    <section class="panel stats-hero"><h2>Consistency</h2>
-      <div class="figures tight">
-        <div class="figure"><div class="big">${thisMonth.length}</div><div class="lbl">sessions this month</div></div>
-        <div class="figure"><div class="big">${hrs(sum(thisMonth, 'minutes'))}</div><div class="lbl">mat hours this month</div></div>
-        <div class="figure"><div class="big">${weeklyStreak()}</div><div class="lbl">week streak at ${S.settings.weeklyTarget || 3}+</div></div>
-        <div class="figure"><div class="big">${hrs(sum(S.session, 'minutes'))}</div><div class="lbl">mat hours in total</div></div>
-      </div>
-      ${heatmap(26)}
-    </section>
-    <div class="dojo-tiles">${Object.keys(TILES).filter(k => !TILES[k][2]).map(k => statTile(k)).join('')}</div>
-    ${modeLink()}`
-}
-
-// Simple mode: how consistent you are, your game map and your best moves. The rest is one tap
-// away under Advanced stats.
-function simpleView() {
   const target = S.settings.weeklyTarget || 3, weeks = weeklySessions(8), g = gameMap(), top = moveTrends(12).topLanded
   const max = Math.max(1, ...top.map(x => x.n))
   return `<h1 class="sr">Stats</h1>
@@ -55,23 +36,19 @@ function simpleView() {
       ${top.length ? `<div class="bars">${top.map(x => `<div class="bar-row"><span>${esc(x.tech.name)}</span><div class="meter good"><span style="width:${x.n / max * 100}%"></span></div><span class="n">${x.n}</span></div>`).join('')}</div>`
         : '<p class="small muted">Add the moves you used when you log a roll. The ones you land most show up here.</p>'}
     </section>
-    ${advancedRow()}
-    ${modeLink()}`
+    <h2 class="section-title">Your game, last 60 days</h2>
+    <div class="dojo-tiles">${gameTiles()}</div>
+    <button class="dojo-row" data-act="open-sub" data-sub="advanced"><span><b>More stats</b><span class="small muted">Load, rolls, matchups, energy and sleep, trends and the rest</span></span><span aria-hidden="true">›</span></button>`
 }
 
-// Every panel Simple mode hides, as tiles: anything is two taps from Stats, without switching modes.
-function advancedHub() {
+// A tile per panel.
+function moreStats() {
   const group = (title, tiles) => `<h2 class="section-title">${title}</h2><div class="dojo-tiles">${tiles}</div>`
   return group('Training', ['load', 'runs', 'months', 'time', 'other'].map(k => statTile(k)).join(''))
     + group('Rolls', ['games', 'success', 'moves', 'attention', 'areas', 'problems', 'body'].map(k => statTile(k)).join(''))
-    + group('Questions from Home', tile('wrong', 'Going wrong', badSpots(daysAgo(59)).bad.length, 'breakdowns, 60 days', { view: 'overview' })
-      + tile('next', 'Work on next', S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open').length, 'ideas to test', { view: 'overview' })
-      + tile('improve', 'Improving?', pct(rate(S.roll.filter(r => r.date >= daysAgo(29)))), 'roll success, 30 days', { view: 'overview' }))
     + group('Partners and more', tile('', 'Matchups', partnerNames().length, 'partners logged', { view: 'matchups' })
-      + tile('ready', 'Readiness', readiness().known ? readiness().label.split(' / ')[0] : '—', 'check in for today', { view: 'overview' })
       + tile('belts', 'Belt history', S.profile.promotions.length ? esc(currentRank().belt) : '—', 'time at each rank', { view: 'athlete' }))
-    + `<button class="dojo-row" data-act="review" style="margin-top:12px"><span><b>Coaching review with Claude</b><span class="small muted">Copy your last 60 days with a coaching prompt</span></span><span aria-hidden="true">›</span></button>`
-    + modeLink()
+    + `<div class="section-title"></div>${reviewRow()}`
 }
 
 // [label, () => [big number, short line, sparkline points, art, class], the screen it opens if not Stats]
@@ -108,7 +85,7 @@ const SUBS = {
   time: ['Morning or evening?', () => timeOfDayPanel()],
   other: ['Other training', () => otherTrainingPanel()],
   problems: ['Problems over time', () => trendsPanel()],
-  months: ['Month by month', () => { const series = monthlySeries(6); return `<section class="panel wide"><div class="table-scroll"><table>
+  months: ['Month by month', () => { const series = monthlySeries(6); return `<section class="panel wide">${heatmap(26)}<div class="table-scroll" style="margin-top:14px"><table>
       <thead><tr><th scope="col">Month</th><th scope="col">Sessions</th><th scope="col">Mat hours</th><th scope="col">Rolls logged</th><th scope="col">Broke down</th><th scope="col">Success</th></tr></thead>
       <tbody>${series.slice().reverse().map(s => `<tr><td>${monthLabel(s.m)}</td><td>${s.sessions}</td><td>${hrs(s.minutes)}</td><td>${s.n}</td><td>${s.broke}</td><td>${pct(s.rate)}</td></tr>`).join('')}</tbody></table></div>
     </section>` }],

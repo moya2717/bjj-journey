@@ -37,26 +37,34 @@ The bar at the bottom has four sections around one **+** button, which logs anyt
 
 | Section | Tabs | Opens from inside |
 |---|---|---|
-| **Home** | | Today's suggestion, your focus, your week |
+| **Home** | | One question, your week, and what to bring to your next class |
 | **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
 | **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Maps, checklists, videos and your links (Library) |
 | **You** | Profile · Stats | Training load, Running and races, Challenges, Compete, Injuries, Dojo and Settings (Profile) |
 
 Tap a section twice to go back to its first screen. On the calendar, **+** logs to the day you're on.
 
-## Today
+## Home
 
-Home opens on one suggestion: class, run or rest, with the reason and one thing to try. It looks at your last 28 days and compares you only with yourself: which weekdays you usually train and run, your usual number of classes and miles, your usual long run. Classes and runs compete evenly, by habit and by how far behind your usual you are. It suggests one long run and one faster run a week, an easy day after an unusually hard one, and rest on your usual days off, after more days in a row than you usually do, or when you check in with poor sleep and low energy. A heavy week that's normal for you counts as normal.
+Home has three parts.
 
-Add a race on Home or in **You → Profile → Running**. You get the weeks up to it: 12 for a half marathon, 8 for a 10K. The long run starts from your longest of the last 4 weeks and climbs evenly, never more than a mile a week, to 11 miles two weeks before a half (8 before a 10K). Every fourth week is lighter, then you taper, and the week after a half is for recovering. It's worked out again every Monday from what you really ran. The daily suggestion and the load range follow it, the last days are short and easy, and the day before is rest. When two races overlap, the longer one leads. The weeks live in `js/races.js`. Before two weeks of entries there's no pattern to read, so it says so. The rules live in `js/today.js`.
+**One question** at the top, picked from what your log leaves open: how you slept and your energy in the morning, whether you trained, how a class went when it has nothing written about it (like one Garmin brought in), then a backup that's due, the weekly review, or an idea from a roll you wanted to try. Answering opens the right log or saves with that tap, and the next question takes its place. **Not today** puts it away. The order lives in `js/ask.js`.
+
+**Your week**: everything you trained, by kind, with hours, load, calories and average heart rate. Only what has data shows. **Details** has the whole table.
+
+**Bring to your next class**: the one thing to work on, and how hard to go. That advice is only ever about BJJ, but it counts everything you did. Class goes lighter after a big day or a heavy week, when you check in tired, and in the last days before a race (7 for a half marathon, 4 for a 10K). The day before a race is rest. It looks at your last 28 days, so a heavy week that's normal for you counts as normal. The rules live in `js/today.js`. Add a race there or in **You → Profile → Running**.
+
+There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
+
+## Logging
+
+A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Profile → Settings**.
 
 ## One focus
 
-**Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: your focus on Home, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
+**Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
-**Simple or Advanced.** The whole app starts Simple: Home shows this week, today's focus and one insight; Stats shows your consistency, game map and top moves; Profile your fighter card. Every other chart and analysis is two taps away under **Advanced stats**. Switch to Advanced with the link at the bottom of a screen, or in **You → Profile**, under Settings. Simple only hides things; nothing you log changes.
-
-**Simple or Detailed logging.** The log form follows the mode (Advanced logs in Detailed) until you pick one for it, so you can keep the stats simple and the logs detailed. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Profile**, under Settings.
+**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Profile**, under Settings.
 
 ## Moving your entries over from the claude.ai version
 
@@ -87,9 +95,9 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 
 **Lifts** take sets, reps and weight, set with arrows. Hold an arrow to keep going, or tap the number to type it. Each exercise starts from the numbers you used last time, and **Same as** repeats your whole last lift.
 
-**Effort.** Everything you log asks how hard it was, from 1 to 10. It's one tap and optional, and it makes the training load right. Without a tap, a run or ride uses Garmin's heart rate against your own highest, and a class or lift counts as a typical one for its kind.
+**Effort.** Everything you log asks how hard it was, from 1 to 10. It's one tap and optional, and it makes the training load right. Without a tap, it comes from Garmin's heart rate against your own highest, and without that a session counts as a typical one for its kind. A lift never goes by heart rate, because a hard set barely shows in the average.
 
-**Training load** (Home → This week, or You → Profile → Training load) is minutes × effort, added up over BJJ, runs, lifts, ski days and the rest. From three full weeks on, it gives you a range to aim for each week, worked out from your own usual week (the average of your best three of the last four):
+**Training load** (Home → This week, or You → Profile → Training load) is minutes × effort, once per session, added up over BJJ, runs, lifts, ski days and the rest. Calories and heart rate sit beside it and are never added in: they measure the same work, so that would count a session twice. From three full weeks on, it gives you a range to aim for each week, worked out from your own usual week (the average of your best three of the last four):
 
 | Week | Aim for |
 |---|---|
@@ -98,9 +106,9 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 | After a week well under usual | 70 to 100% |
 | With a moderate or severe injury active | 60 to 90% |
 
-Past 130% it tells you to rest. It also shows each activity against its own usual, because a jump in running alone can cause trouble while the total looks fine. The daily suggestion follows the range. These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
+Past 130% it tells you to rest. What Home says about class follows the range. These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
 
-**Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up on Home under "What should I work on next?".
+**Challenges** (You → Profile → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up in Stats under "What should I work on next?".
 
 ## Daily thoughts
 
@@ -202,11 +210,11 @@ js/app.js             boot, tabs, and the one click handler: buttons name an act
 js/store.js           IndexedDB storage; the whole journal is loaded into memory at launch
 js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
-js/today.js           the day's suggestion: class, run or rest
+js/ask.js             the question on Home
+js/today.js           how hard to take class today, and your races
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats
-js/races.js           your races, and the weeks that lead up to one
 js/loadplan.js        how much to train this week, from your own last weeks
 js/catalog.js         the built-in library of about 350 moves
 js/maps.js            ready-made game maps (decision trees) shown in Resources

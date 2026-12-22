@@ -9,12 +9,12 @@ import { roundList } from './rounds.js'
 import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
 import { describeBox } from '../describe.js'
 import { hydratePhotos } from '../photos.js'
-import { MOVE_OUTCOMES, isSimple, logMode, nodeDepth, nodePath, partnerProfile, rollTechId, seqById, sizeLabel, techById, treeOrder } from '../model.js'
+import { MOVE_OUTCOMES, logMode, nodeDepth, nodePath, partnerProfile, rollTechId, seqById, sizeLabel, techById, treeOrder } from '../model.js'
 import { noteFor, partnerDatalist, partnerLinker, partnerPicker } from '../partners.js'
 
 // Rolls has a few sides: your roll notes, your opponents with their stories and, in Advanced, matchups.
 const sides = on => `<div class="seg roll-sides" role="group" aria-label="Show">${[['', 'Roll notes'], ['opponents', 'Opponents']].map(([k, label]) =>
-  `<button data-act="open-sub" data-sub="${k}" aria-pressed="${k === on}">${label}</button>`).join('')}${isSimple() ? '' : '<button data-act="tab" data-view="matchups" aria-pressed="false">Matchups</button>'}</div>`
+  `<button data-act="open-sub" data-sub="${k}" aria-pressed="${k === on}">${label}</button>`).join('')}<button data-act="tab" data-view="matchups" aria-pressed="false">Matchups</button></div>`
 
 export function view() {
   const sub = subOf('rolls')

@@ -3,12 +3,12 @@
 import { S, allRecords, eraseEverything, removeMany, save, saveMany } from '../store.js'
 import { UI } from '../ui.js'
 import { BELT_LOOK, PALETTES, RANKS, paletteOf } from '../vocab.js'
-import { $, $$, byDateAsc, esc, fmtDate, fmtMonthY, hrs, newId, pct, plural, span, sum, toast, today, trunc, ym } from '../util.js'
+import { $, byDateAsc, esc, fmtDate, fmtMonthY, hrs, isoDate, newId, pct, plural, span, sum, toast, today, weekStart } from '../util.js'
 import { field, selectEl, armDelete, openSheet, radioChips } from '../sheet.js'
-import { ageDivision, currentRank, isSimple, logMode, rankName } from '../model.js'
-import { bodyInsights, gameMap, moveTrends, weeklyStreak } from '../analysis.js'
-import { radar, stackedBars, trendLine } from '../charts.js'
-import { advancedRow, fold, modeLink, subHead, subOf, tile } from './hub.js'
+import { ageDivision, currentRank, logMode, rankName } from '../model.js'
+import { weeklyStreak } from '../analysis.js'
+import { stackedBars } from '../charts.js'
+import { fold, subHead, subOf, tile } from './hub.js'
 import { miniTree } from './skills.js'
 import { bjjLevel, skillTree } from '../skills.js'
 import { statTile } from './stats.js'
@@ -17,16 +17,15 @@ import { exampleRecords } from '../examples.js'
 import { previewImport } from './importing.js'
 import { garminButton, undoButton, wireGarmin } from './garmin.js'
 import { addPhotos, hydratePhotos, photoURL, removePhotos } from '../photos.js'
-import { activeInjuries, injuryName } from '../body.js'
+import { activeInjuries } from '../body.js'
 import { goalsPanel } from './goals.js'
 import { goalStatus } from '../goals.js'
 import { racesList } from './today.js'
 import { planPanel } from './loadplan.js'
-import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, paceOf, runStats, runs } from '../load.js'
+import { LOAD_TYPES, distIn, loadAll, distUnit, fmtClock, fmtDist, loadMonths, loadTrend, loadWeeks, output, paceOf, runStats, runs } from '../load.js'
 
 // The fighter card, then a tile per part of your profile. Each tile opens its panel as a
-// sub-screen; the stats tiles open the same sub-screens under Stats. Simple mode keeps the card,
-// your game map and the parts you fill in yourself.
+// sub-screen; the game map opens the one under Stats.
 export function view() {
   const sub = SUBS[subOf('athlete')]
   if (sub) return `<h1 class="sr">Athlete profile</h1>${subHead(sub[0], 'Profile')}<div class="stat-grid">${sub[1]()}</div>`
@@ -35,16 +34,15 @@ export function view() {
   ${profilePanel()}
   <div class="dojo-tiles">
     ${levelTile()}
-    ${isSimple() ? statTile('radar', 'stats') : statTile('load') + statTile('runs') + ['radar', 'moves', 'body', 'problems', 'time'].map(k => statTile(k, 'stats')).join('')}
+    ${statTile('load') + statTile('runs') + statTile('radar', 'stats')}
     ${tile('belts', 'Belt history', P.promotions.length ? `${esc(rank.belt)}` : '—', P.promotions.length ? `${plural(rank.stripes, 'stripe')} · ${rank.since ? span(rank.since) : ''}` : 'add your belt')}
     ${tile('goals', 'Challenges', S.goal.length ? `${S.goal.filter(g => goalStatus(g).state === 'done').length}/${S.goal.length}` : '—', S.goal.length ? 'done' : 'set a target')}
     ${tile('', 'Compete', P.tournaments.length ? `${rec[0]}–${rec[1]}` : '—', P.tournaments.length ? plural(P.tournaments.length, 'event') : 'add a tournament', { view: 'compete' })}
     ${tile('', 'Injuries', activeInjuries().length || 'None', activeInjuries().length ? 'active' : 'nothing active', { view: 'injuries' })}
     ${tile('', 'Dojo', L.black ? 'Lv ' + L.level : L.level, 'your fighter', { view: 'dojo' })}
-    ${tile('settings', 'Settings', isSimple() ? 'Simple' : 'Advanced', last ? `backed up ${fmtDate(last)}` : 'no backup yet', { cls: last ? '' : 'warn' })}
+    ${tile('settings', 'Settings', '›', last ? `backed up ${fmtDate(last)}` : 'no backup yet', { cls: last ? '' : 'warn' })}
   </div>
-  ${advancedRow()}
-  ${modeLink()}`
+  <button class="dojo-row" data-act="goto" data-view="stats" data-anchor="advanced"><span><b>More stats</b><span class="small muted">Rolls, matchups, energy and sleep, trends and the rest</span></span><span aria-hidden="true">›</span></button>`
 }
 
 const SUBS = {
@@ -52,7 +50,7 @@ const SUBS = {
   runs: ['Running', () => runsPanel()],
   belts: ['Belt history', () => rankPanel(S.profile)],
   goals: ['Challenges', () => goalsPanel()],
-  settings: ['Settings and backups', () => widgetPanel() + dataPanel()],
+  settings: ['Settings and backups', () => dataPanel()],
 }
 
 // Up is good unless lower is better (pace).
@@ -63,12 +61,21 @@ const signedPct = x => x == null ? '—' : (x > 0 ? '+' : '') + Math.round(x * 1
 
 // ---------- Training load ----------
 
+// This week by kind of training. Load is the one number that adds up; the rest sits beside it.
+function weekTable() {
+  const o = output(isoDate(weekStart(new Date())), today()), row = k => `<td>${hrs(k.minutes)}</td><td>${k.calories ? k.calories.toLocaleString() : '—'}</td><td>${k.heart || '—'}</td><td>${k.load.toLocaleString()}</td>`
+  if (!o.n) return '<p class="muted">Nothing logged yet this week.</p>'
+  return `<div class="table-scroll"><table class="fit week-out"><thead><tr><th scope="col" class="l">This week</th><th scope="col">Hours</th><th scope="col">Calories</th><th scope="col">Avg bpm</th><th scope="col">Load</th></tr></thead>
+    <tbody>${o.kinds.map(k => `<tr><td class="l">${esc(k.name)} <span class="muted">× ${k.n}</span></td>${row(k)}</tr>`).join('')}<tr class="total"><td class="l">Total</td>${row(o)}</tr></tbody></table></div>
+    ${o.counted < o.n ? `<p class="small muted">Calories and heart rate come from Garmin, and ${o.counted ? `${o.counted} of ${plural(o.n, 'session')} have them` : 'no session this week has them yet'}.</p>` : ''}`
+}
+
 function loadPanel() {
-  if (!S.session.length && !S.activity.length) return `<section class="panel wide" id="load"><h2>Training load</h2><p class="muted">Log classes, runs and lifts. How much to train each week, by activity, shows up here.</p></section>`
+  if (!S.session.length && !S.activity.length) return `<section class="panel wide" id="load"><h2>Training load</h2><p class="muted">Log classes, runs and lifts. What it all adds up to, by activity, shows up here.</p></section>`
   const by = UI.loadBy || 'week', all = loadAll(), t = loadTrend(), periods = by === 'week' ? loadWeeks(8) : loadMonths(6), [mat, run, lift, other] = periods.at(-1).minutes
   const types = all ? LOAD_TYPES : LOAD_TYPES.slice(0, 1)
   return `<section class="panel wide" id="load">
-    <h2>Training load</h2>${planPanel()}
+    <h2>Training load</h2>${weekTable()}${planPanel()}
     <div class="history-head" style="margin-top:18px"><h3>Over time</h3><div class="seg" role="group" aria-label="Show load by">${['week', 'month'].map(k => `<button data-act="load-by" data-by="${k}" aria-pressed="${by === k}">By ${k}</button>`).join('')}</div></div>
     <div class="seg load-view" role="group" aria-label="What counts as load">${[['all', 'All training'], ['', 'BJJ only']].map(([k, l]) => `<button data-act="load-view" data-k="${k}" aria-pressed="${all === !!k}">${l}</button>`).join('')}</div>
     <div class="figures tight">
@@ -79,7 +86,7 @@ function loadPanel() {
     ${stackedBars(periods.map(p => ({ label: p.label, counts: p.load.slice(0, types.length) })), types, { what: all ? 'Training load' : 'BJJ training load', by, classes: ['l0', 'l1', 'l2', 'l3'] })}
     ${all ? `<p class="key" aria-hidden="true">${LOAD_TYPES.map((g, i) => `<span><i class="l${i}"></i>${g}</span>`).join('')}</p>` : ''}
     <p class="small muted" style="margin-top:8px">This ${by}: ${hrs(mat)} hrs on the mat, ${hrs(run)} hrs running, ${hrs(lift)} hrs lifting, ${hrs(other)} hrs other.</p>
-    <details class="explain"><summary>How load is counted</summary><p class="small muted">Load is minutes × effort on a 1–10 scale, so a 90-minute class at 6 is 540. Tap an effort each time and it’s most accurate. Without one, a run uses Garmin’s heart rate, a class counts as 6, an open mat 7, a private 5, drilling 4, competition 9 and other training 5.</p><p class="small muted">Your usual week is the average of your best three of the last four. Most weeks aim for 90 to 110% of it, and every fourth for 60 to 85%. Past 130% is a jump to rest from. These are common coaching rules, not medical advice: no formula can predict an injury, so pain and poor sleep count for more than the number.</p></details>
+    <details class="explain"><summary>How load is counted</summary><p class="small muted">Each session counts once: minutes × effort on a 1–10 scale, so a 90-minute class at 6 is 540. Effort is the one you tapped. Without a tap it comes from Garmin’s heart rate against your own highest, and without that a class counts as 6, an open mat 7, a private 5, drilling 4, competition 9 and other training 5. A lift never goes by heart rate, because a hard set barely shows in the average. Calories and heart rate sit beside the load and aren’t added to it: they measure the same work, so adding them would count a session twice.</p><p class="small muted">Your usual week is the average of your best three of the last four. Most weeks aim for 90 to 110% of it, and every fourth for 60 to 85%. Past 130% is a jump to rest from. These are common coaching rules, not medical advice: no formula can predict an injury, so pain and poor sleep count for more than the number.</p></details>
   </section>`
 }
 
@@ -88,20 +95,15 @@ function loadPanel() {
 function runsPanel() {
   const r = runStats(), u = r.unit
   const head = `<div class="history-head"><h2>Running</h2><button class="btn sm" data-act="new-run">Log a run</button></div>`
-  if (!r.n) return `<section class="panel wide" id="runs">${head}<p class="muted">Log runs with distance and time. Your weekly and monthly distance, pace trend and longest run show up here.</p>${racesList()}</section>`
-  const paces = r.weeks.map(w => ({ label: w.label, v: w.pace }))
+  if (!r.n) return `<section class="panel wide" id="runs">${head}<p class="muted">Log runs with distance and time. Your weekly and monthly distance and longest run show up here.</p>${racesList()}</section>`
   const recent = runs().slice(-4).reverse()
   return `<section class="panel wide" id="runs">${head}
     <div class="figures tight">
       ${figure(`${fmtDist(r.week.dist)}<small> ${u}</small>`, `this week, ${hrs(r.week.minutes)} hrs`)}
       ${figure(`${fmtDist(r.month.dist)}<small> ${u}</small>`, `this month, ${plural(r.month.n, 'run')}`)}
-      ${figure(`${fmtClock(r.pace30)} ${delta(r.pace30, r.pacePrev, true)}`, `average pace per ${u}, last 30 days`)}
       ${r.longest ? figure(`${fmtDist(distIn(r.longest, u))}<small> ${u}</small>`, `longest run, ${fmtDate(r.longest.date)}`) : ''}
     </div>
-    <div class="trend-grid" style="margin-top:12px">
-      <div><h3>Distance per week</h3>${stackedBars(r.weeks, [u], { what: `Run distance in ${u}`, by: 'week', classes: ['l1'] })}</div>
-      <div><h3>Average pace per week</h3>${paces.filter(p => p.v != null).length > 1 ? trendLine(paces, { fmt: fmtClock, what: `Average pace per ${u}` }) + '<p class="small muted">Lower is faster.</p>' : '<p class="muted small">Log runs in two or more weeks to see a trend.</p>'}</div>
-    </div>
+    <h3 style="margin-top:12px">Distance per week</h3>${stackedBars(r.weeks, [u], { what: `Run distance in ${u}`, by: 'week', classes: ['l1'] })}
     <h3 style="margin-top:14px">Recent runs</h3>
     <ul class="list run-list">${recent.map(a => `<li><button class="run-row" data-act="edit-activity" data-id="${a.id}" aria-label="Edit run on ${esc(fmtDate(a.date))}">
       <span class="run-date">${fmtDate(a.date)}</span>
@@ -111,41 +113,8 @@ function runsPanel() {
   </section>`
 }
 
-// ---------- Cards you can also put on Home ----------
-
-const card = (view, anchor, label, num, sub, cls = '') => `<button class="widget ${cls}" data-act="goto" data-view="${view}" data-anchor="${anchor}">
-  <span class="w-lbl">${label}</span>${num === '' ? '' : `<span class="w-num">${num}</span>`}<span class="w-sub">${sub}</span></button>`
-
-export const WIDGETS = {
-  load: ['Weekly load', () => { const t = loadTrend(); return card('athlete', 'load', loadAll() ? 'Training load' : 'BJJ load', t.now, t.ratio == null ? 'this week so far' : `${pct(t.ratio)} of your 4-week average`, t.spike ? 'warn' : '') }],
-  runs: ['Run distance', () => { const r = runStats(); return card('athlete', 'runs', 'Running', `${fmtDist(r.week.dist)}<small> ${r.unit}</small>`, `this week, ${fmtDist(r.month.dist)} ${r.unit} this month`) }],
-  streak: ['Streak', () => card('athlete', '', 'Streak', plural(weeklyStreak(), 'week'), `in a row at ${S.settings.weeklyTarget || 3}+ sessions`)],
-  mat: ['Mat hours', () => { const m = S.session.filter(s => s.date.startsWith(ym(new Date()))); return card('journal', '', 'Mat hours', hrs(sum(m, 'minutes')), `this month, ${plural(m.length, 'session')}`) }],
-  injuries: ['Active injuries', () => { const hurt = activeInjuries(); return card('injuries', '', 'Injuries', hurt.length || 'None', hurt.length ? esc(trunc(hurt.map(injuryName).join(', '), 40)) : 'nothing active right now', hurt.length ? 'hurt' : '') }],
-  moves: ['Moves landed', () => { const t = moveTrends(12), n = sum(t.months.at(-1)?.counts || [], x => x); return card('stats', 'moves', 'Moves landed', n, t.topLanded[0] ? `this month. Most landed: ${esc(trunc(t.topLanded[0].tech.name, 24))}` : 'this month') }],
-  radar: ['Game map', () => { const g = gameMap(), best = [...g.axes].sort((a, b) => b.v - a.v)[0]
-    return `<button class="widget radar-widget" data-act="goto" data-view="stats" data-anchor="radar">${radar(g.axes, { mini: true })}<span><span class="w-lbl">Game map</span><span class="w-sub">${g.empty ? 'Log moves to grow it' : `Strongest: ${esc(best.label.toLowerCase())}`}</span></span></button>` }],
-  sleep: ['Sleep and energy', () => { const f = bodyInsights().findings[0]; return card('stats', 'body', 'Sleep and energy', '', f ? esc(f.text) : 'No clear pattern yet. Tag energy and sleep when you log.', 'text') }],
-}
-// Until you pick, Simple mode shows your streak and game map on Home.
-export const homeWidgets = () => (S.settings.homeWidgets || (isSimple() ? ['streak', 'radar'] : ['load', 'runs', 'streak', 'injuries'])).filter(k => WIDGETS[k])
-const ESSENTIAL = ['streak', 'mat', 'radar', 'moves']
-
-// Simple mode lists the essential cards first and folds the rest under More.
-function widgetPanel() {
-  const on = homeWidgets(), chip = k => `<label class="chip"><input type="checkbox" value="${k}" ${on.includes(k) ? 'checked' : ''}><span>${WIDGETS[k][0]}</span></label>`
-  const rest = Object.keys(WIDGETS).filter(k => !ESSENTIAL.includes(k))
-  return `<section class="panel wide" id="widgets"><h2>Show on Home</h2>
-    <p class="small muted" style="margin:-6px 0 10px">Pick the cards that appear on Home under “This week”.</p>
-    <div id="home-widgets">${isSimple()
-      ? `<div class="chips">${ESSENTIAL.map(chip).join('')}</div>${fold('widgets-more', `<span>More <span class="small muted">${rest.filter(k => on.includes(k)).length} on</span></span>`, `<div class="chips">${rest.map(chip).join('')}</div>`)}`
-      : `<div class="chips">${Object.keys(WIDGETS).map(chip).join('')}</div>`}</div>
-  </section>`
-}
-
 export function mount(root) {
   hydratePhotos(root)
-  $('#home-widgets')?.addEventListener('change', () => save({ ...S.settings, homeWidgets: $$('#home-widgets input:checked').map(i => i.value) }))
   $('#dist-unit')?.addEventListener('change', e => save({ ...S.settings, distUnit: e.target.value }))
   $('#theme')?.addEventListener('change', e => save({ ...S.settings, theme: e.target.value }))
   // A new color or finish cross-fades in, unless you'd rather skip motion. Quick taps all save the last one picked.
@@ -158,7 +127,7 @@ export function mount(root) {
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(pick).ready.catch(() => {}) // skipped if you tap again mid-fade
     else pick()
   })
-  $('#app-mode')?.addEventListener('change', e => save({ ...S.settings, mode: e.target.value }))
+  $('#one-by-one')?.addEventListener('change', e => save({ ...S.settings, askOneByOne: !!e.target.value }))
   $('#log-mode')?.addEventListener('change', e => save({ ...S.settings, logMode: e.target.value }))
   $('#weekly-target')?.addEventListener('change', e => save({ ...S.settings, weeklyTarget: Math.max(1, Math.min(14, parseInt(e.target.value, 10) || 3)) }))
   $('#import-file')?.addEventListener('change', async e => {
@@ -343,8 +312,8 @@ function dataPanel() {
   const last = S.settings.lastBackup, finish = S.settings.finish === 'matte' ? 'matte' : 'neon', hasExamples = allRecords().some(r => r.example)
   return `<section class="panel wide"><h2>Settings and backups</h2>
     <div class="settings-list">
-      <label class="setting"><span>Mode <span class="hint">Simple shows the essentials; Advanced adds every chart and analysis. Nothing is deleted either way.</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'advanced', label: 'Advanced' }], isSimple() ? 'simple' : 'advanced', 'id="app-mode"')}</label>
-      <label class="setting"><span>Log form <span class="hint">Simple asks for a note; Detailed adds plans, drills and rolls move by move</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'detailed', label: 'Detailed' }], logMode(), 'id="log-mode"')}</label>
+      <label class="setting"><span>When you log something <span class="hint">The questions lead you through the same form, and you can save at any point</span></span>${selectEl('', [{ value: '1', label: 'One question at a time' }, { value: '', label: 'The whole form' }], S.settings.askOneByOne === false ? '' : '1', 'id="one-by-one"')}</label>
+      <label class="setting"><span>Whole form <span class="hint">Simple asks for a note; Detailed adds plans, drills and rolls move by move</span></span>${selectEl('', [{ value: 'simple', label: 'Simple' }, { value: 'detailed', label: 'Detailed' }], logMode(), 'id="log-mode"')}</label>
       <label class="setting"><span>Weekly session target</span><input type="number" id="weekly-target" min="1" max="14" inputmode="numeric" value="${esc(S.settings.weeklyTarget || 3)}"></label>
       <label class="setting"><span>Run distances in</span>${selectEl('', [{ value: 'mi', label: 'Miles' }, { value: 'km', label: 'Kilometers' }], distUnit(), 'id="dist-unit"')}</label>
       <label class="setting"><span>Look</span>${selectEl('', [{ value: '', label: 'Match my phone' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }], S.settings.theme || '', 'id="theme"')}</label>

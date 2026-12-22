@@ -27,6 +27,7 @@ import * as garmin from './views/garmin.js'
 import * as thoughts from './views/thoughts.js'
 import * as rounds from './views/rounds.js'
 import * as hub from './views/hub.js'
+import * as questions from './views/questions.js'
 import * as opponents from './views/opponents.js'
 import * as dojo from './views/dojo.js'
 import * as posmap from './views/posmap.js'
@@ -92,6 +93,7 @@ const actions = Object.assign(
   rounds.actions,
   posmap.actions,
   hub.actions,
+  questions.actions,
   opponents.actions,
   daily.actions,
   loadplan.actions,

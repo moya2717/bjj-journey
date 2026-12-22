@@ -9,13 +9,13 @@ import { spawnSync } from 'node:child_process'
 import { readGarminZip } from '../js/garminzip.js'
 import { makeZip } from '../js/zip.js'
 import { forgetGarmin, importGarmin, isGarmin, once, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
-import { loadOf } from '../js/load.js'
+import { loadOf, output } from '../js/load.js'
 import { focusBlock, focusGoal, rated } from '../js/focus.js'
 import { todaysFocus } from '../js/loop.js'
 import { thisWeek } from '../js/scenarios.js'
 import { pick, suggestion } from '../js/today.js'
 import { loadPlan } from '../js/loadplan.js'
-import { goalRace, raceWeek, raceWeeks } from '../js/races.js'
+import { nextQuestion, skipped } from '../js/ask.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
 
@@ -237,25 +237,57 @@ const train = (n, plan = WEEK) => { const date = daysAgo(n); return plan[parseD(
 const busy = Array.from({ length: 70 }, (_, i) => train(i + 1)).flat()
 await fresh(); check('an empty journal gets a start, not a verdict', pick(today()).kind === 'start')
 await saveMany(busy)
-let days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]), kinds = k => days.filter(([, p]) => p.kind === k).length
+let days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))])
 const lighter = days.filter(([d]) => loadPlan(d).mode === 'light')
-check('a heavy but usual month is never called too much', days.every(([d, p]) => (p.kind !== 'rest' && !p.title.includes('light')) || loadPlan(d).mode === 'light'))
-check('one week in four is a lighter one, start to end', lighter.length <= 7 + 6 && lighter.every(([, p]) => /lighter week/.test(p.why)))
-check('neither BJJ nor running always wins', kinds('class') >= 8 && kinds('run') >= 8)
-check('one long run a week, on its day', days.filter(([d]) => parseD(d).getDay() === 0).every(([d, p]) => p.title.startsWith('Long run') || loadPlan(d).mode === 'light') && days.every(([d, p]) => !p.title.startsWith('Long run') || parseD(d).getDay() === 0))
-check('no class on a day that never has one', days.every(([d, p]) => p.kind !== 'class' || ![0, 6].includes(parseD(d).getDay())))
+check('it only ever talks about BJJ', days.every(([, p]) => ['class', 'light', 'rest', 'off'].includes(p.kind) && !/\brun\b|miles|\bmi\b/i.test(p.title + p.why)))
+check('a heavy but usual month is never called too much', days.every(([d, p]) => !['light', 'rest'].includes(p.kind) || loadPlan(d).mode === 'light'))
+check('one week in four is a lighter one', lighter.length <= 7 + 6 && lighter.every(([, p]) => p.kind === 'off' || /lighter week/.test(p.why)))
+check('no class on a day that never has one', days.every(([d, p]) => [0, 6].includes(parseD(d).getDay()) === (p.kind === 'off')))
 const on = (n, distance) => { const d = parseD(today()); d.setDate(d.getDate() + n); return { id: 'race', date: isoDate(d), distance, name: '' } }
-await save({ ...S.settings, races: [on(0, '10K')] }); check('race day', pick(today()).kind === 'race')
-await save({ ...S.settings, races: [on(1, 'Half marathon')] }); check('the day before a race is rest', pick(today()).kind === 'rest')
-await save({ ...S.settings, races: [on(4, '10K')] }); check('race week is short and easy', /^(Easy run|Go to class, and keep it light)/.test(pick(today()).title) && pick(today()).why.includes('4 days away'))
+const nextOn = wd => { const d = new Date(); do d.setDate(d.getDate() - 1); while (d.getDay() !== wd); return isoDate(d) } // the latest past Tuesday, say
+const racing = async (day, n, distance) => { const d = parseD(day); d.setDate(d.getDate() + n); await save({ ...S.settings, lightSkip: loadPlan(day).from, races: [{ id: 'race', date: isoDate(d), distance, name: '' }] }); return pick(day) }
+const tue = nextOn(2)
+check('race day', (await racing(tue, 0, '10K')).kind === 'race')
+check('the day before a race is rest', (await racing(tue, 1, 'Half marathon')).kind === 'rest')
+check('close to a race, class is light', /half marathon is 6 days away/.test((await racing(tue, 6, 'Half marathon')).why) && pick(tue).kind === 'light')
+check('further out, it isn’t', (await racing(tue, 9, 'Half marathon')).kind === 'class')
+check('a 10K needs fewer light days than a half', (await racing(tue, 6, '10K')).kind === 'class' && (await racing(tue, 4, '10K')).kind === 'light')
+check('after a race, light again', (await racing(tue, -2, 'Half marathon')).kind === 'light')
 await save({ ...S.settings, races: [] })
+await saveMany([1, 2].map(n => { const d = parseD(tue); d.setDate(d.getDate() - n); return run('huge' + n, isoDate(d), { distance: 20, minutes: 240, rpe: 9 }) }))
+check('big runs count: BJJ gives way when the whole week is heavy', pick(tue).kind !== 'class')
 await save({ ...S.settings, checkin: { date: today(), sleep: 'poor', energy: 'low' } }); check('a bad night and no energy means rest', suggestion().kind === 'rest'); await save({ ...S.settings, checkin: null })
-await saveMany([cls('now', today()), run('now2', today())]); check('once you’ve trained, it looks at tomorrow', suggestion().kind === 'done' && suggestion().also.startsWith('Tomorrow'))
-const off = { ...WEEK, 0: [], 6: [] }
-await fresh(); await saveMany(Array.from({ length: 70 }, (_, i) => train(i + 1, off)).flat())
-days = Array.from({ length: 28 }, (_, i) => [daysAgo(i), pick(daysAgo(i))]); check('your usual days off stay off', days.filter(([d]) => [0, 6].includes(parseD(d).getDay())).every(([, p]) => p.kind === 'rest'))
-await fresh(); await saveMany(busy.filter(x => x.date < daysAgo(9))); check('back after a gap: ease in', /ease back in/.test(pick(today()).why))
-await fresh(); await saveMany([...busy.filter(x => x.kind === 'session')]); check('no runs logged: no runs suggested', Array.from({ length: 14 }, (_, i) => pick(daysAgo(i))).every(p => p.kind !== 'run'))
+await save(cls('now', today())); check('once class is in, it says so', suggestion().kind === 'done')
+await fresh(); await saveMany(busy.filter(x => x.date < daysAgo(9))); check('back after a gap: ease in', pick(today()).kind === 'off' || /ease back in/.test(pick(today()).why))
+
+// ---------- What a week adds up to ----------
+await fresh(); await saveMany([
+  cls('o1', '2026-12-01', { rpe: 6, minutes: 90, garmin: { key: '2026-12-01T18:30:00', avgHr: 140, calories: 700 } }), cls('o2', '2026-12-02', { rpe: 5, minutes: 60 }),
+  run('o3', '2026-12-03', { rpe: 4, minutes: 30, distance: 3.2, garmin: { key: '2026-12-03T07:00:00', avgHr: 160, calories: 350 } }),
+  { id: 'o4', kind: 'activity', type: 'Strength training', date: '2026-12-04', minutes: 40, rpe: 5 }, { id: 'o5', kind: 'activity', type: 'Skiing', date: '2026-12-05', minutes: 130, rpe: 3 }, cls('out', '2026-12-08')])
+const week = output('2026-11-30', '2026-12-06')
+check('each session counts once, as minutes × effort', week.load === 540 + 300 + 120 + 200 + 390 && week.n === 5 && week.minutes === 350)
+check('calories and heart rate sit beside it, from the sessions that have them', week.calories === 1050 && week.counted === 2 && week.heart === 145)
+check('split by kind', week.kinds.map(k => k.name).join() === 'BJJ,Skiing,Lifting,Running' && week.kinds.find(k => k.name === 'Running').dist.toFixed(1) === '3.2' && week.kinds[0].n === 2)
+check('an empty week is empty', !output('2025-01-06', '2025-01-12').n)
+
+// ---------- The question on Home ----------
+const asks = async (hour, ...recs) => { await fresh(); await saveMany(recs); return nextQuestion(hour) }, skip = (key, date = today()) => save({ ...S.settings, askSkip: skipped(key, date) })
+const noted = n => cls('told' + n, daysAgo(n), { worked: 'Framing' }), backed = { ...S.settings, lastBackup: today(), id: 'settings_main', kind: 'settings', askSkip: null, checkin: null, races: null, focus: null }
+let q = await asks(19); check('a new journal: did you train today?', q.key === 'trained' && q.answers.map(a => a.act).join() === 'new-session,new-run,new-lift,new-activity,new-activity' && q.answers.every(a => a.date === today()))
+await skip('trained'); check('“not today” puts it away, and nothing nags an empty journal', nextQuestion(19) === null)
+q = await asks(7, noted(1), backed); check('in the morning: how you slept', q.key === 'sleep')
+await save({ ...S.settings, checkin: { date: today(), sleep: 'good' } }); check('then your energy', nextQuestion(7).key === 'energy')
+await save({ ...S.settings, checkin: { date: today(), sleep: 'good', energy: 'ok' } }); check('then today', nextQuestion(7).key === 'trained' && nextQuestion(7).date === today())
+q = await asks(7, noted(2), backed); await skip('sleep'); await skip('energy'); check('yesterday, if nothing got logged', nextQuestion(7).date === daysAgo(1))
+await skip('trained', daysAgo(1)); check('a day off yesterday isn’t asked twice', nextQuestion(7).date === today())
+check('in the evening it doesn’t ask about sleep', (await asks(19, noted(1), backed)).key === 'trained')
+q = await asks(19, cls('g', daysAgo(1), { notes: '', garmin: { key: daysAgo(1) + 'T18:00:00' } }), backed); check('a class Garmin brought in gets its questions', q.text === 'How was class yesterday?' && q.answers[0].id === 'g')
+await skip(q.key); check('one at a time: skipping shows the next', nextQuestion(19).key === 'trained')
+check('an old class without notes is left alone', (await asks(19, cls('g', daysAgo(5), { notes: '' }), backed)).key === 'trained')
+await asks(19, cls('d', today(), { worked: 'x' })); const later = nextQuestion(19); check('after you’ve logged, what’s due', ['backup', 'review'].includes(later.key))
+await asks(19, cls('d', today(), { worked: 'x' }), noted(1), { ...backed, reviewedWeek: 'x' }, { id: 'rx', kind: 'roll', date: daysAgo(3), position: 'Mount', role: 'Top', result: 'worked', reasons: [], tryNext: 'Hip in first', tryStatus: 'open' })
+q = nextQuestion(19); if (q?.key === 'review') { await skip('review'); q = nextQuestion(19) } check('then an idea from a roll, in your words', q.quote === 'Hip in first' && q.answers.map(a => a.status).join() === 'worked,failed')
 
 // ---------- How much to train this week ----------
 const monday = i => { const d = weekStart(new Date()); d.setDate(d.getDate() - 7 * i); return d }, dayOf = (i, n) => { const d = monday(i); d.setDate(d.getDate() + n); return isoDate(d) }
@@ -271,43 +303,13 @@ p = await planFor([1, 1, 1, 1, .6, 1]); check('and it asks once, not every week'
 p = await planFor([.4, 1, 1, 1]); check('after a light week: back to usual, not past it', p.mode === 'back' && about(p.high, usualW))
 p = await planFor([1, 1, .6, 1, 1], cls('big', dayOf(0, 0), { rpe: 9, minutes: 300 })); check('far past usual says so', p.state === 'over' && p.left === 0)
 p = await planFor([1, 1, .6, 1, 1], { id: 'hurt', kind: 'injury', bodyPart: 'Knee', side: 'L', severity: 2, startDate: daysAgo(2) }); check('an injury lowers the range', p.mode === 'hurt' && p.high < usualW)
-p = await planFor([1, 1, .6, 1, 1], ...[1, 2, 3, 4].map(i => run('j' + i, dayOf(i, 1), { minutes: 40, rpe: 5 })), run('jump', dayOf(0, 0), { minutes: 90, rpe: 6 })); check('a jump in running shows, though the total is fine', p.state === 'under' && p.types.filter(t => t.jump).map(t => t.name).join() === 'Runs')
+p = await planFor([1, 1, .6, 1, 1], ...[1, 2, 3, 4].map(i => run('j' + i, dayOf(i, 1), { minutes: 40, rpe: 5 })), run('jump', dayOf(0, 0), { minutes: 90, rpe: 6 })); check('running counts toward the week', p.state === 'under' && p.types[1].now === 540)
 p = await planFor([1, 1, .6, 1, 1], ...[0, 0].map((n, i) => ({ id: 'l' + i, kind: 'activity', type: 'Strength training', date: dayOf(0, 0), minutes: 40, rpe: 5, exercises: [{ name: 'Squat', sets: 3, reps: 8, weight: 135 }] }))); check('lifts count on their own line', p.types[2].name === 'Lifts' && p.types[2].now === 400)
 await exportBackup(); const LIFTS = shared.file; await fresh(); await importBackup(LIFTS); await reload(); check('sets and reps come back from a backup', S.activity[0].exercises[0].weight === 135)
 await fresh(); const beat = (id, avgHr, maxHr) => run(id, '2026-12-01', { rpe: '', intensity: 'Moderate', minutes: 10, garmin: { key: id, avgHr, maxHr } })
 await saveMany([beat('a', 120, 190), beat('b', 152, 190), beat('c', 171, 190), beat('d', 152, 240)]); const [ha, hb, hc] = S.activity.map(loadOf)
 check('without an effort tap, heart rate sets a run’s effort, and one wild reading is ignored', ha === 30 && hb === 60 && hc === 80)
 check('your own tap always wins', loadOf({ ...S.activity[0], rpe: 9 }) === 90)
-
-// ---------- The weeks up to a race ----------
-// A race on Saturday of this week, watched from the weeks before it.
-const half = (id = 'half', distance = 'Half marathon', weeks = 0) => ({ id, date: dayOf(weeks, 5), distance, name: '' })
-const longs = (from, miles) => [1, 2, 3, 4].map(i => run(`long${from}_${i}`, dayOf(from + i, 6), { distance: miles, minutes: miles * 9.5 }))
-await fresh(); await saveMany(longs(12, 8)); await save({ ...S.settings, races: [half()] })
-let road = raceWeeks(half(), dayOf(12, 0))
-check('a half builds for 12 weeks, lighter every fourth, then tapers', road.map(w => w.phase[0]).join('') === 'bbblbbblbbbtr')
-check('the long run climbs to 11 miles two weeks out', road.filter(w => w.phase === 'build').every((w, i, l) => !i || (w.long >= l[i - 1].long && w.long <= l[i - 1].long + 1)) && road[10].long === 11 && road[11].long === 7 && !road[12].long)
-check('13 weeks out it hasn’t started', !goalRace(dayOf(13, 0)) && raceWeeks(half(), dayOf(13, 0))[0].phase === 'base')
-const said = JSON.stringify(road.map(w => w.long)); let kept = true
-for (let i = 12; i > 0; i--) { const w = raceWeek(dayOf(i, 0)); kept &&= w.long === road[12 - i].long; await save(run('did' + i, dayOf(i, 6), { distance: w.long, minutes: w.long * 9.5 })) }
-check('run what it says, and the plan never changes under you', kept)
-check('its week is counted', raceWeek(dayOf(12, 3)).of - raceWeek(dayOf(12, 3)).left === 1 && raceWeek().left === 0)
-await fresh(); await saveMany(longs(5, 3)); road = raceWeeks(half(), dayOf(5, 0)); check('started late: never more than a mile a week', road.map(w => w.long).join() === '2,4,5,6,4,0')
-await fresh(); await saveMany(longs(12, 14)); check('already past the peak: it holds', raceWeeks(half(), dayOf(12, 0))[0].long === 11)
-await fresh(); road = raceWeeks(half(), dayOf(12, 0)); check('no runs yet: weeks, but no made-up distances', road.length === 13 && road.every(w => !w.long))
-await save({ ...S.settings, races: [half(), half('tune', '10K', 3)] }); check('a 10K on the way doesn’t take over', goalRace(dayOf(4, 0)).id === 'half' && goalRace(dayOf(3, 0)).id === 'half')
-await saveMany([...longs(12, 13.1)]); await save({ ...S.settings, races: [half(), { id: 'old', date: dayOf(13, 6), distance: 'Half marathon', name: '' }, { id: 'old2', date: dayOf(14, 6), distance: 'Half marathon' }, { id: 'old3', date: dayOf(15, 6), distance: 'Half marathon' }, { id: 'old4', date: dayOf(16, 6), distance: 'Half marathon' }] }); check('a race isn’t your usual long run', raceWeeks(half(), dayOf(12, 0))[0].long === 0)
-
-// Someone who trains most days, all the way through a build.
-const all = Array.from({ length: 140 }, (_, i) => train(i + 1)).flat()
-await fresh(); await saveMany(all); await save({ ...S.settings, races: [half()] })
-days = Array.from({ length: 84 + (new Date().getDay() + 6) % 7 }, (_, i) => daysAgo(i)).map(d => [d, pick(d), raceWeek(d), loadPlan(d)])
-const sundays = days.filter(([d]) => parseD(d).getDay() === 0)
-check('the load range follows the race’s weeks', days.every(([, , w, l]) => ['build', 'back'].includes(l.mode) ? w.phase === 'build' : l.mode === w.phase))
-check('the long run stays in lighter and taper weeks, only shorter', sundays.filter(([, , w]) => w.phase !== 'build').every(([, p, w]) => p.kind === 'rest' || p.title === `Long run, about ${w.long} mi`))
-check('and says which week it is', sundays.some(([, p]) => /^It’s week \d+ of 13 to your half marathon\./.test(p.why)))
-check('the last long run is the week before race week', days.filter(([, , w]) => !w.left).every(([, p]) => !p.title.startsWith('Long run')))
-await save({ ...S.settings, races: [half('done', 'Half marathon', 1)] }); check('the week after is for recovering', loadPlan().mode === 'after')
 
 // The new settings travel in a backup.
 await fresh(); await saveMany([cls('c', '2026-12-01')]); await save({ ...S.settings, focus: { k: 'Mount|Top', from: '2026-12-01', weeks: 4 }, races: [on(30, '10K')] }); await exportBackup(); const NEW = shared.file

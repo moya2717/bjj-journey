@@ -1,7 +1,6 @@
 // The learning loop: plan before class, review after the week, and know when to push or go light.
 // Everything here is read from the journal you already keep; only your picks are saved, in settings.
 import { S, cached } from './store.js'
-import { ENERGY, SLEEP } from './vocab.js'
 import { byDateDesc, daysAgo, fmtDate, isoDate, sum, today, topKeys, trunc, weekStart } from './util.js'
 import { masteryOf, myTechs, rollMoves, seqById, techById } from './model.js'
 import { badSpots, weakestStep } from './analysis.js'
@@ -140,7 +139,6 @@ export function readiness() {
   if (p.state === 'over') add(-2, `load ${Math.round(p.now / p.usual * 100)}% of your usual week`)
   else if (p.state === 'high') add(-1, 'load past the top of this week’s range')
   const level = worst >= 3 || score <= -2 ? 'light' : score >= 2 ? 'push' : 'normal'
-  return { level, label: { push: 'Push today', normal: 'Normal', light: 'Go light / drill day' }[level], why, tags, known: !!(tags.from || hurt.length || p.known) }
+  return { level, why, tags }
 }
 
-export const TAG_LABELS = { sleep: SLEEP, energy: ENERGY }
