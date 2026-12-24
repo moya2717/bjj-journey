@@ -1751,7 +1751,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 
 /* ---------- Your fighter and their room ---------- */
 .room-card{background:var(--surface);border:1px solid var(--edge-strong);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--glow);margin-bottom:12px}
-.scene{position:relative;aspect-ratio:360/290;background:var(--st-sky-2)}
+.scene{position:relative;aspect-ratio:360/290;background:var(--st-sky-2);color-scheme:dark}
 .scene svg,.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene canvas{pointer-events:none}
 .scene .hit{fill:transparent}
