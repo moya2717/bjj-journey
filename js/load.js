@@ -5,7 +5,7 @@
 // The load charts count all training unless you pick "BJJ only". The weekly range (loadplan.js) and
 // readiness always count everything, since tired legs are tired legs.
 import { S, cached } from './store.js'
-import { byDateAsc, isoDate, monthRange, parseD, shiftMonth, sum, weekStart, ym } from './util.js'
+import { byDateAsc, isoDate, monthRange, parseD, shiftMonth, sum, uniq, weekStart, ym } from './util.js'
 
 export const LOAD_TYPES = ['BJJ', 'Runs', 'Lifts', 'Other']
 const INTENSITY_RPE = { Easy: 3, Moderate: 5, Hard: 7 }
@@ -44,7 +44,7 @@ export const output = (from, to) => cached(`output ${from} ${to}`, () => {
     return { n: xs.length, minutes: sum(xs, 'minutes'), load: Math.round(sum(xs, loadOf)), calories: Math.round(sum(burnt, x => x.garmin.calories)), counted: burnt.length,
       heart: beat.length ? Math.round(sum(beat, x => x.garmin.avgHr * x.minutes) / sum(beat, 'minutes')) : 0 }
   }
-  const kinds = [...new Set(list.map(kindOf))].map(name => { const xs = list.filter(x => kindOf(x) === name); return { name, ...add(xs), dist: name === 'Running' ? sum(xs, r => distIn(r, unit)) : 0 } })
+  const kinds = uniq(list.map(kindOf)).map(name => { const xs = list.filter(x => kindOf(x) === name); return { name, ...add(xs), dist: name === 'Running' ? sum(xs, r => distIn(r, unit)) : 0 } })
   return { ...add(list), unit, kinds: kinds.sort((a, b) => b.load - a.load) }
 })
 const kindOf = x => x.kind === 'session' ? 'BJJ' : isLift(x) ? 'Lifting' : x.type

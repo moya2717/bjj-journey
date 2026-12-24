@@ -2,7 +2,7 @@
 // Stopped is one attempt, so nothing is entered twice and what you tried is simply the two together. A move that
 // landed asks what made it work, one tap, skip it if you like. The counts live with the chain (picker.js), which
 // can put them in order when you remember it. Nothing here says anything about order.
-import { $, byDateDesc, esc, slug, topKeys } from './util.js'
+import { $, byDateDesc, esc, slug, topKeys, uniq } from './util.js'
 import { givesTop, myTechs, profileByName, profileOf, rollMoves, sparred, stoppedMoves, techById } from './model.js'
 import { countMove, findMove, movesIn, setBecause, uncountMove, unsureIn } from './picker.js'
 import { saidMoves } from './known.js'
@@ -27,7 +27,7 @@ export function usualMoves(side, partner = '', n = ROWS) {
   const same = partner ? isWith(partner) : () => false, score = {}
   ;[...sparred()].sort(byDateDesc).slice(0, 60).forEach(r => new Set(sideMoves[side](r).map(m => m.techId)).forEach(id => score[id] = (score[id] || 0) + (same(r) ? 5 : 1)))
   const known = topKeys(score, n).filter(techById), rest = [...(side === 'me' ? [...saidMoves().map(s => s.techId), ...myTechs().filter(t => t.type !== 'Movement').map(t => t.id)] : []), ...COMMON[side].map(name => 'c:' + slug(name))]
-  return [...new Set([...known, ...rest])].filter(techById).slice(0, n)
+  return uniq([...known, ...rest]).filter(techById).slice(0, n)
 }
 
 // How the round went, going by the moves alone: whoever finished, else whoever passed, swept or took down. '' when
@@ -54,7 +54,7 @@ export function seatBoard(form, k, partner = '') {
   const board = $(`[data-board="${k}"]`, form), { moves } = movesIn(chainOf(form, k)), rows = {}
   for (const side of ['me', 'them']) {
     const counted = moves.filter(m => Object.values(SIDES[side]).includes(m.outcome)).map(m => m.techId)
-    rows[side] = [...new Set([...counted, ...usualMoves(side, partner)])].slice(0, Math.max(ROWS, new Set(counted).size))
+    rows[side] = uniq([...counted, ...usualMoves(side, partner)]).slice(0, Math.max(ROWS, new Set(counted).size))
   }
   board.dataset.rows = JSON.stringify(rows)
   board.dataset.partner = partner
@@ -89,7 +89,7 @@ const cell = (outcome, t, n) => `<div class="board-cell o-${outcome} ${n ? 'on' 
 function askWhy(side, t, key, { tags = [], note = '' } = {}) {
   const outcome = key.split(' ')[0]
   return `<div class="board-why"><p class="small"><b>${ASK[side]}</b> <span class="muted">Skip it if you like.</span></p>
-    <div class="pick-chips">${[...new Set([...whysFor(outcome, t.type), ...tags])].map(x => `<button type="button" class="pick-chip" data-bd="why" data-k="${esc(key)}" data-v="${esc(x)}" aria-pressed="${tags.includes(x)}">${esc(whySaid(outcome, x))}</button>`).join('')}</div>
+    <div class="pick-chips">${uniq([...whysFor(outcome, t.type), ...tags]).map(x => `<button type="button" class="pick-chip" data-bd="why" data-k="${esc(key)}" data-v="${esc(x)}" aria-pressed="${tags.includes(x)}">${esc(whySaid(outcome, x))}</button>`).join('')}</div>
     <input type="text" data-because="${esc(key)}" value="${esc(note)}" maxlength="120" placeholder="Or your own words" aria-label="${ASK[side]} In your own words" autocomplete="off"></div>`
 }
 
@@ -130,4 +130,4 @@ export function wireBoards(form) {
 }
 
 // The causes you gave for what landed on you: they count as what went wrong, so nobody asks twice.
-export const causesOf = because => [...new Set(because.filter(b => b.outcome === 'caughtBy').flatMap(b => b.tags || []))]
+export const causesOf = because => uniq(because.filter(b => b.outcome === 'caughtBy').flatMap(b => b.tags || []))

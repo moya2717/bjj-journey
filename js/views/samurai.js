@@ -1,6 +1,6 @@
 // The modes on screen: the way in, the card that leads Home, the plan in Compete, and the picker for which of the
 // four you go into before a competition. The rules are in js/samurai.js.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { $, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
 import { currentRank } from '../model.js'
@@ -90,13 +90,13 @@ export function greet() {
   const c = samurai()
   if ($('#sheet').open || $('#way-in')) return
   if (c && !c.asked) wayIn(modeKey(), modeName(), `<p class="sam-days">${countdown(c)}</p><p>From now until then, your A-game comes first.</p>`, 'Not for this one', yes => say({ off: !yes }), modePicker())
-  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', 'Ashigaru Mode', `<p>For regular training: show up, drill, repeat. ${modeName()} takes over six weeks before you compete.</p>`, 'Not now', yes => save({ ...S.settings, ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
+  else if (!c && S.settings.ashigaru == null && S.session.length) wayIn('ashigaru', 'Ashigaru Mode', `<p>For regular training: show up, drill, repeat. ${modeName()} takes over six weeks before you compete.</p>`, 'Not now', yes => saveSettings({ ashigaru: yes, ...(yes ? { palette: 'ashigaru' } : {}) }))
 }
 
-const say = patch => { const c = runUp(); return c && save({ ...S.settings, samurai: { id: c.t.id, ...patch } }) }
+const say = patch => { const c = runUp(); return c && saveSettings({ samurai: { id: c.t.id, ...patch } }) }
 
 export const actions = {
-  'sam-mode': el => save({ ...S.settings, ...pickMode(el.dataset.mode) }),
+  'sam-mode': el => saveSettings(pickMode(el.dataset.mode)),
   'sam-in': () => { say({}); toast(`${modeName()} is on`) },
   'sam-out': () => { say({ off: true }); toast('Off for this one. Your own theme is back.') },
   'sam-roll': () => { if (!UI.sim) UI.simSetup = null; UI.view = 'sim'; scrollTo(0, 0) },

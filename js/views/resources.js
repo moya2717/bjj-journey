@@ -3,7 +3,7 @@
 import { S, save, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { POSITIONS } from '../vocab.js'
-import { $, cap, esc, newId, plural, sum, toast, trunc } from '../util.js'
+import { $, cap, esc, newId, plural, sum, toast, trunc, uniq } from '../util.js'
 import { fold, isOpen, more, subHead, subOf } from './hub.js'
 import { field, openSheet } from '../sheet.js'
 import { techById } from '../model.js'
@@ -124,7 +124,7 @@ const byPosition = () => `<h2 class="section-title">By position</h2><p class="sm
 
 function positionHub(pos) {
   const sides = ['Neutral', 'Top', 'Bottom'].map(role => pos + '|' + role).filter(k => OBJECTIVES[k])
-  const lessons = lessonsAt(pos), maps = GAME_MAPS.filter(m => m.position === pos), belt = [...new Set(CHECKLISTS.flatMap(beltMoves))].filter(t => t.position === pos)
+  const lessons = lessonsAt(pos), maps = GAME_MAPS.filter(m => m.position === pos), belt = uniq(CHECKLISTS.flatMap(beltMoves)).filter(t => t.position === pos)
   return `<div class="res-rows">${sides.map(k => row({ title: cap(place(k)), sub: spotRecord(k).n ? recordLine(spotRecord(k)) : 'Objectives, key details and moves', act: 'pm-open', data: { k, from: 'resources' } })).join('')}</div>
     ${lessons}
     ${maps.length ? `<h2 class="section-title">Game maps</h2><div class="stack">${maps.map(m => mapCard(m)).join('')}</div>` : ''}

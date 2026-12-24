@@ -1,7 +1,7 @@
 // My game from what you already know: a few taps once, then your go-to from each main spot, in order.
 // The questions and where the answers live are in ../known.js; what counts as a go-to is in ../gameplan.js.
 import { S, saveSettings } from '../store.js'
-import { $, esc, toast } from '../util.js'
+import { $, esc, toast, uniq } from '../util.js'
 import { techById } from '../model.js'
 import { findMove } from '../picker.js'
 import { ask, askOneByOne, openSheet } from '../sheet.js'
@@ -32,7 +32,7 @@ const radio = (name, value, label, on) => `<label class="chip"><input type="radi
 
 // The moves to tap for one spot, with "I don't have one yet" as an answer like any other.
 function moves(g, k = spotKey(g), pick = pickAt(g.id)) {
-  const ids = [...new Set([...likely(g, k), pick])].filter(techById)
+  const ids = uniq([...likely(g, k), pick]).filter(techById)
   return `<div class="chips" data-moves="${g.id}">${ids.map(id => radio(g.id, id, techById(id).name, id === pick)).join('')}${radio(g.id, 'none', 'I don’t have one yet', pick === '')}</div>
     <button type="button" class="link" data-other="${g.id}" data-k="${esc(k)}">Another move</button>`
 }

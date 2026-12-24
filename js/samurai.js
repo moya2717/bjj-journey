@@ -8,7 +8,7 @@
 // Ashigaru Mode is for regular training, the rest of the year. settings.ashigaru is true once you've gone in, and
 // false if you'd rather not.
 import { S, cached } from './store.js'
-import { byDateAsc, isoDate, parseD, rate, today } from './util.js'
+import { addDays, byDateAsc, daysBetween, rate, today } from './util.js'
 import { seqById } from './model.js'
 import { activeInjuries } from './body.js'
 import { paletteOf } from './vocab.js'
@@ -42,13 +42,12 @@ export const stretches = () => PHASES.map((p, i) => ({ ...p, name: MODES[modeKey
 // How long a match lasts for adults by belt under IBJJF rules, in minutes. Events can differ, so the pages say so.
 export const MATCH_MINUTES = { White: 5, Blue: 6, Purple: 7, Brown: 8, Black: 10 }
 
-const daysTo = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
 export const nextCompetition = (day = today()) => [...S.profile.tournaments].sort(byDateAsc).find(t => t.date >= day)
-export const startOf = t => { const d = parseD(t.date); d.setDate(d.getDate() - DAYS); return isoDate(d) }
+export const startOf = t => addDays(t.date, -DAYS)
 
 // The six weeks you're in, whether or not you've left the mode; null outside them.
 export const runUp = (day = today()) => cached('runUp ' + day, () => {
-  const t = nextCompetition(day), days = t && daysTo(day, t.date)
+  const t = nextCompetition(day), days = t && daysBetween(day, t.date)
   if (!t || days > DAYS) return null
   const week = Math.min(6, 7 - Math.ceil(days / 7)), say = S.settings.samurai?.id === t.id ? S.settings.samurai : null
   let left = week

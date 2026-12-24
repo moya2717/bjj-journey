@@ -1,6 +1,6 @@
 // Bring in Garmin: pick the file, see exactly what it would do, answer anything unclear, import.
 import { S } from '../store.js'
-import { $, esc, fmtDate, fmtTime, plural, toast, trunc } from '../util.js'
+import { $, esc, fmtDate, fmtTime, plural, toast, trunc, uniq } from '../util.js'
 import { armDelete, field, openSheet, selectEl } from '../sheet.js'
 import { ACTIVITY_TYPES, SESSION_TYPES } from '../vocab.js'
 import { distUnit, fmtClock } from '../load.js'
@@ -42,7 +42,7 @@ export async function previewGarmin(files) {
   const zips = read.filter(r => r.others), others = zips.flatMap(r => r.others)
   if (zips.length && !zips.some(r => r.lists)) { noLists(others); return true }
   const items = once(read.flatMap(r => r.items))
-  const unread = read.flatMap(r => r.unread).length, missing = [...new Set(read.flatMap(r => r.missing))], headers = [...new Set(read.flatMap(r => r.headers))]
+  const unread = read.flatMap(r => r.unread).length, missing = uniq(read.flatMap(r => r.missing)), headers = uniq(read.flatMap(r => r.headers))
   const answers = { ...S.settings.garminTypes }, apart = new Set()
   let plan
 

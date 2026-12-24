@@ -1,7 +1,7 @@
 // Your instructor's lessons on screen: the list itself under Resources, and the cues and links that turn up on
 // move and position pages, in your round log, in Study and on Home. Every lesson opens its own page.
 import { S, removeMany, save, saveMany } from '../store.js'
-import { $, esc, fmtDate, plural, toast, today, trunc } from '../util.js'
+import { $, esc, fmtDate, plural, toast, today, trunc, uniq } from '../util.js'
 import { armDelete, field, openSheet } from '../sheet.js'
 import { posLabel } from '../flow.js'
 import { cueToday, lessons, partsAt, partsFor, planLessons, readLessons } from '../classnotes.js'
@@ -19,7 +19,7 @@ export function coachCues(them, n = 2, where = false) {
   const top = them.slice(0, n).map(c => where && c.at.length ? { ...c, text: posLabel(c.at[0]) + ': ' + c.text } : c)
   return top.length ? `<div class="coach"><p class="coach-by">Your instructor</p>${cueList(top)}<p class="small">${sources(top)}</p></div>` : ''
 }
-const sources = cues => [...new Set(cues.map(c => c.lesson))].map(l => out(l.url, esc(l.title))).join(' · ')
+const sources = cues => uniq(cues.map(c => c.lesson)).map(l => out(l.url, esc(l.title))).join(' · ')
 
 // Ready to tap as the thing to try next time.
 export const coachChips = (them, n = 3) => {
@@ -35,7 +35,7 @@ export function coachTip(idea) {
 
 // On a move or position page: the parts about it, under the lesson they're from.
 function byLesson(parts) {
-  return [...new Set(parts.map(p => p.lesson))].map(l => `<div class="lesson-from">${parts.filter(p => p.lesson === l).map(p => partTitle(p) + cueList(p.cues)).join('')}<p class="small">${out(l.url, `Open “${esc(l.title)}”`)}</p></div>`).join('')
+  return uniq(parts.map(p => p.lesson)).map(l => `<div class="lesson-from">${parts.filter(p => p.lesson === l).map(p => partTitle(p) + cueList(p.cues)).join('')}<p class="small">${out(l.url, `Open “${esc(l.title)}”`)}</p></div>`).join('')
 }
 export function moveLessons(id) {
   const parts = partsFor(id), yours = parts.filter(p => p.moves.includes(id)), against = parts.filter(p => !p.moves.includes(id))
@@ -60,7 +60,7 @@ export function lessonsCard() {
       <button class="res-row" data-act="open-sub" data-sub="lessons"><span class="res-row-text"><b>All lessons</b></span><span class="res-n">${all.length}</span><span aria-hidden="true">›</span></button></div>
     <div class="chips res-spots">${sectionsOf(all).map(s => `<button class="pill" data-act="open-sub" data-sub="lessons:${esc(s)}">${esc(s)} <span class="muted">${all.filter(l => l.section === s).length}</span></button>`).join('')}</div></section>`
 }
-const sectionsOf = all => [...new Set(all.map(l => l.section))]
+const sectionsOf = all => uniq(all.map(l => l.section))
 
 // The lessons with a part about a position, from either side.
 export function lessonsAt(pos) {
@@ -80,7 +80,7 @@ export function lessonsHub(only = '') {
 }
 
 function lessonCard(l) {
-  const spots = [...new Set(l.parts.flatMap(p => p.at))], moves = [...new Set(l.parts.flatMap(p => [...p.moves, ...p.vs]))], n = l.parts.filter(p => p.video).length
+  const spots = uniq(l.parts.flatMap(p => p.at)), moves = uniq(l.parts.flatMap(p => [...p.moves, ...p.vs])), n = l.parts.filter(p => p.video).length
   return `<article class="res-item">
     <a class="res-name" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)} <span aria-hidden="true">↗</span></a>
     ${l.about ? `<p class="small muted">${esc(l.about)}</p>` : ''}

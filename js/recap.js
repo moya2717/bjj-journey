@@ -3,7 +3,7 @@
 // injuries, how you felt, your thoughts and your partners' names stay out of it. It never compares two stretches
 // of time: a quiet month may only be a month you didn't log.
 import { S, cached } from './store.js'
-import { byDateAsc, isoDate, parseD, plural, sum, today, weekStart } from './util.js'
+import { byDateAsc, isoDate, parseD, plural, sum, today, uniq, weekStart } from './util.js'
 import { distIn, distUnit, fmtDist, isLift, isRun } from './load.js'
 import { landedIds, rankName, recordOf, sparred, techById } from './model.js'
 import { countedTwice } from './garmin.js'
@@ -20,7 +20,7 @@ const trained = () => cached('trained ' + today(), () => {
 })
 const mine = x => !x.example || trained().every(t => t.example)
 
-export const years = () => [...new Set(trained().map(x => x.date.slice(0, 4)))].reverse()
+export const years = () => uniq(trained().map(x => x.date.slice(0, 4))).reverse()
 
 // The year to open on: this one, or in January the one that just ended.
 export function latest(day = today()) {
@@ -67,7 +67,7 @@ function moves(inYear, all) {
   const count = ids => Object.entries(ids.reduce((c, id) => { if (techById(id)) c[id] = (c[id] || 0) + 1; return c }, {})).map(([id, n]) => ({ tech: techById(id), n })).sort((a, b) => b.n - a.n || a.tech.name.localeCompare(b.tech.name))
   const subs = S.profile.tournaments.filter(inYear).flatMap(t => (t.matches || []).filter(m => m.result === 'Win' && m.method === 'Submission').map(m => m.techId))
   const landed = count([...sparred().filter(r => inYear(r) && mine(r)).flatMap(landedIds), ...subs])
-  const drilled = landed.length ? [] : count(all.flatMap(s => [...new Set(s.drilled || [])]))
+  const drilled = landed.length ? [] : count(all.flatMap(s => uniq(s.drilled || [])))
   const list = landed.length ? landed : drilled
   return list.length ? { landed: landed.length > 0, top: list.slice(0, 3), different: list.length } : null
 }

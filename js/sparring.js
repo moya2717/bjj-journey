@@ -4,6 +4,7 @@
 // and how your rolls together go. Until there are enough of those it leans on the belt and size you noted, and
 // the screen says so. The shape of a partner is in ladder.js; `caught`, `goesFor` and `edge` are only for these.
 import { cached } from './store.js'
+import { uniq } from './util.js'
 import { BELTS } from './vocab.js'
 import { currentRank, profileOf, rollMoves, sparred, stoppedMoves } from './model.js'
 import { opponents } from './rivals.js'
@@ -49,7 +50,7 @@ const DIALS = ['you', 'counter', 'finish', 'scramble', 'hold', 'sweep', 'tight']
 const dials = k => Object.fromEntries(DIALS.map(d => [d, LADDER[0][d] + (LADDER.at(-1)[d] - LADDER[0][d]) * k]))
 
 // A move you've landed on them is more likely to land, and one they've stopped is less, a little more each time.
-const edges = ({ landed, tried }) => Object.fromEntries([...new Set([...Object.keys(landed), ...Object.keys(tried)])].map(id => {
+const edges = ({ landed, tried }) => Object.fromEntries(uniq([...Object.keys(landed), ...Object.keys(tried)]).map(id => {
   const yes = landed[id] || 0, no = tried[id] || 0
   return [id, 0.3 * (yes - no) / (yes + no + 3)]
 }))

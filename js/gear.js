@@ -5,12 +5,12 @@
 // Each piece is a list of dates that count, and the steps where it grows: classes [1, 10, 25…] adds something
 // to the room on your 1st, 10th and 25th class day.
 import { S, cached } from './store.js'
-import { daysAgo, isoDate, lower, today, weekStart, parseD } from './util.js'
+import { daysAgo, isoDate, lower, parseD, today, uniq, weekStart } from './util.js'
 import { isLift, isRun } from './load.js'
 import { landedIds, sparred, techById } from './model.js'
 import { GAME_AXES } from './analysis.js'
 
-const days = list => [...new Set(list.map(x => x.date))]
+const days = list => uniq(list.map(x => x.date))
 
 // The day each week reached your target. A total, not a streak: a week off never resets it.
 function fullWeeks() {
@@ -74,5 +74,5 @@ export const earned = () => cached('earned ' + today(), () => Object.values(gear
 export const closest = () => cached('closest ' + today(), () => {
   const all = Object.values(gear()).filter(g => g.next), since = daysAgo(55)
   const soon = all.map(g => ({ g, wait: g.left / g.dates.filter(d => d >= since).length })).filter(x => x.wait < Infinity).sort((a, b) => a.wait - b.wait).map(x => x.g)
-  return [...new Set([...soon, ...all.filter(g => ['room', 'weeks', 'books'].includes(g.k))])].slice(0, 3)
+  return uniq([...soon, ...all.filter(g => ['room', 'weeks', 'books'].includes(g.k))]).slice(0, 3)
 })

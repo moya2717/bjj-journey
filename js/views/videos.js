@@ -3,7 +3,7 @@
 import { S, cached, save } from '../store.js'
 import { UI } from '../ui.js'
 import { POSITIONS } from '../vocab.js'
-import { $, esc, newId, toast, today, trunc } from '../util.js'
+import { $, esc, newId, toast, today, trunc, uniq } from '../util.js'
 import { field, openSheet, techSelect } from '../sheet.js'
 import { techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
@@ -79,7 +79,7 @@ const pill = (key, value, label) => `<button class="pill" data-act="vid-filter" 
 export function libraryHub() {
   const f = filters(), marks = v => allChapters().filter(c => c.yt === youtubeId(v.url))
   const show = c => (!f.move || c.techIds.includes(f.move)) && (!f.pos || c.techIds.some(id => techById(id)?.position === f.pos))
-  const moves = [...new Set(VIDEOS.flatMap(v => marks(v).flatMap(c => c.techIds)))].filter(techById)
+  const moves = uniq(VIDEOS.flatMap(v => marks(v).flatMap(c => c.techIds))).filter(techById)
   const positions = POSITIONS.filter(p => VIDEOS.some(v => v.position === p || marks(v).some(c => c.techIds.some(id => techById(id)?.position === p))))
   const shown = VIDEOS.filter(v => (!f.creator || v.creator === f.creator) && (!f.type || (f.type === 'paid') === !!v.paid)
     && (!f.pos || v.position === f.pos || marks(v).some(show)) && (!f.move || v.techIds.includes(f.move) || marks(v).some(show)))

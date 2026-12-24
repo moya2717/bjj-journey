@@ -2,7 +2,7 @@
 // then the positions where your rounds went wrong most in the last 60 days. Each comes with what you have on it: a lesson, a map, a video and the usual fix.
 // It says how many rounds it goes by, and with none at all it falls back on your belt checklist and says so.
 import { S, cached } from './store.js'
-import { daysAgo, slug, topKeys } from './util.js'
+import { daysAgo, slug, topKeys, uniq } from './util.js'
 import { badSpots } from './analysis.js'
 import { cuesFor, spotOf } from './classnotes.js'
 import { fixAt } from './fixes.js'
@@ -38,7 +38,7 @@ export function recordLine({ n, bad, cause, times }) {
 
 export const studyNext = () => cached('studyNext', () => {
   const b = focusBlock(), focus = b && !b.over ? b.k : '', fix = problemMove(), trouble = [fix?.at, ...badSpots(daysAgo(DAYS - 1)).groups.map(spotOf)].filter(k => OBJECTIVES[k])
-  const spots = [...new Set([focus, ...trouble])].filter(Boolean).slice(0, 3)
+  const spots = uniq([focus, ...trouble]).filter(Boolean).slice(0, 3)
   return spots.map(k => ({ k, title: focusName(k), why: (k === focus ? `Your focus, ${weekLine(b).toLowerCase()}. ` : '') + (k === fix?.at ? `${fix.t.name}: ${fix.why[0].toLowerCase()}${fix.why.slice(1)}` : recordLine(spotRecord(k))), ...studyFor(k, k === fix?.at ? fix : null) }))
 })
 

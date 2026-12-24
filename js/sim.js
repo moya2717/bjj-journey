@@ -13,7 +13,7 @@ import { GAME_MAPS } from './maps.js'
 import { PARTNERS } from './ladder.js'
 import { allTechs, currentRank, isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { BELTS } from './vocab.js'
-import { slug } from './util.js'
+import { slug, uniq } from './util.js'
 
 export const TURNS = 12
 export const GUARDS = ['Closed guard', 'Half guard', 'Butterfly guard', 'De La Riva', 'Reverse De La Riva', 'X-guard', 'Spider / lasso', 'Lapel guards', 'Open guard']
@@ -331,7 +331,7 @@ export function describe({ pos, role }) {
 
 export function defensesFor(t, state) {
   const own = menuFor(state).filter(m => ['Escape', 'Retention'].includes(techById(m.id)?.type)).map(m => m.id)
-  return [...new Set([...DEFENSES.filter(([re]) => re.test(t.name)).map(([, name]) => idOf(name)), ...own])]
+  return uniq([...DEFENSES.filter(([re]) => re.test(t.name)).map(([, name]) => idOf(name)), ...own])
 }
 
 // Decoys are moves that clearly belong to the other person: sweeps and escapes when you're on
@@ -339,9 +339,9 @@ export function defensesFor(t, state) {
 const ALL = Object.entries(TABLE).flatMap(([k, moves]) => moves.map(m => ({ ...m, role: k.split('|')[1] })))
 function decoysFor(state) {
   const here = new Set(menuFor(state).map(m => m.id))
-  return [...new Set(ALL.filter(m => !here.has(m.id) && (state.role === 'Top'
+  return uniq(ALL.filter(m => !here.has(m.id) && (state.role === 'Top'
     ? m.role === 'Bottom' && ['Sweep', 'Escape'].includes(techById(m.id).type)
-    : m.role === 'Top' && (techById(m.id).type === 'Pass' || isFinish(m) && NEEDS[techById(m.id).position]))).map(m => m.id))]
+    : m.role === 'Top' && (techById(m.id).type === 'Pass' || isFinish(m) && NEEDS[techById(m.id).position]))).map(m => m.id))
 }
 function decoyText(t) {
   if (t.type === 'Pass') return `${t.name} is a guard pass, and you’re not on top of a guard.`

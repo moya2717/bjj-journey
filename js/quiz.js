@@ -6,7 +6,7 @@ import { CATALOG } from './catalog.js'
 import { GAME_MAPS } from './maps.js'
 import { FLOW } from './flow.js'
 import { techById } from './model.js'
-import { cap, lower } from './util.js'
+import { cap, lower, uniq } from './util.js'
 
 const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 const pick = list => list[Math.floor(Math.random() * list.length)]
@@ -106,7 +106,7 @@ function treeQuestions(trees) {
 
 function libraryQuestions() {
   const moves = CATALOG.filter(t => t.position !== 'Solo drills')
-  const positions = [...new Set(moves.map(t => t.position))], from = id => new Set((FLOW[id] || []).map(r => r.from.split('|')[0]))
+  const positions = uniq(moves.map(t => t.position)), from = id => new Set((FLOW[id] || []).map(r => r.from.split('|')[0]))
   const out = []
   // Many moves start from more than one place, so the others that are true are never a wrong answer.
   shuffle(moves).slice(0, 60).forEach(t => {

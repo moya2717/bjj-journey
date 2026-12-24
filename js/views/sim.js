@@ -1,7 +1,7 @@
 // Live roll: pick a partner, then play twelve turns on the mat.
 import { S, save, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
-import { $, $$, cap, esc, newId, plural, posRole, toast, today } from '../util.js'
+import { $, $$, cap, esc, newId, plural, posRole, toast, today, uniq } from '../util.js'
 import { currentRank, masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
 import { BELT_LOOK } from '../vocab.js'
@@ -129,7 +129,7 @@ const startName = k => k === 'theirs' ? `Where your rolls with ${foeOf(UI.simSet
 function setup(c) {
   const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
-  const p = foeOf(c.partner), starts = [...new Set([...(startsWith(p) ? ['theirs'] : []), ...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])]
+  const p = foeOf(c.partner), starts = uniq([...(startsWith(p) ? ['theirs'] : []), ...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])
   const flagged = flags().map(f => ({ ...f, line: allLines().find(l => l.id === f.id) })).filter(f => f.line)
   return `<div class="sim-setup">
     <p class="field-label">Where it starts</p>
@@ -302,8 +302,8 @@ async function takeTaps(g, tap, t) {
 
 function results(g) {
   const p = g.foe, won = g.over.result === 'win', next = nextUp(beaten()), first = won && g.firstWin
-  const failed = [...new Set(g.log.filter(e => !e.worked).map(e => e.id))].map(techById).filter(Boolean)
-  const worked = [...new Set(g.log.filter(e => e.worked).map(e => e.id))].map(techById).filter(Boolean)
+  const failed = uniq(g.log.filter(e => !e.worked).map(e => e.id)).map(techById).filter(Boolean)
+  const worked = uniq(g.log.filter(e => e.worked).map(e => e.id)).map(techById).filter(Boolean)
   const line = p.says && (won ? p.says.lose : g.over.result === 'loss' ? p.says.win : '')
   return `${mat({ win: 'You won', loss: 'You lost', draw: 'A draw' }[g.over.result], board(g) + (line ? `<p class="stage-says ${won ? '' : 'left'}">${esc(line)}</p>` : ''))}
     <div class="vs"><div><h2 class="verdict ${won ? 'up' : g.over.result === 'loss' ? 'down' : 'flat'}">${{ win: 'You win', loss: `${esc(named(p) ? p.name : 'They')} ${named(p) ? 'wins' : 'win'}`, draw: 'Draw' }[g.over.result]}</h2>

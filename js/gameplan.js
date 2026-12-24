@@ -5,6 +5,7 @@
 // next position you logged, else what the Live roll table lists from that exact spot, else unknown
 // until you say.
 import { S, cached } from './store.js'
+import { uniq } from './util.js'
 import { CATALOG_BY_ID } from './catalog.js'
 import { isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { liveRollSeqs } from './loop.js'
@@ -223,5 +224,5 @@ export function likely(s, k = spotKey(s)) {
   const mine = startsHere(k, s.what).slice(0, 3).map(m => m.id)
   const sweeps = s.what === 'attack' ? tableMoves(k, 'sweep') : []
   const usual = s.first?.map(id => 'c:' + id) || [...sweeps.slice(0, 3), ...tableMoves(k, s.what).filter(id => !sweeps.includes(id))]
-  return [...new Set([...mine, ...usual])].slice(0, 6)
+  return uniq([...mine, ...usual]).slice(0, 6)
 }

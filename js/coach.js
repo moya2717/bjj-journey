@@ -3,7 +3,7 @@
 // The counts are what you logged, with who you rolled with and what you remembered. So a few rounds only ever show as
 // counts, and nothing here is said as a verdict on you.
 import { S, cached } from './store.js'
-import { daysAgo, lower, plural, times, topKeys } from './util.js'
+import { daysAgo, lower, plural, times, topKeys, uniq } from './util.js'
 import { place } from './gameplan.js'
 import { cuesFor, cuesOn } from './classnotes.js'
 import { FIXES, fixAt } from './fixes.js'
@@ -65,7 +65,7 @@ function answersTo(t) {
   const keeps = pos === 'Standing' ? [] : byYours(movesFrom(key(pos, role)).filter(id => ['Escape', 'Retention'].includes(techById(id)?.type)))
   if (t.type !== 'Submission') return keeps.slice(0, 2)
   const named = DEFENSES.some(([re]) => re.test(t.name)) ? defensesFor(t, { pos, role, setups: [] })[0] : ''
-  return [...new Set([named, ...keeps])].filter(Boolean).slice(0, 2)
+  return uniq([named, ...keeps]).filter(Boolean).slice(0, 2)
 }
 const USUAL = { Pass: 'Frames', Sweep: 'Base', Submission: 'Posture' }
 

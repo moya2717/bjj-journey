@@ -1,6 +1,6 @@
 // Your power level on screen: the page behind the number on your fighter's card, the badges, and the moment you
 // reach a new form. The rules are in js/power.js and the energy is drawn by js/aura.js.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { $, esc, fmtMonthY, parseD, plural } from '../util.js'
 import { ARCS, ARC_THEME, FORMS, SOURCES, feats, power, won } from '../power.js'
@@ -115,7 +115,7 @@ function rise(p, from, first) {
   const close = see => { d.returnValue = see ? 'see' : ''; d.close() }
   $('[data-see]', d).onclick = () => close(true)
   $('[data-close]', d).onclick = () => close(false)
-  d.addEventListener('close', () => { const see = d.returnValue === 'see'; d.remove(); if (see) { UI.view = 'athlete'; UI.sub.athlete = 'power'; UI.form = null; scrollTo(0, 0) } save({ ...S.settings, risen: p.form.i }) })
+  d.addEventListener('close', () => { const see = d.returnValue === 'see'; d.remove(); if (see) { UI.view = 'athlete'; UI.sub.athlete = 'power'; UI.form = null; scrollTo(0, 0) } saveSettings({ risen: p.form.i }) })
   d.showModal()
   $('h1', d).focus({ preventScroll: true })
   climb(d, p, from)

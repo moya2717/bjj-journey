@@ -25,7 +25,7 @@ export const patchColor = i => AXIS_COLORS[i]
 // Each belt band has its own. A black belt's track starts over at Lv 1.
 const TITLES = [[1, 'Fresh on the mat'], [6, 'Shrimp in training'], [12, 'Frame builder'], [21, 'Mat rat'], [31, 'Technician'], [41, 'Problem solver'], [51, 'Game builder'], [61, 'Professor in the making'], [71, 'Grinder of grinders']]
 const BLACK_TITLES = [[1, 'Black belt'], [11, 'Professor'], [31, 'Master of the mat']]
-export const titleOf = L => (L.black ? BLACK_TITLES : TITLES).filter(([l]) => L.level >= l).pop()[1]
+const titleOf = L => (L.black ? BLACK_TITLES : TITLES).filter(([l]) => L.level >= l).pop()[1]
 
 // ---------- Your look: free to change, and nothing to do with what you've earned ----------
 

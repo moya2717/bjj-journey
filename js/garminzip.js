@@ -1,7 +1,7 @@
 // Garmin's "export your data" zip. Of everything in it, only the activity lists are opened: the files with
 // "summarizedActivities" in their name, up to a thousand activities each. The rest is personal data the
 // journal has no use for, so it stays shut.
-import { median } from './util.js'
+import { median, uniq } from './util.js'
 import { norm, round2, sportOf } from './garmin.js'
 import { isZip, readZip } from './zip.js'
 
@@ -57,7 +57,7 @@ function readLists(texts, unit = 'mi') {
     })
   })
   const has = k => items.some(g => g[k])
-  return { items, unread, headers: [...new Set(list.slice(0, 50).flatMap(Object.keys))], noLocal: list.some(a => !first(a, 'startTimeLocal')),
+  return { items, unread, headers: uniq(list.slice(0, 50).flatMap(Object.keys)), noLocal: list.some(a => !first(a, 'startTimeLocal')),
     missing: items.length ? [['avgHr', 'heart rate'], ['distance', 'distance']].filter(([k]) => !has(k)).map(([, word]) => word) : [] }
 }
 
@@ -75,5 +75,5 @@ export async function readGarminZip(file, unit) {
   }
   const lists = entries.filter(e => isList(e.name)), texts = []
   for (const e of lists) texts.push(await (await e.blob()).text())
-  return { ...readLists(texts, unit), lists: lists.length, others: [...new Set(entries.filter(e => !isList(e.name)).map(e => plain(e.path)))] }
+  return { ...readLists(texts, unit), lists: lists.length, others: uniq(entries.filter(e => !isList(e.name)).map(e => plain(e.path))) }
 }

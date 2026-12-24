@@ -6,7 +6,7 @@
 // separate hours / minutes / seconds columns, or start and end times. Rolls can be a count column,
 // a list inside each session (JSON), or a separate table or file of rolls matched by date.
 
-import { isoDate, slug } from './util.js'
+import { isoDate, slug, uniq } from './util.js'
 import { allTechs } from './model.js'
 import { LIBRARY_GROUPS, RANKS, TECH_TYPES } from './vocab.js'
 import { isZip, readZip } from './zip.js'
@@ -364,7 +364,7 @@ export async function readOtherApp(files) {
   if (!sessionTables.length) return empty
   const main = [...sessionTables].sort((a, b) => sessionScore(b) - sessionScore(a))[0]
   const rows = main.rows
-  const headers = [...new Set(rows.flatMap(r => Object.keys(r)))]
+  const headers = uniq(rows.flatMap(r => Object.keys(r)))
   const columns = pickColumns(headers)
   const used = new Set(Object.values(columns))
   const techsByName = Object.fromEntries(allTechs().map(t => [t.name.toLowerCase(), t.id]))

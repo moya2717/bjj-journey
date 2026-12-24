@@ -8,7 +8,7 @@
 // or a competition counts in full, trained or rested. Learning, trying and getting back up pay whether you won or
 // not. Nothing runs down while you're away.
 import { S, cached } from './store.js'
-import { byDateAsc, isoDate, parseD, today, weekStart } from './util.js'
+import { addDays, byDateAsc, isoDate, parseD, today, uniq, weekStart } from './util.js'
 import { distIn, isLift, isRun, loadOf } from './load.js'
 import { BELTS } from './vocab.js'
 import { currentRank, landedIds, rollMoves, roundResults, sparred, techById } from './model.js'
@@ -21,7 +21,7 @@ import { LADDER } from './ladder.js'
 import { scenarioLog } from './scenarios.js'
 
 export const PAY = { day: 100, days: 5, rest: 100, move: 50, live: 100, tiers: { 3: 150, 10: 300, 25: 600, 50: 1000 }, first: 25, up: 50, escape: 30, note: 20, back: 150, comp: 500, match: 50, race: 300, long: 500, stripe: 250, belt: 1000 }
-export const TAPER = 7 // the days before a race or a competition that count in full
+const TAPER = 7 // the days before a race or a competition that count in full
 const AWAY = 14 // days without an entry before coming back is an event of its own
 
 export const FORMS = [[0, 'First Spark'], [1000, 'Steady Flame'], [4000, 'Iron Will'], [10000, 'Second Wind'], [20000, 'Storm Heart'], [35000, 'Past the Limit'], [55000, 'Rolling Thunder'], [80000, 'Silent Storm'], [120000, 'Unshaken'], [180000, 'Boundless']]
@@ -36,10 +36,8 @@ export const SOURCES = {
   big: ['Big days', 'Competitions and races, the same whatever the result, and every stripe and belt.'],
 }
 
-const shift = (date, n) => { const d = parseD(date); d.setDate(d.getDate() + n); return isoDate(d) }
 const weekOf = date => isoDate(weekStart(parseD(date)))
 const past = x => x.date && x.date <= today()
-const uniq = list => [...new Set(list)]
 const group = (list, key) => list.reduce((by, x) => ((by[key(x)] ||= []).push(x), by), {})
 const everything = () => cached('power log ' + today(), () => [...S.session, ...S.activity].filter(x => past(x) && !countedTwice().has(x.id)).sort(byDateAsc))
 const doneRaces = () => (S.settings.races || []).filter(r => r.date && r.date < today())
@@ -47,15 +45,17 @@ const isLong = r => /half|marathon/i.test(r.distance || '')
 
 // The days you trained, and each week they make: how many counted, and whether it had a real day off.
 const trainedDays = () => cached('trainedDays ' + today(), () => uniq(everything().filter(x => !GENTLE.includes(x.type)).map(x => x.date)))
-export const powerWeeks = () => cached('powerWeeks ' + today(), () => {
+const powerWeeks = () => cached('powerWeeks ' + today(), () => {
   const days = trainedDays(), on = new Set(days), first = days[0]
   // Days off just before a race or a competition stand in for training days.
-  const eased = [...(S.settings.races || []), ...S.profile.tournaments].filter(e => e.date).flatMap(e => Array.from({ length: TAPER }, (_, i) => shift(e.date, -i - 1))).filter(d => first && d >= first && d < today() && !on.has(d))
+  const eased = [...(S.settings.races || []), ...S.profile.tournaments].filter(e => e.date).flatMap(e => Array.from({ length: TAPER }, (_, i) => addDays(e.date, -i - 1))).filter(d => first && d >= first && d < today() && !on.has(d))
   return Object.entries(group(uniq([...days, ...eased]), weekOf)).sort().map(([from, list]) => {
-    const to = shift(from, 6), trained = list.filter(d => on.has(d)).length
+    const to = addDays(from, 6), trained = list.filter(d => on.has(d)).length
     return { from, to, counted: list.sort().slice(0, PAY.days), rested: to < today() && trained < 7 && list.length >= 3 }
   })
 })
+
+const restedWeeks = () => powerWeeks().filter(w => w.rested).map(w => w.to)
 
 // Every time a move landed live: { id: [dates] }.
 const landings = () => cached('landings ' + today(), () => {
@@ -77,7 +77,7 @@ const dayRounds = () => cached('dayRounds ' + today(), () => {
 const gotUp = () => dayRounds().filter(d => d.results.some((r, i) => r === 'worked' && d.results[i - 1] === 'broke')).map(d => d.date)
 const escapes = () => sparred().filter(past).flatMap(r => landedIds(r).filter(id => techById(id)?.type === 'Escape').map(() => r.date)).sort()
 const written = () => S.roll.filter(r => past(r) && r.result === 'broke' && ((r.reasons || []).length || r.tryNext)).map(r => r.date).sort()
-const returns = () => { const all = uniq(everything().map(x => x.date)); return all.filter((d, i) => i && shift(all[i - 1], AWAY) < d) }
+const returns = () => { const all = uniq(everything().map(x => x.date)); return all.filter((d, i) => i && addDays(all[i - 1], AWAY) < d) }
 const rankValue = p => Math.max(0, BELTS.indexOf(p.belt)) * (PAY.belt + 4 * PAY.stripe) + Math.min(4, +p.stripes || 0) * PAY.stripe
 const ranks = () => { let best = 0; return S.profile.promotions.filter(past).sort(byDateAsc).map(p => { const gain = Math.max(0, rankValue(p) - best); best += gain; return { date: p.date, gain } }).filter(p => p.gain) }
 
@@ -125,9 +125,9 @@ function lighterWeeks() {
   const by = {}
   everything().forEach(x => { const w = weekOf(x.date); by[w] = (by[w] || 0) + loadOf(x) })
   return Object.keys(by).sort().filter(w => {
-    const before = [1, 2, 3].map(i => by[shift(w, -7 * i)] || 0), usual = before.reduce((a, b) => a + b, 0) / 3, k = by[w] / usual
-    return shift(w, 6) < today() && before.every(Boolean) && k >= .5 && k <= .85
-  }).map(w => shift(w, 6))
+    const before = [1, 2, 3].map(i => by[addDays(w, -7 * i)] || 0), usual = before.reduce((a, b) => a + b, 0) / 3, k = by[w] / usual
+    return addDays(w, 6) < today() && before.every(Boolean) && k >= .5 && k <= .85
+  }).map(w => addDays(w, 6))
 }
 function allThree() {
   return Object.values(group(everything(), x => weekOf(x.date))).flatMap(list => { const last = [isClass, isRun, isLift].map(is => list.find(is)?.date); return last.every(Boolean) ? [last.sort().at(-1)] : [] })
@@ -136,14 +136,14 @@ function allThree() {
 const atLast = () => Object.entries(landings()).flatMap(([id, dates]) => { const missed = misses().filter(m => m.id === id).map(m => m.date), hit = dates.find(d => missed.filter(m => m < d).length >= 3); return hit ? [hit] : [] })
 // Landing on someone the move they caught you with.
 const paidBack = () => opponents().flatMap(o => { const by = new Set(), out = []; o.entries.filter(past).forEach(x => { const moves = rollMoves(x); if (moves.some(m => m.outcome === 'landed' && by.has(m.techId))) out.push(x.date); moves.filter(m => m.outcome === 'caughtBy').forEach(m => by.add(m.techId)) }); return out })
-const restedBefore = () => [...doneRaces(), ...S.profile.tournaments.filter(t => t.date && t.date < today())].filter(e => trainedDays()[0] < e.date && !trainedDays().includes(shift(e.date, -1))).map(e => e.date)
+const restedBefore = () => [...doneRaces(), ...S.profile.tournaments.filter(t => t.date && t.date < today())].filter(e => trainedDays()[0] < e.date && !trainedDays().includes(addDays(e.date, -1))).map(e => e.date)
 const bothInAYear = () => comps().flatMap(t => { const r = doneRaces().filter(r => r.date.slice(0, 4) === t.date.slice(0, 4)).map(r => r.date).sort()[0]; return r ? [r > t.date ? r : t.date] : [] })
 const beaten = () => LADDER.flatMap(p => { const won = (S.settings.simLog || []).find(r => r.who === p.id && r.result === 'win'); return won ? [won.date] : (S.settings.simBeaten || []).includes(p.id) ? [''] : [] })
 // Resting and coming back. Being hurt earns nothing: a healed injury only opens the same easy week that a holiday
 // does, once, and it doesn't matter how long it took.
 const gentleDays = () => uniq(everything().filter(x => GENTLE.includes(x.type)).map(x => x.date)).filter(d => !trainedDays().includes(d))
-const twoOff = () => trainedDays().filter((d, i, all) => i && shift(all[i - 1], 2) < d).map(d => shift(d, -1))
-const easedBack = () => [...returns(), ...S.injury.map(i => i.endDate).filter(Boolean)].map(d => [d, shift(d, 6)]).filter(([from, to]) => to < today() && trainedDays().filter(d => d >= from && d <= to).length <= 3).map(([, to]) => to)
+const twoOff = () => trainedDays().filter((d, i, all) => i && addDays(all[i - 1], 2) < d).map(d => addDays(d, -1))
+const easedBack = () => [...returns(), ...S.injury.map(i => i.endDate).filter(Boolean)].map(d => [d, addDays(d, 6)]).filter(([from, to]) => to < today() && trainedDays().filter(d => d >= from && d <= to).length <= 3).map(([, to]) => to)
 // Studying off the mat: notes from a video, a quiz, a situation thought through or a lesson from your instructor.
 const quizzes = () => S.settings.quizLog || []
 const doneLessons = () => S.lesson.filter(l => l.done && l.done <= today())
@@ -159,7 +159,7 @@ const castLive = () => {
 const lifted = () => everything().filter(isLift)
 const firstLifts = () => { const seen = new Set(); return lifted().flatMap(a => (a.exercises || []).filter(x => !seen.has(x.name.toLowerCase()) && seen.add(x.name.toLowerCase())).map(() => a.date)) }
 const byLift = () => group(lifted().flatMap(a => uniq((a.exercises || []).map(x => x.name.toLowerCase())).map(name => ({ name, date: a.date }))), x => x.name)
-const restAfter = () => uniq(lifted().map(a => a.date)).map(d => shift(d, 1)).filter(d => d < today() && !trainedDays().includes(d))
+const restAfter = () => uniq(lifted().map(a => a.date)).map(d => addDays(d, 1)).filter(d => d < today() && !trainedDays().includes(d))
 const pastGauge = () => { let t = 0; const g = gains().find(g => (t += g.n) > 9000); return g ? [g.date] : [] }
 
 export const FEATS = {
@@ -171,14 +171,14 @@ export const FEATS = {
   three: ['training', 'Triple Threat', 10, 'week', 'Ten weeks with a class, a run and a lift in each.', allThree],
   gauge: ['training', 'Broke the Gauge', 1, 'time', 'Take your power level past 9,000.', pastGauge],
 
-  recharge: ['rest', 'Recharged', 10, 'week', 'Ten weeks you trained in and still took a real day off.', () => powerWeeks().filter(w => w.rested).map(w => w.to)],
+  recharge: ['rest', 'Recharged', 10, 'week', 'Ten weeks you trained in and still took a real day off.', restedWeeks],
   calm: ['rest', 'Calm Before the Bell', 1, 'time', 'Take the day before a race or a competition off.', restedBefore],
   tide: ['rest', 'Low Tide', 3, 'lighter week', 'Three lighter weeks after steady ones. That’s when the work sinks in.', lighterWeeks],
   back: ['rest', 'The Return', 1, 'time', 'Come back after two weeks or more away.', returns],
   ease: ['rest', 'Ease Back In', 1, 'week', 'Three training days or fewer in your first week back, after time away or once something has healed.', easedBack],
   gentle: ['rest', 'Soft Day', 10, 'gentle day', 'Ten days with only yoga, mobility or recovery on them.', gentleDays],
   down: ['rest', 'Two Days Down', 5, 'time', 'Take two days off in a row, five times.', twoOff],
-  regrown: ['rest', 'Fully Regrown', 40, 'week', 'Forty weeks you trained in and still took a real day off.', () => powerWeeks().filter(w => w.rested).map(w => w.to)],
+  regrown: ['rest', 'Fully Regrown', 40, 'week', 'Forty weeks you trained in and still took a real day off.', restedWeeks],
 
   pages: ['technique', 'Ten Pages', 10, 'move', 'Drill or land ten different moves.', () => every(firstTimes(), past)],
   library: ['technique', 'Fifty Pages', 50, 'move', 'Drill or land fifty different moves.', () => every(firstTimes(), past)],

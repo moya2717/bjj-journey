@@ -1,7 +1,7 @@
 import { S, save, saveMany, saveSettings, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { ACTIVITY_TYPES, AREAS, ENERGY, FEELS, PLAN_HIT, PROMPTS, RESULTS, SESSION_TYPES, SLEEP, promptFor } from '../vocab.js'
-import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, weekStart, ym } from '../util.js'
+import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, uniq, weekStart, ym } from '../util.js'
 import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet, wireUntoggle } from '../sheet.js'
 import { rollFlow } from '../picker.js'
 import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../notemoves.js'
@@ -161,7 +161,7 @@ function entryCard(s) {
 // Classes start on the quarter hour, so the class time is a list of 15-minute slots. iOS ignores
 // step on its time wheel. A time saved off the grid (from an import) stays as its own option.
 const SLOTS = Array.from({ length: 96 }, (_, i) => `${String(i / 4 | 0).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`)
-const classTime = value => selectEl('time', [{ value: '', label: 'Not set' }, ...[...new Set([...SLOTS, value].filter(Boolean))].sort().map(t => ({ value: t, label: fmtTime(t) }))], value, 'id="s-time"')
+const classTime = value => selectEl('time', [{ value: '', label: 'Not set' }, ...uniq([...SLOTS, value].filter(Boolean)).sort().map(t => ({ value: t, label: fmtTime(t) }))], value, 'id="s-time"')
 
 // ---------- Session form: the session, its drills, its rolls and photos on one screen ----------
 // The basics and a note come first, rolls last. Simple mode folds everything past the note into one
@@ -442,7 +442,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         ...(id ? s : {}), id: sessionId, kind: 'session', date, type: fd.get('type'),
         time: fd.get('time') || '', minutes: +fd.get('minutes') || 0, rounds: Math.max(+fd.get('rounds') || 0, results.length), ...(results.length || s.results ? { results } : {}), rpe: +fd.get('rpe') || '',
         // Moves and positions named in the note count as drilled and covered, alongside the picker's.
-        focus: [...new Set([...fd.getAll('focus'), ...fromNote.noteFocus])], drilled: [...new Set([...fd.getAll('drilled'), ...fromNote.noteMoves])], ...fromNote,
+        focus: uniq([...fd.getAll('focus'), ...fromNote.noteFocus]), drilled: uniq([...fd.getAll('drilled'), ...fromNote.noteMoves]), ...fromNote,
         reps: $$('[data-rep]', form).map(r => ({ techId: fd.get(`rep${r.dataset.rep}_tech`), count: +fd.get(`rep${r.dataset.rep}_count`) || 0 })).filter(r => r.techId && r.count),
         photos: [...keptPhotos, ...added],
         plan: fd.get('plan').trim(), feel: fd.get('feel') || '', planHit: fd.get('planHit') || '',

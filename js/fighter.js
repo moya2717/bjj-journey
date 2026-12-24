@@ -9,7 +9,7 @@
 // hands glow in.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
-export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
+const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
 
 let ctx
 export const brush = c => ctx = c

@@ -4,7 +4,7 @@
 
 import { ALSO, AFTER, DEFENSES, MENU, OFF, UNSURE, flip, key, spotFor } from './sim.js'
 import { looseMoves, rollMoves, sparred, techById } from './model.js'
-import { slug } from './util.js'
+import { slug, uniq } from './util.js'
 
 const idOf = name => 'c:' + slug(name)
 const norm = (pos, role) => pos === 'Standing' ? 'Standing|Neutral' : key(pos, role || '')
@@ -48,7 +48,7 @@ export function movesInto(k) {
     const i = r.lands && r.from !== k ? r.lands.indexOf(k) : -1
     if (i >= 0) into.push([id, r.stays ? 2 : i ? 1 : 0])
   }))
-  return [...new Set(into.sort((a, b) => a[1] - b[1]).map(([id]) => id))]
+  return uniq(into.sort((a, b) => a[1] - b[1]).map(([id]) => id))
 }
 // Your partner's moves that put you in a position: theirs that land them on the other side of it.
 export const theirsInto = k => k.startsWith('Standing|') ? [] : movesInto(theirSide(k))

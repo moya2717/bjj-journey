@@ -6,7 +6,7 @@
 import { S } from './store.js'
 import { BELTS, REASONS, SIZES, STYLES } from './vocab.js'
 import { fixAt } from './fixes.js'
-import { $, $$, esc, plural, trunc } from './util.js'
+import { $, $$, esc, plural, trunc, uniq } from './util.js'
 import { ask, chipsEl, field, selectEl, techSelect } from './sheet.js'
 import { chainBuilder, loadChain, movesIn, readChain, setChainStart } from './picker.js'
 import { chainSteps, fillDetails, hear, missChips } from './describe.js'
@@ -103,7 +103,7 @@ const answersNow = (form, k) => {
 // that sentence, or in the whole round.
 function becauseOf(text, got) {
   const out = {}, about = (moves, said) => [['landed', said.wins], ['caughtBy', said.reasons]].forEach(([outcome, tags]) => {
-    const ids = [...new Set(moves.filter(m => m.outcome === outcome).map(m => m.techId))], k = `${outcome} ${ids[0]}`
+    const ids = uniq(moves.filter(m => m.outcome === outcome).map(m => m.techId)), k = `${outcome} ${ids[0]}`
     if (ids.length === 1 && tags.length && !out[k]) out[k] = { tags, note: '' }
   })
   for (const { 0: words, index } of text.matchAll(/[^.!?\n]+/g)) about(got.chain.filter(m => m.span?.[0] >= index && m.span[0] < index + words.length), lessonsIn(words))

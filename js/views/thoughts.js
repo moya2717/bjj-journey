@@ -2,7 +2,7 @@
 // backups. They never show on the calendar and never go into "Copy for Claude".
 import { S, remove, save } from '../store.js'
 import { UI } from '../ui.js'
-import { $, byDateDesc, esc, fmtDateLong, fmtTime, newId, plural, toast, today, trunc } from '../util.js'
+import { $, byDateDesc, esc, fmtDateLong, fmtTime, newId, plural, toast, today, trunc, uniq } from '../util.js'
 import { field, openSheet, selectEl } from '../sheet.js'
 import { inPeriod, makeBooklet, periodLabel } from '../booklet.js'
 import { shareFile } from '../backup.js'
@@ -63,7 +63,7 @@ function thoughtForm(id) {
 }
 
 function bookletForm() {
-  const months = [...new Set(S.thought.map(t => t.date.slice(0, 7)))].sort().reverse(), years = [...new Set(months.map(m => m.slice(0, 4)))]
+  const months = uniq(S.thought.map(t => t.date.slice(0, 7))).sort().reverse(), years = uniq(months.map(m => m.slice(0, 4)))
   const option = p => ({ value: p, label: `${periodLabel(p)} (${plural(inPeriod(S.thought, p).length, 'entry', 'entries')})` })
   openSheet('Make a booklet', `
     ${field('Month or year', selectEl('period', [...years.map(option), ...months.map(option)], months[0]))}

@@ -6,7 +6,7 @@
 // An opponent with a profile is keyed by its id, so its story, record and nemesis follow a rename.
 // The nemesis is the one you pick, or else the partner you've rolled with 3+ times and beat least.
 import { S, cached } from './store.js'
-import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, listed, lower, plural, times } from './util.js'
+import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, listed, lower, plural, times, uniq } from './util.js'
 import { givesTop, partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
 import { gameName } from './rounds.js'
 
@@ -87,7 +87,7 @@ export function storyOf(o) {
   let streak = 0, wins = 0
   return o.entries.map((x, i) => {
     const n = i + 1, outcome = outcomeOf(x), moves = movesOf(x), beats = []
-    const did = o => [...new Set(moves.filter(m => m.outcome === o).map(m => m.techId))]
+    const did = o => uniq(moves.filter(m => m.outcome === o).map(m => m.techId))
     const landed = did('landed'), tried = did('tried').filter(id => !landed.includes(id)), caught = did('caughtBy'), stopped = did('stopped').filter(id => !caught.includes(id))
 
     if (outcome === 'worked') { wins++; streak = streak > 0 ? streak + 1 : 1 }
@@ -129,7 +129,7 @@ const DID = { Pass: 'passed your guard', Sweep: 'swept you', Submission: 'caught
 export const spotOf = x => x.position ? x.position + (x.role && x.role !== 'Neutral' ? ', ' + x.role.toLowerCase() : '') : ''
 const withs = (total, list) => list.map(([id, ids]) => `${ids.length === total ? total === 1 ? '' : total === 2 ? 'both ' : 'all ' : ids.length + ' '}with the ${lower(techById(id).name)}`).join(', ')
 const counted = list => list.map(([k, ids]) => `${k} (${ids.length})`)
-const union = list => [...new Set(list.flatMap(c => c[1]))]
+const union = list => uniq(list.flatMap(c => c[1]))
 
 // The brief for one opponent. Each line: { k, text, ids }; ids are rolls, or rounds for the rounds line.
 export function scout(o) {

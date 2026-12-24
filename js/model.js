@@ -1,7 +1,7 @@
 import { S, cached } from './store.js'
 import { CATALOG, CATALOG_BY_ID } from './catalog.js'
 import { BELTS } from './vocab.js'
-import { byDateAsc, byDateDesc, plural } from './util.js'
+import { byDateAsc, byDateDesc, plural, uniq } from './util.js'
 
 // Techniques: the built-in catalog, with your own notes layered on top, plus moves you added.
 // A record you save with a catalog id ("c:...") overrides that move's notes, link and star.
@@ -143,7 +143,7 @@ export function roundResults(s) {
   return Array.from(results, r => r || '')
 }
 
-export const landedIds = roll => [...new Set(rollMoves(roll).filter(m => m.outcome === 'landed').map(m => m.techId))]
+export const landedIds = roll => uniq(rollMoves(roll).filter(m => m.outcome === 'landed').map(m => m.techId))
 
 // Partners: a roll keeps the name you typed, plus a partnerId once that partner has a profile.
 // A roll without one belongs to the profile whose name or nickname matches, ignoring case.

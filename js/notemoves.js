@@ -3,7 +3,7 @@
 // session as moves drilled and positions covered, so they count everywhere the picker's do.
 // Same matching as "Describe the roll" (parse.js), on the phone, nothing sent anywhere.
 import { S } from './store.js'
-import { $, esc } from './util.js'
+import { $, esc, uniq } from './util.js'
 import { allTechs, partnerNames, techById, techUsage } from './model.js'
 import { parseClass } from './parse.js'
 import { findMove, learnWord } from './picker.js'
@@ -27,7 +27,7 @@ export function wireNoteMoves(form, s) {
       first = false
     }
     // Unsure matches offer what else the words could mean, unticked, right beside them.
-    const ids = [...new Set([...got.moves.flatMap(m => m.confidence < 0.75 ? [m.techId, ...m.alts.slice(0, 2)] : [m.techId]), ...added])]
+    const ids = uniq([...got.moves.flatMap(m => m.confidence < 0.75 ? [m.techId, ...m.alts.slice(0, 2)] : [m.techId]), ...added])
     const main = new Set([...got.moves.map(m => m.techId), ...added]), unsure = new Set(got.moves.filter(m => m.confidence < 0.75).map(m => m.techId))
     const guessOf = Object.fromEntries(got.moves.flatMap(m => m.confidence < 0.75 ? m.alts.slice(0, 2).map(a => [a, m.techId]) : []))
     const chip = (name, value, label, on, cls = '') => `<label class="chip ${cls}"><input type="checkbox" name="${name}" value="${esc(value)}" ${on ? 'checked' : ''} ${guessOf[value] ? `data-instead="${esc(guessOf[value])}"` : ''}><span>${esc(label)}</span></label>`
@@ -57,5 +57,5 @@ export function wireNoteMoves(form, s) {
 }
 
 // What the note adds to the session, and the picker's own picks without them.
-export const readNoteMoves = fd => ({ noteMoves: [...new Set(fd.getAll('noteMoves'))], noteFocus: [...new Set(fd.getAll('noteFocus'))] })
+export const readNoteMoves = fd => ({ noteMoves: uniq(fd.getAll('noteMoves')), noteFocus: uniq(fd.getAll('noteFocus')) })
 export const withoutNote = (list, s, key) => (list || []).filter(x => !(s[key] || []).includes(x))

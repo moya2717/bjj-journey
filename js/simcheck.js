@@ -7,7 +7,7 @@
 import { CATALOG_BY_ID } from './catalog.js'
 import { techById } from './model.js'
 import { AFTER, GUARDS, MENU, STARTS, PARTNERS, TABLE, TURNS, attackerOf, defensesFor, flip, isFinish, key, menuFor, myGame, newRoll, play, pointsFor, slipTo } from './sim.js'
-import { slug } from './util.js'
+import { slug, uniq } from './util.js'
 
 const idOf = name => 'c:' + slug(name)
 const ALL_SETUPS = Object.values(MENU).flat().map(m => idOf(m[0]))
@@ -139,7 +139,7 @@ function checkGames(games = 300, opts = {}) {
       if (g.over.how.startsWith('Submitted')) tally.tapped++
     } catch (e) { errors.push(`${label}${start}/${partner}: ${e.stack}`) }
   }
-  return { errors: [...new Set(errors)], results }
+  return { errors: uniq(errors), results }
 }
 
 // mine: also check "Your game" against your own journal (in the browser).

@@ -1,7 +1,7 @@
 import { S, save, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from '../vocab.js'
-import { $, esc, newId, pct, toast, trunc } from '../util.js'
+import { $, esc, newId, pct, toast, trunc, uniq } from '../util.js'
 import { field, selectEl, openSheet } from '../sheet.js'
 import { MASTERY, allTechs, isCustom, masteryOf, masteryPips, myTechs, rollMoves, sparred, stoppedMoves, techById } from '../model.js'
 import { FLOW, fromRolls, movesFrom, movesInto, moverTerms, needs, posLabel, setsUp, theirsInto } from '../flow.js'
@@ -127,7 +127,7 @@ const moveChip = id => `<button class="flow-chip" data-act="lib-open" data-move=
 export const posChip = k => `<button class="flow-chip pos" data-act="lib-open" data-pos="${esc(k)}">${esc(posLabel(k))}</button>`
 // The first n moves; the rest open the position page they come from.
 export const chips = (ids, n = 6, k = '') => {
-  const list = [...new Set(ids)].filter(techById), left = list.length - n
+  const list = uniq(ids).filter(techById), left = list.length - n
   return `<div class="flow-chips">${list.slice(0, n).map(moveChip).join('')}${left > 0 ? (k ? `<button class="flow-chip more" data-act="lib-open" data-pos="${esc(k)}">+${left} more</button>` : `<span class="flow-chip more">+${left}</span>`) : ''}</div>`
 }
 const pageHead = title => `<div class="sub-head"><button class="btn sm ghost" data-act="lib-back">‹ ${esc(stack().length > 1 ? trunc(nameOf(stack().at(-2)), 18) : FROM[stack()[0]?.from] || 'Library')}</button><h1>${esc(title)}</h1></div>`
@@ -143,7 +143,7 @@ const home = pos => pos === 'Standing' ? 'Standing|Neutral' : pos + '|' + attack
 
 function movePage(t) {
   if (!t) return pageHead('Move not found')
-  const rows = FLOW[t.id] || [], mine = fromRolls(t.id), froms = [...new Set(rows.map(r => r.from))]
+  const rows = FLOW[t.id] || [], mine = fromRolls(t.id), froms = uniq(rows.map(r => r.from))
   const used = sparred().flatMap(rollMoves).filter(m => m.techId === t.id), n = o => used.filter(m => m.outcome === o).length, stopped = sparred().flatMap(stoppedMoves).filter(m => m.techId === t.id).length
   // The position it's done from, for its objectives: where the table starts it, else your map, else where it's filed.
   const at = [...froms, t.flow?.from, POSITIONS.includes(t.position) && home(t.position)].find(k => OBJECTIVES[k])

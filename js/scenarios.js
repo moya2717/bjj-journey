@@ -3,7 +3,7 @@
 // Only your answers are saved, in settings.scenarioLog: [{ date, id, answer }].
 import { S, cached } from './store.js'
 import { fixAt } from './fixes.js'
-import { byDateDesc, daysAgo, fmtDate, isoDate, lower, parseD, today, topKeys, weekStart } from './util.js'
+import { byDateDesc, daysAgo, fmtDate, isoDate, lower, parseD, today, topKeys, uniq, weekStart } from './util.js'
 import { givesTop, masteryOf, rollTechId, seqById, techById } from './model.js'
 import { weakestStep } from './analysis.js'
 import { defensesFor, menuFor, placed } from './sim.js'
@@ -28,7 +28,7 @@ function nextMoves(pos, role, seqId, nodeId) {
     const lines = kids.flatMap(k => k.who === 'them' ? [`They ${lower(k.label)} → ${seq.nodes.filter(a => a.parentId === k.id).map(a => a.label).join(' or ') || 'no answer mapped yet'}`] : [`Then: ${k.label}`])
     if (lines.length) return { from: `Your sequence: ${seq.name}`, lines }
   }
-  const ids = [...new Set(menuFor({ pos, role, setups: [] }).map(m => m.id))].map(techById).filter(Boolean)
+  const ids = uniq(menuFor({ pos, role, setups: [] }).map(m => m.id)).map(techById).filter(Boolean)
     .sort((a, b) => masteryOf(b).level - masteryOf(a).level).slice(0, 3)
   return ids.length ? { from: 'The Live roll map from here', lines: ids.map(t => `${t.name} (${lower(t.type)})`) } : null
 }

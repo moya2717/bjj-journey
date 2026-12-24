@@ -5,7 +5,7 @@
 import { S, cached } from './store.js'
 import { allTechs, rollMoves, seqById } from './model.js'
 import { POSITIONS, REASONS, ROLES } from './vocab.js'
-import { slug } from './util.js'
+import { slug, uniq } from './util.js'
 
 const FORMAT = 'elmoya-lessons'
 
@@ -58,7 +58,7 @@ const cues = () => cached('lessonCues', () => parts().flatMap(p => p.cues.map(c 
 const meet = (a, b) => a.some(x => b.includes(x))
 export const partsAt = k => parts().filter(p => p.at.includes(k))
 export const partsFor = id => parts().filter(p => [p, ...p.cues].some(x => meet([id], [...(x.moves || []), ...(x.vs || [])])))
-export const lessonsFor = ids => [...new Set(ids.flatMap(id => partsFor(id)).map(p => p.lesson))]
+export const lessonsFor = ids => uniq(ids.flatMap(id => partsFor(id)).map(p => p.lesson))
 export const cuesOn = reason => cues().filter(c => c.why.includes(reason))
 
 // The cues that fit, best first: about a move you tried or got caught with, then what went wrong, then the
