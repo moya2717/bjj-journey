@@ -5,7 +5,7 @@
 // (data-ask); k prefixes its fields ("r2_"), and `it` is what the heading calls the round.
 import { S } from './store.js'
 import { BELTS, REASONS, SIZES, STYLES } from './vocab.js'
-import { FIXES } from './fixes.js'
+import { fixAt } from './fixes.js'
 import { $, $$, esc, plural, trunc } from './util.js'
 import { ask, chipsEl, field, selectEl, techSelect } from './sheet.js'
 import { chainBuilder, loadChain, movesIn, readChain, setChainStart } from './picker.js'
@@ -14,7 +14,7 @@ import { lessonsIn } from './lessons.js'
 import { boardHtml, causesOf, seatBoard, verdictOf, wireBoards } from './board.js'
 import { nodeDepth, partnerProfile, seqById, sizeLabel, treeOrder } from './model.js'
 import { partnerPicker, recentPartners } from './partners.js'
-import { cuesForRoll } from './classnotes.js'
+import { cuesForRoll, spotOf } from './classnotes.js'
 import { coachChips } from './views/classnotes.js'
 
 export const TAPS = { worked: 'Worked', partial: 'Partly', broke: 'Broke down' }
@@ -76,9 +76,9 @@ export function tellFields(k, r = {}, { it = '', hint = '', note = '', went = ''
 const again = label => `<button type="button" class="btn sm ghost" data-tell-again>${label}</button>`
 
 // Ready to tap as the thing to try: your instructor's cues for where it went wrong, then a fix or two for each cause.
-const fixes = reasons => reasons.flatMap(x => (FIXES[x]?.cues || []).slice(0, reasons.length > 1 ? 1 : 3)).slice(0, 4).map(c => `<button type="button" class="pick-chip" data-cue="${esc(c)}">${esc(c)}</button>`).join('')
+const fixes = (reasons, k) => reasons.flatMap(x => (fixAt(x, k)?.cues || []).slice(0, reasons.length > 1 ? 1 : 3)).slice(0, 4).map(c => `<button type="button" class="pick-chip" data-cue="${esc(c)}">${esc(c)}</button>`).join('')
 function cues(r) {
-  const coach = coachChips(cuesForRoll(r)), app = fixes(r.reasons || [])
+  const coach = coachChips(cuesForRoll(r)), app = fixes(r.reasons || [], spotOf(r))
   return coach + (coach && app ? '<p class="flow-sub">Or a general fix</p>' : '') + (app && `<div class="pick-chips">${app}</div>`)
 }
 

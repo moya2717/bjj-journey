@@ -51,6 +51,9 @@ export function span(from, to = today()) {
 // Text and numbers
 export const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s }
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'))
+// How a name reads inside a sentence: "the knee cut pass", but "the De La Riva sweep".
+const NAMES = /^(De La|D’arce|X-|S-|K guard|Z guard|John|Homer|Plan B|Japanese|Peruvian|Russian|Williams|Peterson|Imanari|Estima|Aoki)/
+export const lower = s => NAMES.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)
 export const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1)
 export const pct = x => x == null ? '—' : Math.round(x * 100) + '%'
 export const hrs = minutes => { const h = minutes / 60; return h >= 10 ? Math.round(h).toString() : (Math.round(h * 10) / 10).toString() }

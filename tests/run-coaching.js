@@ -4,10 +4,12 @@ import { check, done, newPhone } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
 import { badSpots, techStats } from '../js/analysis.js'
 import { coaching } from '../js/coach.js'
+import { FIXES, fixAt } from '../js/fixes.js'
+import { allTechs, givesTop } from '../js/model.js'
 import { focusIdeas } from '../js/loop.js'
 import { candidates } from '../js/scenarios.js'
 import { spotRecord, studyFor } from '../js/studynext.js'
-import { daysAgo } from '../js/util.js'
+import { daysAgo, lower } from '../js/util.js'
 
 globalThis.document = { addEventListener() {}, querySelector: () => null, createElement: () => ({ setAttribute() {} }), body: { append() {} } }
 globalThis.addEventListener = () => {}
@@ -55,4 +57,19 @@ check('with a focus on the bottom, nothing from the top', !/Americana/.test(idea
 await save({ ...S.settings, focus: { k: 'Side control|Top', from: daysAgo(3), weeks: 3 } }); check('and it’s there when the focus is the top', /Americana/.test(ideas()))
 await fresh(times(3, i => roll(i, 'Half guard|Top', 'broke', [[KNEE, 'landed'], [AMERICANA, 'tried', 'Side control|Top']])))
 check('what failed later in the roll isn’t trouble where it started', !spotRecord('Half guard|Top').tried.length && studyFor('Half guard|Top').video?.title !== 'Americana counters')
+
+// ---------- Tips that fit ----------
+const beaten = id => times(3, i => ({ ...roll(i, '', 'broke'), moves: [{ techId: id, outcome: 'caughtBy' }], chain: [] }))
+const tips = async id => { await fresh(beaten(id)); return coaching().find(c => c.kind === 'fix')?.tips.map(t => t.by + ': ' + t.text).join(' ') || '' }
+check('a sprawl answers a shot, not a throw', /Sprawl/.test(await tips(DOUBLE)) && !/Sprawl|prawl/.test(await tips('c:osoto-gari')))
+check('posture is for their guard, not for the bottom of mount or a leg lock', /Head up/.test(await tips(ARMBAR)) && !/Head up/.test(await tips('c:americana-from-mount')) && !/Head up/.test(await tips('c:kneebar')))
+const bare = []
+for (const t of allTechs().filter(t => t.type !== 'Movement')) if (!givesTop(t) && !await tips(t.id)) bare.push(t.name)
+check('every move that beats you comes with something to do', !bare.length)
+const landing = async id => { await fresh(times(3, i => ({ ...roll(i, '', 'worked'), moves: [{ techId: id, outcome: 'landed' }], chain: [] }))); return coaching().find(c => c.kind === 'build') }
+check('a drill or an escape isn’t a game to build', !await landing('c:shrimp') && !await landing('c:elbow-knee-escape'))
+check('you don’t need a way into standing', !/Ways into/.test(JSON.stringify(await landing(DOUBLE))) && /Ways into closed guard bottom/.test(JSON.stringify(await landing(ARMBAR))))
+check('names keep their capitals', /the John Wayne sweep/.test((await landing('c:john-wayne-sweep')).title) && lower('De La Riva sweep') === 'De La Riva sweep' && lower('Knee cut pass') === 'knee cut pass')
+check('a fix is only shown from the side it’s about', fixAt('Frames', 'Mount|Bottom') && !fixAt('Frames', 'Mount|Top') && !fixAt('Posture', 'Butterfly guard|Bottom') && fixAt('Timing', 'Mount|Top') && fixAt('Base'))
+check('no fix asks for more training on top of your week', !Object.values(FIXES).some(f => /sessions a week/.test(f.drill)))
 done()

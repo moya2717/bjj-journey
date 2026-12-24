@@ -5,7 +5,7 @@
 // Each piece is a list of dates that count, and the steps where it grows: classes [1, 10, 25…] adds something
 // to the room on your 1st, 10th and 25th class day.
 import { S, cached } from './store.js'
-import { daysAgo, isoDate, today, weekStart, parseD } from './util.js'
+import { daysAgo, isoDate, lower, today, weekStart, parseD } from './util.js'
 import { isLift, isRun } from './load.js'
 import { landedIds, sparred, techById } from './model.js'
 import { GAME_AXES } from './analysis.js'
@@ -35,7 +35,6 @@ export const firstTimes = () => cached('firstTimes', () => { const seen = new Se
 
 const ROOM = ['the mat', 'a lamp', 'a plant', 'a round timer', 'a neon sign', 'a heavy bag', 'a window with a view']
 const BOOKS = [1, 3, 6, 10, 15, 20, 30, 40, 55, 70, 90, 110]
-const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
 const nth = (word, plus) => i => i ? `${word} ${plus[i]}` : word
 const thing = (name, upgrades) => i => [name, ...upgrades][i]
 

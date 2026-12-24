@@ -5,7 +5,7 @@ import { S, cached } from './store.js'
 import { daysAgo, slug, topKeys } from './util.js'
 import { badSpots } from './analysis.js'
 import { cuesFor, spotOf } from './classnotes.js'
-import { FIXES } from './fixes.js'
+import { fixAt } from './fixes.js'
 import { movesFrom } from './flow.js'
 import { focusBlock, focusName, isHere, weekLine } from './focus.js'
 import { GAME_MAPS } from './maps.js'
@@ -47,7 +47,7 @@ export const studyNext = () => cached('studyNext', () => {
 export function studyFor(k, fix = null) {
   const record = spotRecord(k), { tried } = record, caught = fix ? [fix.id, ...record.caught] : record.caught, cause = fix?.cause || record.cause, pos = k.split('|')[0], cues = cuesFor({ at: [k], why: [cause], tried, caught })
   const teaches = (ids, ...at) => VIDEOS.find(v => v.kind === 'video' && at.includes(v.position) && v.techIds.some(id => ids.includes(id)))
-  return { cue: cues.find(c => !c.lesson.done) || cues[0], map: GAME_MAPS.find(isHere(k)), video: teaches(tried, pos, '') || teaches(movesFrom(k), pos), cause: FIXES[cause] ? cause : '' }
+  return { cue: cues.find(c => !c.lesson.done) || cues[0], map: GAME_MAPS.find(isHere(k)), video: teaches(tried, pos, '') || teaches(movesFrom(k), pos), cause: fixAt(cause, k) ? cause : '' }
 }
 
 // The next moves on the list for your belt. Past the last list there's nothing left to suggest.

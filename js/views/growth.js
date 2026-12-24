@@ -3,7 +3,7 @@
 // training than your week has room for: past your range, it says to let it wait.
 import { S } from '../store.js'
 import { UI } from '../ui.js'
-import { cap, esc, fmtDate, parseD, plural, today } from '../util.js'
+import { cap, esc, fmtDate, lower, parseD, plural, today } from '../util.js'
 import { MASTERY } from '../model.js'
 import { gainsOn, gameMap, pushes } from '../analysis.js'
 import { TIERS, bjjLevel, skillTree } from '../skills.js'
@@ -79,7 +79,7 @@ function side(a, grew) {
     <h3>What would grow it</h3><ul class="list">${pushes(a).map(p => move(p, p.how, `<b class="to">${a.v} → ${p.to}</b>`)).join('')}</ul>
     ${a.top.length ? `<h3>What’s behind it</h3><ul class="list">${a.top.map(m => move(m, behind(m), '<span aria-hidden="true">›</span>')).join('')}</ul>` : ''}
     <p class="small side-patch">${dot(patch)}${patch.got ? `The ${a.label.toLowerCase()} patch is on your fighter.` : `No ${a.label.toLowerCase()} patch yet.`}${patch.next ? ` ${plural(patch.left, `more ${patch.one}`, `more ${patch.many}`)} drilling or landing one ${patch.got ? 'and it grows' : 'and it’s sewn on'}.` : ''}</p>
-    ${a.traps.length ? `<p class="small side-traps">Partners catch you with ${a.traps.map(m => `<b>${esc(m.tech.name.toLowerCase())}</b> (${plural(m.caught, 'time')})`).join(' and ')}.</p>` : ''}</div>`
+    ${a.traps.length ? `<p class="small side-traps">Partners catch you with ${a.traps.map(m => `<b>${esc(lower(m.tech.name))}</b> (${plural(m.caught, 'time')})`).join(' and ')}.</p>` : ''}</div>`
 }
 
 // ---------- The card after you log something ----------

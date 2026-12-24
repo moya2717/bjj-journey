@@ -5,7 +5,7 @@ import { S } from './store.js'
 import { CATALOG } from './catalog.js'
 import { GAME_MAPS } from './maps.js'
 import { techById } from './model.js'
-import { cap } from './util.js'
+import { cap, lower } from './util.js'
 
 const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 const pick = list => list[Math.floor(Math.random() * list.length)]
@@ -51,7 +51,6 @@ const ancestors = (tree, node) => {
   return out
 }
 
-const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
 
 // Builds a question with one right answer and up to three wrong ones drawn from `pool`.
 function question({ key, context, prompt, right, wrongPool, explain }) {
@@ -111,7 +110,7 @@ function libraryQuestions() {
   shuffle(moves).slice(0, 60).forEach(t => {
     out.push(question({
       key: `lib:${t.id}:position`, context: 'Moves and positions',
-      prompt: `Where does the ${t.name.toLowerCase()} usually happen?`,
+      prompt: `Where does the ${lower(t.name)} usually happen?`,
       right: { text: t.position, sub: '' }, wrongPool: positions.filter(p => p !== t.position).map(text => ({ text, sub: '' })),
       explain: `${t.name}: ${t.type.toLowerCase()} from ${t.position.toLowerCase()}.`,
     }))

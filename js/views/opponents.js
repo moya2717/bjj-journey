@@ -4,7 +4,7 @@
 import { S, remove, save, saveMany } from '../store.js'
 import { UI } from '../ui.js'
 import { BELTS, RANKS, RESULTS, SIZES, STYLES } from '../vocab.js'
-import { $, byDateDesc, esc, fmtDate, fmtDateLong, newId, plural, toast, today } from '../util.js'
+import { lower, $, byDateDesc, esc, fmtDate, fmtDateLong, newId, plural, toast, today } from '../util.js'
 import { chipsEl, field, openSheet, selectEl } from '../sheet.js'
 import { partnerProfile, profileByName, profileOf, sizeLabel } from '../model.js'
 import { briefLine, opponent, opponents, scout, spotOf, storyOf, summaryOf } from '../rivals.js'
@@ -35,7 +35,7 @@ function card(o) {
     <span class="opp-top">${avatar(o, 'sm')}<b>${esc(o.name)}</b>${badges(o)}${o.n ? `<span class="opp-rec">${o.won}–${o.even}–${o.lost}</span>` : ''}</span>
     <span class="small muted">${esc([o.n ? [o.rolls && plural(o.rolls, 'roll'), o.n > o.rolls && plural(o.n - o.rolls, 'round')].filter(Boolean).join(', ') : 'No rolls yet', who(o)].filter(Boolean).join(' · '))}</span>
     ${o.n ? form(o) : ''}
-    ${o.n ? `<span class="small">${o.weapon ? `Their weapon: ${esc(o.weapon.tech.name.toLowerCase())} (${o.weapon.times}×)` : `Last rolled ${esc(fmtDate(o.last))}`}</span>` : ''}
+    ${o.n ? `<span class="small">${o.weapon ? `Their weapon: ${esc(lower(o.weapon.tech.name))} (${o.weapon.times}×)` : `Last rolled ${esc(fmtDate(o.last))}`}</span>` : ''}
   </button>`
 }
 

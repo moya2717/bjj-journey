@@ -1,6 +1,8 @@
 // Mistake and fix cards: one for each cause you can tick when a roll goes wrong.
 // Each has the errors that usually sit behind it, coaching cues, and a drill to fix it.
 
+import { GUARDS } from './sim.js'
+
 export const FIXES = {
   'Grips': {
     summary: 'You’re fighting their grips instead of making them fight yours.',
@@ -66,6 +68,15 @@ export const FIXES = {
     summary: 'You ran out of gas, so technique fell apart late in the round.',
     errors: ['Holding your breath under pressure', 'Gripping hard the whole round', 'Moving at full speed with no plan', 'Too little mat time or conditioning'],
     cues: ['Exhale on effort; breathe through the nose when you can', 'Relax every grip you don’t need', 'Rest in safe positions; work in good ones', 'Pace yourself across the round, not the first minute'],
-    drill: 'Long rounds at 60% with a focus on breathing. Add 2 to 3 conditioning sessions a week and log them under Other activity.',
+    drill: 'Long rounds at 60% with a focus on breathing, inside the week you already train. More conditioning only helps when your load range has room for it.',
   },
 }
+
+// Three of them are about one side: posture in someone's guard, base on top, frames underneath. From anywhere else
+// they'd be the wrong advice, so there's no fix to show.
+const FITS = {
+  Posture: (pos, role) => role === 'Top' && GUARDS.includes(pos),
+  Base: (pos, role) => role === 'Top' && pos !== 'Leg entanglement',
+  Frames: (pos, role) => role === 'Bottom' && pos !== 'Leg entanglement',
+}
+export const fixAt = (reason, k = '') => FIXES[reason] && (!k || !FITS[reason] || FITS[reason](...k.split('|'))) ? FIXES[reason] : null

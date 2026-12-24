@@ -6,7 +6,7 @@
 // An opponent with a profile is keyed by its id, so its story, record and nemesis follow a rename.
 // The nemesis is the one you pick, or else the partner you've rolled with 3+ times and beat least.
 import { S, cached } from './store.js'
-import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, plural } from './util.js'
+import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, lower, plural } from './util.js'
 import { givesTop, partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
 import { gameName } from './rounds.js'
 
@@ -127,7 +127,6 @@ export function storyOf(o) {
 
 // What a partner's move did to you, by move type. Other types read as "caught you".
 const DID = { Pass: 'passed your guard', Sweep: 'swept you', Submission: 'caught you in a submission', Takedown: 'took you down', Escape: 'escaped from you', Retention: 'held their guard against you' }
-const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
 export const spotOf = x => x.position ? x.position + (x.role && x.role !== 'Neutral' ? ', ' + x.role.toLowerCase() : '') : ''
 const withs = (total, list) => list.map(([id, ids]) => `${ids.length === total ? total === 1 ? '' : total === 2 ? 'both ' : 'all ' : ids.length + ' '}with the ${lower(techById(id).name)}`).join(', ')
 const counted = list => list.map(([k, ids]) => `${k} (${ids.length})`)
