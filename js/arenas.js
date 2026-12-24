@@ -189,7 +189,7 @@ export const ARENAS = {
       ;[100, 262].forEach((x, n) => { c.strokeStyle = '#1F9A72'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, 170); for (let y = 160; y > 66; y -= 6) c.lineTo(x + Math.sin(y / 17 + now / 800 + n * 2) * (170 - y) / 14, y); c.stroke() })
       c.lineCap = 'butt'
       const swing = Math.sin(now / 1400) * .03 // the sign
-      c.save(); c.translate(180, 6); c.rotate(swing)
+      c.save(); c.translate(84, 6); c.rotate(swing)
       rect(c, '#08343D', -46, -10, 2, 24); rect(c, '#08343D', 44, -10, 2, 24)
       rect(c, '#3A2418', -62, 12, 124, 46); rect(c, '#F6EFE2', -58, 16, 116, 38)
       c.fillStyle = '#A81457'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
