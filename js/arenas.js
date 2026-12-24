@@ -1,6 +1,7 @@
 // Where Live roll happens in each theme. An arena is the colors of the mat, the lettering of the words that pop up,
 // and wall(c, now, cheer), which paints everything behind the fighters on a 360 × 230 frame. cheer goes from
-// 1 to 0 after something good happens. The mat hides whatever is below its far edge.
+// 1 to 0 after something good happens. The mat hides whatever is below its far edge. A sign(c, now) hangs in Live roll
+// alone, since a fight card has words of its own up there.
 
 const W = 360, H = 230
 const rect = (c, color, x, y, w, h) => { c.fillStyle = color; c.fillRect(x, y, w, h) }
@@ -188,14 +189,6 @@ export const ARENAS = {
       ;[['#0E5A63', 40, 72, 9], ['#0E5A63', 318, 84, 10], ['#E0307C', 14, 84, 10], ['#FF85B8', 344, 72, 9], ['#F7B267', 74, 46, 7], ['#B06FD8', 288, 50, 7]].forEach(([color, x, tall, wide]) => branch(color, x, 162, tall, wide))
       ;[100, 262].forEach((x, n) => { c.strokeStyle = '#1F9A72'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, 170); for (let y = 160; y > 66; y -= 6) c.lineTo(x + Math.sin(y / 17 + now / 800 + n * 2) * (170 - y) / 14, y); c.stroke() })
       c.lineCap = 'butt'
-      const swing = Math.sin(now / 1400) * .03 // the sign
-      c.save(); c.translate(84, 6); c.rotate(swing)
-      rect(c, '#08343D', -46, -10, 2, 24); rect(c, '#08343D', 44, -10, 2, 24)
-      rect(c, '#3A2418', -62, 12, 124, 46); rect(c, '#F6EFE2', -58, 16, 116, 38)
-      c.fillStyle = '#A81457'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
-      c.font = '14px \'Knewave\', sans-serif'; c.fillText('Days since', -51, 32, 74); c.fillText('last tap', -51, 48, 74)
-      c.font = '34px \'Knewave\', sans-serif'; c.fillText('0', 29, 48)
-      c.restore()
       crowd(c, now, cheer, '#062A31', (x, y, i) => {
         const pink = ['#FF85B8', '#6FE6E0', '#FFC25A'][i % 3], flap = Math.sin(now / 300 + i) * 1.5
         c.strokeStyle = pink; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath()
@@ -206,6 +199,16 @@ export const ARENAS = {
       })
       for (let i = 0; i < 18 + 14 * cheer; i++) { const y = 165 - (now / (20 + i % 5 * 6) + i * 43) % 165; c.globalAlpha = .35 + y / 330; c.strokeStyle = '#D9FFFB'; c.lineWidth = 1.2; c.beginPath(); c.arc((i * 61 + Math.sin(now / 600 + i) * 7) % W, y, 1.6 + i % 4, 0, 7); c.stroke() }
       c.globalAlpha = 1
+    },
+    sign(c, now) {
+      const swing = Math.sin(now / 1400) * .03
+      c.save(); c.translate(84, 6); c.rotate(swing)
+      rect(c, '#08343D', -46, -10, 2, 24); rect(c, '#08343D', 44, -10, 2, 24)
+      rect(c, '#3A2418', -62, 12, 124, 46); rect(c, '#F6EFE2', -58, 16, 116, 38)
+      c.fillStyle = '#A81457'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
+      c.font = '14px \'Knewave\', sans-serif'; c.fillText('Days since', -51, 32, 74); c.fillText('last tap', -51, 48, 74)
+      c.font = '34px \'Knewave\', sans-serif'; c.fillText('0', 29, 48)
+      c.restore()
     },
   },
 }

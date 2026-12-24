@@ -138,6 +138,7 @@ export function draw(now = 0, dt = 0) {
   const jolt = calm ? 0 : shake * 5
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   arena.wall(ctx, now, crowd)
+  arena.sign?.(ctx, now)
   ctx.translate(W / 2 + Math.sin(now / 17) * jolt, H / 2 + Math.cos(now / 13) * jolt)
   ctx.scale(cam.z, cam.z)
   ctx.translate(-cam.x, -cam.y)
