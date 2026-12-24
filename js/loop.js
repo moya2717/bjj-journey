@@ -46,7 +46,7 @@ function logIdeas(k) {
   const game = suggestedGame()
   if (game) list.push({ at: game, text: game.text, techId: '', seqId: '', why: game.why, game })
   const weak = weakestStep(daysAgo(59))
-  if (weak) list.push({ at: seqById(weak.seqId), text: `${weak.theirs ? 'Find an answer to' : 'Fix'} ${weak.label} (${weak.seq})`, techId: weak.theirs ? '' : weak.techId, caught: weak.theirs ? weak.techId : '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
+  if (weak) list.push({ at: seqById(weak.seqId), text: `${weak.theirs ? 'Find an answer to' : 'Fix'} “${weak.label}” (${weak.seq})`, techId: weak.theirs ? '' : weak.techId, caught: weak.theirs ? weak.techId : '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
   const spot = badSpots(daysAgo(59)).groups[0]
   if (spot) {
     const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
