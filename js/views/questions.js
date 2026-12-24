@@ -25,7 +25,7 @@ export const QUESTIONS = {
 export function gameTiles() {
   const { bad, groups } = badSpots(daysAgo(59)), n = nextLists(), todo = n.experiments.length + n.proven.length + n.unanswered.length + n.coachQs.length
   const v = verdictOf(), cur = rate(S.roll.filter(r => r.date >= daysAgo(29)))
-  return tile('wrong', 'Going wrong', bad.length, groups[0] ? posRole(groups[0].position, groups[0].role) : 'breakdowns')
+  return tile('wrong', 'Going wrong', bad.length, groups[0] ? posRole(groups[0].position, groups[0].role) : bad.length === 1 ? 'roll' : 'rolls')
     + tile('next', 'Work on next', todo, todo ? 'to test or answer' : 'nothing open')
     + tile('improve', 'Improving?', pct(cur), esc(v[1]), { spark: sparkBars(monthlySeries(6).map(s => ({ label: s.label, v: s.rate, text: s.rate == null ? 'no rolls' : pct(s.rate) }))) })
 }
@@ -48,22 +48,23 @@ function whatGoesWrong() {
   if (!recent.length && recentNotes('struggled', 59).length) return noteList('struggled', 'Things you wanted to fix') + '<p class="small muted">See the same thing twice? That’s a good focus for next class.</p>'
   if (!recent.length) return '<p class="empty">After class, write down one thing to fix. Over a few weeks, the things that keep coming up show up here.</p><button class="link" data-act="new-session">Log training</button>'
   const { bad, groups } = badSpots(from)
-  if (!bad.length) return `<p>No breakdowns in ${plural(recent.length, 'logged roll')}. Either it’s going well, or the hard rounds aren’t making it into the log.</p>`
-  const top = groups.slice(0, 3), max = top[0].weight || 1
+  if (!bad.length) return `<p>All ${plural(recent.length, 'logged roll')} went your way. Either it’s going well, or the hard rounds aren’t making it into the log.</p>`
+  const top = groups.slice(0, 3), max = top[0]?.weight || 1
   const causes = {}
   bad.forEach(r => (r.reasons || []).forEach(x => causes[x] = (causes[x] || 0) + 1))
   const topCauses = Object.entries(causes).sort((a, b) => b[1] - a[1]).slice(0, 3)
   const weak = weakestStep(from), hard = hardestMatchup(S.roll.filter(r => r.date >= daysAgo(89)))
-  return `<ul class="spots">${top.map(g => {
+  const nowhere = top.length ? '' : `<p>${bad.length} of ${plural(recent.length, 'roll')} didn’t go your way, and none of them say where. Add that when you log one, and the spots show up here.</p>`
+  return `${nowhere}<ul class="spots">${top.map(g => {
       const why = topKeys(g.reasons, 2)
       return `<li>
-        <div class="spot-head"><span class="spot-name">${posRole(g.position, g.role)}</span><span class="count">${plural(g.n, 'breakdown')}</span></div>
+        <div class="spot-head"><span class="spot-name">${posRole(g.position, g.role)}</span><span class="count">${g.n} of ${plural(g.of, 'roll')}</span></div>
         <div class="meter"><span style="width:${Math.max(8, g.weight / max * 100)}%"></span></div>
         ${why.length ? `<p class="small">Mostly ${why.map(x => esc(x.toLowerCase())).join(' and ')}</p>` : ''}
         ${g.last.what ? `<p class="quote">“${esc(trunc(g.last.what, 110))}”</p>` : ''}
       </li>`
     }).join('')}</ul>
-    ${topCauses.length ? `<p class="small muted">Most common causes overall: ${topCauses.map(([k, v]) => `${esc(k.toLowerCase())} (${v})`).join(', ')}</p>` : ''}
+    ${topCauses.length ? `<p class="small muted">What you noted most: ${topCauses.map(([k, v]) => `${esc(k.toLowerCase())} (${v})`).join(', ')}</p>` : ''}
     ${flaggedTrouble()}
     ${weak ? `<div class="callout"><p class="small muted">Weakest step in your sequences</p><p><strong>${esc(weak.label)}</strong> (${esc(weak.seq)}) went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls.</p><div><button class="link" data-act="open-seq" data-id="${weak.seqId}">Open the sequence</button></div></div>` : ''}
     ${hard ? `<div class="callout"><p class="small muted">Hardest matchup, last 90 days</p><p>Against <strong>${esc(hard.label)}</strong> partners you’re at ${pct(hard.rate)}, against everyone else ${pct(hard.others)}.</p><div><button class="link" data-act="tab" data-view="matchups">See matchups</button></div></div>` : ''}`
@@ -104,7 +105,7 @@ function whatNext() {
   section('Ask your coach', coachQs.slice(0, 3), s => `<li><p>${esc(s.coachQ)}</p><p class="small muted">From ${fmtDate(s.date)}</p>
     <div class="row-actions"><button class="btn sm ghost" data-act="coach-asked" data-id="${s.id}">Asked it</button></div></li>`)
   section('Challenges behind pace', behind, x => `<li><p>${esc(x.g.title)}</p><p class="small muted">${x.value} of ${x.g.target}</p></li>`, '<button class="card-link" data-act="goto" data-view="athlete" data-anchor="goals">Your challenges</button>')
-  section('Moves that aren’t landing', struggling, x => `<li><p>${esc(x.t.name)}</p><p class="small muted">${pct(x.rate)} success over ${x.n} rolls</p></li>`)
+  section('Moves that aren’t landing', struggling, x => `<li><p>${esc(x.t.name)}</p><p class="small muted">Landed ${x.landed || 'none'} of ${x.n} tries</p></li>`)
   return html
 }
 
@@ -137,7 +138,7 @@ function isImproving() {
     ${verdict[0] === 'na' ? `<p class="small muted">${noRolls ? 'Log how your rolls go (one tap: worked, partly or fell apart) to see your success rate climb here.' : `The comparison needs at least 5 rolls in each of the last two 30-day windows. You have ${cur.length} and ${prev.length}.`}</p>` : ''}
     <dl class="compare">
       ${noRolls ? '' : `<dt>Roll success, prior 30 days → last 30</dt><dd>${pct(rp)} → ${pct(rc)} ${arrow(rc, rp)}</dd>
-      <dt>Rolls that broke down</dt><dd>${bp} → ${bc} ${arrow(bc, bp, true)}</dd>`}
+      <dt>Rolls that broke down</dt><dd>${bp} of ${prev.length} → ${bc} of ${cur.length} ${arrow(cur.length ? bc / cur.length : null, prev.length ? bp / prev.length : null, true)}</dd>`}
       <dt>Sessions</dt><dd>${sp.length} → ${sc.length} ${arrow(sc.length, sp.length)}</dd>
       <dt>Mat hours</dt><dd>${hrs(sum(sp, 'minutes'))} → ${hrs(sum(sc, 'minutes'))}</dd>
     </dl>

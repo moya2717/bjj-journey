@@ -34,7 +34,7 @@ export function view() {
     ${part('notes', 'From your notes', '', notes)}
     ${part('rolls', 'Rolls', w.rolls.n ? `${w.rolls.worked} worked · ${w.rolls.broke} broke down` : 'none this week', w.rolls.n || detailed ? `<section class="panel"><h2>Rolls</h2>${w.rolls.n ? `<div class="figures tight">
       ${figure(w.rolls.worked, 'worked')}${figure(w.rolls.partial, 'partly')}${figure(w.rolls.broke, 'broke down')}</div>
-      ${w.causes.length ? `<p class="sub">Top causes of breakdowns</p><div class="tags">${w.causes.map(([k, n]) => `<span class="tag bad">${esc(k)} · ${n}</span>`).join('')}</div>` : ''}`
+      ${w.causes.length ? `<p class="sub">What went wrong, as you noted it</p><div class="tags">${w.causes.map(([k, n]) => `<span class="tag bad">${esc(k)} · ${n}</span>`).join('')}</div>` : ''}`
       : '<p class="small muted">No rolls logged this week.</p>'}</section>` : '')}
     ${part('rounds', 'Positional rounds', w.rounds.tries ? `you scored ${w.rounds.wins} of ${w.rounds.tries} goes` : 'none this week', w.rounds.n ? `<section class="panel"><h2>Positional rounds</h2><div class="figures tight">
       ${figure(pct(w.rounds.wins / (w.rounds.tries || 1)), 'goes you scored')}${figure(w.rounds.wins, 'you scored')}${figure(w.rounds.losses, 'they scored')}</div>

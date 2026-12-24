@@ -3,7 +3,7 @@
 // Per position they give cleaner numbers than whole rolls, so Stats and Today's focus read them.
 import { S, cached } from './store.js'
 import { daysAgo, topKeys, ym } from './util.js'
-import { badSpots } from './analysis.js'
+import { badSpots, spotLine } from './analysis.js'
 
 // Each game's goal for the top (or attacking) side and the bottom (or defending) side.
 export const GAMES = {
@@ -66,6 +66,6 @@ export const suggestedGame = () => cached('suggestedGame', () => {
   return {
     game: key || '', position: spot.position, side,
     text: key ? `Play “${GAMES[key].name}”, ${sideName(spot.position, side)}` : `Play a positional round from ${spotName(spot.position, side).toLowerCase()}`,
-    why: weak ? `Your weakest game: you scored ${weak.wins} of ${weak.tries} goes in 60 days` : `Your top problem spot in rolls${cause ? `, mostly ${cause.toLowerCase()}` : ''}`,
+    why: weak ? `Your weakest game: you scored ${weak.wins} of ${weak.tries} goes in 60 days` : `${spotLine(spot)}${cause ? `, mostly ${cause.toLowerCase()}` : ''}`,
   }
 })

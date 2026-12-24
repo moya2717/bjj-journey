@@ -3,7 +3,7 @@
 import { S, cached } from './store.js'
 import { byDateDesc, daysAgo, fmtDate, isoDate, sum, today, topKeys, trunc, weekStart } from './util.js'
 import { masteryOf, myTechs, rollMoves, roundResults, seqById, techById } from './model.js'
-import { badSpots, weakestStep } from './analysis.js'
+import { badSpots, spotLine, weakestStep } from './analysis.js'
 import { activeInjuries, soreSpot } from './body.js'
 import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { loadPlan } from './loadplan.js'
@@ -49,7 +49,7 @@ function logIdeas(position) {
   const spot = badSpots(daysAgo(59)).groups[0]
   if (spot) {
     const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
-    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, cause, techId: '', seqId: '', why: `Your top problem spot, ${spot.n} breakdowns in 60 days` })
+    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, cause, techId: '', seqId: '', why: spotLine(spot) })
   }
   // A move you use that's one step from its next mastery level, the most used first. Solo drills don't count.
   const move = myTechs().filter(t => t.type !== 'Movement' && (!position || t.position === position)).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)

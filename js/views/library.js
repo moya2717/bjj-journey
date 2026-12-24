@@ -70,7 +70,7 @@ function card(t) {
     <span class="tech-type">${esc(t.type)}${isCustom(t) ? ' · added by you' : ''}</span>
     ${masteryButton(t)}
     ${(t.photos || []).length ? `<div class="photos">${t.photos.slice(0, 4).map(id => `<button data-act="view-photo" data-id="${id}" aria-label="Open photo"><img data-photo="${id}" alt="${esc(t.name)}"></button>`).join('')}</div>` : ''}
-    ${used ? `<div class="tech-stats"><span>Drilled <b>${st.drilled}</b></span><span>Rolls <b>${st.n}</b></span><span>Success <b>${pct(st.rate)}</b></span>${st.reps ? `<span>Reps <b>${st.reps.toLocaleString()}</b></span>` : ''}</div>` : ''}
+    ${used ? `<div class="tech-stats"><span>Drilled <b>${st.drilled}</b></span><span>Tried <b>${st.n}</b></span><span>Landed <b>${pct(st.rate)}</b></span>${st.reps ? `<span>Reps <b>${st.reps.toLocaleString()}</b></span>` : ''}</div>` : ''}
     ${st.n ? `<div class="meter good"><span style="width:${Math.max(4, (st.rate || 0) * 100)}%"></span></div>` : ''}
     ${t.notes ? `<p class="small">${esc(trunc(t.notes, 160))}</p>` : ''}
     <div class="row-actions">

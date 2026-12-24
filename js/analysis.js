@@ -7,12 +7,14 @@ import { activeOn } from './body.js'
 
 const notWorked = r => r.result !== 'worked'
 
-// Where rolls go wrong, grouped by position and role, worst first.
+// Every roll that didn't go your way, and where: by position and role, worst first. `n` of the `of` rolls that
+// started there. A roll that only partly worked counts for half as much.
 export function badSpots(from) {
-  const bad = S.roll.filter(r => r.date >= from && notWorked(r) && r.position)
-  const groups = {}
-  bad.forEach(r => {
-    const g = groups[r.position + '|' + (r.role || '')] ||= { position: r.position, role: r.role, n: 0, weight: 0, reasons: {}, last: null }
+  const recent = S.roll.filter(r => r.date >= from), bad = recent.filter(notWorked), spot = r => r.position + '|' + (r.role || '')
+  const groups = {}, all = {}
+  recent.forEach(r => all[spot(r)] = (all[spot(r)] || 0) + 1)
+  bad.filter(r => r.position).forEach(r => {
+    const g = groups[spot(r)] ||= { position: r.position, role: r.role, n: 0, of: all[spot(r)], weight: 0, reasons: {}, last: null }
     g.n++
     g.weight += 1 - score(r)
     ;(r.reasons || []).forEach(x => g.reasons[x] = (g.reasons[x] || 0) + 1)
@@ -20,6 +22,9 @@ export function badSpots(from) {
   })
   return { bad, groups: Object.values(groups).sort((a, b) => b.weight - a.weight || b.n - a.n) }
 }
+
+// Said as what it is: a count, whether it's one roll or ten.
+export const spotLine = ({ n, of }) => of === 1 ? 'Your one roll from there in 60 days didn’t go your way' : `${n} of your ${of} rolls from there in 60 days didn’t go your way`
 
 export function stepStats(from) {
   const stats = {}
@@ -44,11 +49,12 @@ export function weakestStep(from) {
   return worst
 }
 
+// How often a move of yours lands when you go for it, however the rest of the roll went.
 export function techStats(id) {
-  const rolls = S.roll.filter(r => rollMoves(r).some(m => m.techId === id && m.outcome !== 'caughtBy'))
+  const tries = S.roll.flatMap(rollMoves).filter(m => m.techId === id && m.outcome !== 'caughtBy'), landed = tries.filter(m => m.outcome === 'landed').length
   return {
-    n: rolls.length,
-    rate: rate(rolls),
+    n: tries.length, landed,
+    rate: tries.length ? landed / tries.length : null,
     drilled: S.session.filter(s => (s.drilled || []).includes(id)).length,
     reps: sum(S.session.flatMap(s => (s.reps || []).filter(x => x.techId === id)), 'count'),
   }

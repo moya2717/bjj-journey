@@ -71,7 +71,7 @@ export const candidates = () => cached('scenarios', () => {
       what: r.what || '', tryNext: r.tryNext ? { text: r.tryNext, status: r.tryStatus || 'open' } : null,
       fix: fixFor(reason), coach: cuesForRoll(r), next: nextMoves(r.position, r.role, r.seqId, r.nodeId),
       focus: { text: r.tryNext || `Work on ${where(r.position, r.role)}${reason ? `: ${lower(reason)}` : ''}`, techId: move?.id || '', seqId: r.seqId || '' },
-      coachQ: `${move ? `In ${lower(where(r.position, r.role))}, my ${lower(move.name)}` : `In ${lower(where(r.position, r.role))}, my rounds`} keep${move ? 's' : ''} breaking down${reason ? ` on ${lower(reason)}` : ''}. What am I missing?` })
+      coachQ: `In ${lower(where(r.position, r.role))}, ${move ? `my ${lower(move.name)}` : 'my round'} ${r.result === 'broke' ? 'broke down' : 'only partly worked'}${reason ? ` on ${lower(reason)}` : ''}. What am I missing?` })
   })
 
   S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open' && !(r.date >= daysAgo(59) && r.result !== 'worked')).sort(byDateDesc).forEach(r => {

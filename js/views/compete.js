@@ -5,7 +5,7 @@ import { PLACES } from '../vocab.js'
 import { $, $$, byDateAsc, daysAgo, esc, fmtDate, fmtDateLong, newId, parseD, pct, plural, posRole, today } from '../util.js'
 import { field, openSheet, radioChips, techSelect } from '../sheet.js'
 import { ageDivision, currentRank, recordOf, techById } from '../model.js'
-import { badSpots, hardestMatchup } from '../analysis.js'
+import { badSpots, hardestMatchup, spotLine } from '../analysis.js'
 import { POINTS } from '../resources.js'
 import { MATCH_MINUTES, aGame, seqRate, seqRolls } from '../samurai.js'
 import { fold, more } from './hub.js'
@@ -71,7 +71,7 @@ function prepPanel(t) {
       <div><h3>A-game plan</h3><p class="small muted">One sequence for each phase of the match. Drill these, not new moves, in the last weeks.</p>
         ${aGame(t).map(g => planSlot(t, g)).join('')}
         ${spots.length || hard ? `<h3 style="margin-top:14px">Sharpen before the event</h3><ul class="small fix-list">
-          ${spots.map(g => `<li>${posRole(g.position, g.role)}: ${plural(g.n, 'breakdown')} in the last 60 days</li>`).join('')}
+          ${spots.map(g => `<li>${posRole(g.position, g.role)}: ${esc(spotLine(g).toLowerCase())}</li>`).join('')}
           ${hard ? `<li>Against ${esc(hard.label)} partners: ${pct(hard.rate)} success, against ${pct(hard.others)} with everyone else</li>` : ''}</ul>` : ''}
       </div>
     </div>
