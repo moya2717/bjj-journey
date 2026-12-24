@@ -190,7 +190,7 @@ check('someone else’s zip isn’t', await readGarminZip(await zipOf({ name: 'M
 check('a list inside a second zip is found', (await readGarminZip(await zipOf({ name: 'DI_CONNECT/Fitness.zip', blob: await zipOf(listFile(ZIPPED)) }), 'mi')).items.length === 7)
 check('so is the list on its own', (await readGarminZip(Object.assign(listFile(ZIPPED).blob, { name: 'x_0_summarizedActivities.json' }), 'mi')).items.length === 7)
 check('half a download says it won’t open', await readGarminZip(Object.assign(ZIP.slice(0, ZIP.size - 200), { name: 'half.zip' }), 'mi').then(() => false, () => true))
-await fresh(); plan = planGarmin((await readGarminZip(await zipOf(listFile(['Greensboro', 'Asheville', 'Durham'].map((t, i) => act('walking', `2026-11-0${i + 1}T08:00:00`, `${t} Walking`, { min: 30, km: 2, hr: 90 })))), 'mi')).items); check('walks in three towns are one question', Object.keys(plan.ask).length === 1)
+await fresh(); plan = planGarmin((await readGarminZip(await zipOf(listFile(['Springfield', 'Riverton', 'Lakewood'].map((t, i) => act('walking', `2026-11-0${i + 1}T08:00:00`, `${t} Walking`, { min: 30, km: 2, hr: 90 })))), 'mi')).items); check('walks in three towns are one question', Object.keys(plan.ask).length === 1)
 await fresh(); await bring(gym, { answers: { 'cardio|cardio': 'BJJ' } }); plan = planGarmin((await readGarminZip(await zipOf(listFile([act('indoor_cardio', '2026-12-13T12:00:00', 'Cardio', { min: 60, hr: 130 })])), 'mi')).items); check('an answer given for the CSV holds for the zip', plan.fresh[0]?.sport === 'BJJ')
 
 // A long history, in a zip made by another program (compressed, sizes written after each file), without reading it all at once.
