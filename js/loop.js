@@ -4,7 +4,7 @@ import { S, cached } from './store.js'
 import { byDateDesc, daysAgo, fmtDate, isoDate, sum, today, topKeys, trunc, weekStart } from './util.js'
 import { masteryOf, myTechs, rollMoves, roundResults, seqById, techById } from './model.js'
 import { badSpots, weakestStep } from './analysis.js'
-import { activeInjuries, injuryName } from './body.js'
+import { activeInjuries, soreSpot } from './body.js'
 import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { suggestedGame } from './rounds.js'
@@ -132,21 +132,22 @@ export function latestTags() {
 const usualRun = () => { const l = runs().filter(r => r.date >= daysAgo(28)).map(loadOf).sort((a, b) => a - b); return l[l.length >> 1] || 0 }
 
 // A simple tally: good sleep and high energy push it up; poor sleep, low energy, injuries, a week past
-// its load range and a big run yesterday pull it down. A severe injury always means go light.
+// its load range and a big run yesterday pull it down. Past a mild one, an injury always means go light, however
+// well you slept. `why` is only what speaks for going light.
 // Fatigue doesn't care what kind of training it was, so load here always includes runs and other training.
 export function readiness() {
   const tags = latestTags(), hurt = activeInjuries(), worst = Math.max(0, ...hurt.map(i => i.severity || 1))
   const p = loadPlan(), bigRun = runs().filter(r => r.date >= daysAgo(1) && loadOf(r) >= Math.max(300, usualRun() * 1.4)).at(-1)
   const why = []
   let score = 0
-  const add = (n, text) => { score += n; why.push(text) }
+  const add = (n, text) => { score += n; if (n < 0) why.push(text) }
   if (tags.sleep === 'poor') add(-1, 'poor sleep'); else if (tags.sleep === 'good') add(1, 'good sleep')
   if (tags.energy === 'low') add(-1, 'low energy'); else if (tags.energy === 'high') add(1, 'high energy')
-  if (worst) add(-worst, `${hurt.length > 1 ? 'injuries' : injuryName(hurt[0]).toLowerCase()} active`)
+  if (worst) add(-worst, hurt.length > 1 ? 'your injuries aren’t marked healed' : `your ${soreSpot(hurt[0])} isn’t marked healed`)
   if (bigRun) add(-1, `big run ${bigRun.date === today() ? 'today' : 'yesterday'}`)
   if (p.state === 'over') add(-2, `load ${Math.round(p.now / p.usual * 100)}% of your usual week`)
   else if (p.state === 'high') add(-1, 'load past the top of this week’s range')
-  const level = worst >= 3 || score <= -2 ? 'light' : score >= 2 ? 'push' : 'normal'
+  const level = worst >= 2 || score <= -2 ? 'light' : score >= 2 ? 'push' : 'normal'
   return { level, why, tags }
 }
 

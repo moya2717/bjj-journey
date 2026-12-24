@@ -21,6 +21,9 @@ export function injuryName(i) {
   return i.side === 'both' ? `${part} (both sides)` : `${SIDES[i.side]} ${part.toLowerCase()}`
 }
 
+// How a sentence about it says it: "your right shoulder".
+export const soreSpot = i => i.bodyPart === 'Other' ? 'injury' : injuryName(i).toLowerCase()
+
 const days = (from, to) => Math.max(0, Math.round((parseD(to) - parseD(from)) / 864e5))
 const length = n => n < 60 ? plural(n, 'day') : null
 

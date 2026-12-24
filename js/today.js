@@ -3,7 +3,7 @@
 // against your own last four weeks, never a textbook number.
 import { S, cached } from './store.js'
 import { cap, isoDate, parseD, pct, plural, sum, today } from './util.js'
-import { activeInjuries, injuryName } from './body.js'
+import { activeInjuries, soreSpot } from './body.js'
 import { loadOf } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { readiness } from './loop.js'
@@ -40,11 +40,13 @@ function habits(day) {
 }
 
 // How to take BJJ on a day, from what came before it. `body` is today's check-in and injuries; `already` is
-// what you've trained today besides BJJ.
+// what you've trained today besides BJJ. It never says go hard while an injury isn't marked healed, or past
+// STREAK training days without a rest day.
+const STREAK = 6
 export function pick(day, { body = {}, already = [] } = {}) {
   const h = habits(day), race = nextRace(day), event = soonest(S.profile.tournaments, day), yesterday = shift(day, -1)
   const inDays = e => e ? daysTo(day, e.date) : Infinity
-  const rest = why => ({ kind: 'rest', title: 'Rest from BJJ today', why })
+  const rest = why => ({ kind: 'rest', title: 'Rest from BJJ today', why }), light = why => ({ kind: 'light', title: 'Keep class light today', why: `${why} Drill, and skip the hard rounds.` })
 
   if (!inDays(race)) return { kind: 'race', title: `Race day: ${race.name || race.distance}`, why: 'The training is done. Enjoy it.' }
   if (!inDays(event)) return { kind: 'race', title: `Competition day: ${event.name}`, why: 'The training is done. Trust your A-game.' }
@@ -52,34 +54,46 @@ export function pick(day, { body = {}, already = [] } = {}) {
   if (body.severe) return rest(`Your ${body.severe} is marked severe. Give it time, and ask a doctor before you train on it.`)
   if (body.drained) return rest('You checked in with poor sleep and low energy. One day off costs you nothing.')
 
-  // Too little logged to know your week yet.
-  if (h.span < 14 || h.classes < 4) return { kind: 'start', title: 'Go to class if there’s one today', why: 'After two weeks of entries, this goes by your own pattern.' }
-  if (!h.classDay) return { kind: 'off', title: 'No class today', why: `You don’t usually have BJJ on ${dayName(day)}s.` }
+  // Training every single day for a month is somebody's usual, so that one isn't told to rest each morning.
+  if (h.streak < 28 && h.streak > Math.max(STREAK, h.best)) return rest(`You’ve trained ${h.streak} days in a row, more than you usually do.`)
 
-  const plan = loadPlan(day, already.length ? day : yesterday), limit = Math.max(6, h.best)
-  if (plan.state === 'over') return rest('Everything you’ve trained this week already adds up to well past your usual.')
-  if (['light', 'taper'].includes(plan.mode) && plan.now >= plan.high) return rest(`This is your lighter week${plan.mode === 'taper' ? ` before ${event.name}` : ''}, and you’ve done enough of it.`)
-  if (h.streak > limit && h.streak <= limit + 2) return rest(`You’ve trained ${h.streak} days in a row, more than you usually do.`)
-
-  // Reasons to keep class light, most important first.
+  // Reasons to keep class light that hold however little you've logged, most important first.
   const raced = races().find(r => { const n = daysTo(r.date, day); return n > 0 && n <= 3 })
-  const ease = inDays(race) <= (SAVE_LEGS[race?.distance] || 4) ? `${cap(raceName(race))} is ${plural(inDays(race), 'day')} away, so save your legs.`
+  const careful = inDays(race) <= (SAVE_LEGS[race?.distance] || 4) ? `${cap(raceName(race))} is ${plural(inDays(race), 'day')} away, so save your legs.`
     : inDays(event) <= (samurai(day) ? 7 : 3) ? `${event.name} is ${plural(inDays(event), 'day')} away, so stay fresh for it.`
     : raced ? 'You raced this week, so let your legs come back.'
-    : body.light ? `Going easy today: ${body.light}.`
-    : h.idle ? 'Nothing is logged for the last week. If you had time off, ease back in.'
+    : body.light ? `Going easy today: ${body.light}.` : ''
+
+  // Too little logged to know your week yet.
+  const unknown = h.span < 14 || h.classes < 4
+  if (unknown && careful) return light(careful)
+  if (unknown && !body.mild) return { kind: 'start', title: 'Go to class if there’s one today', why: 'After two weeks of entries, this goes by your own pattern.' }
+  if (!unknown && !h.classDay) return { kind: 'off', title: 'No class today', why: `You don’t usually have BJJ on ${dayName(day)}s.` }
+
+  const plan = loadPlan(day, already.length ? day : yesterday)
+  if (plan.state === 'over') return rest('Everything you’ve trained this week already adds up to well past your usual.')
+  if (['light', 'taper'].includes(plan.mode) && plan.now >= plan.high) return rest(`This is your lighter week${plan.mode === 'taper' ? ` before ${event.name}` : ''}, and you’ve done enough of it.`)
+
+  const ease = careful || (h.idle ? 'Nothing is logged for the last week. If you had time off, ease back in.'
     : plan.mode === 'light' ? 'This is your lighter week, after a few steady ones.'
     : plan.state === 'high' ? 'All your training this week is already past your usual range.'
     : already.length ? 'You’ve already trained today.'
-    : h.big(yesterday) ? 'Yesterday was a big day for you.' : ''
-  const why = ease || (plan.known ? `All your training this week is at ${pct(plan.now / plan.usual)} of your usual, so there’s room.` : `You usually have BJJ on ${dayName(day)}s.`)
-  return ease ? { kind: 'light', title: 'Keep class light today', why: `${why} Drill, and skip the hard rounds.` } : { kind: 'class', title: 'Go hard if you feel good', why }
+    : h.big(yesterday) ? 'Yesterday was a big day for you.' : '')
+  if (ease) return light(ease)
+  if (body.mild) return { kind: 'class', title: `Train around your ${body.mild}`, why: 'It isn’t marked healed, so pick rounds that leave it alone, and tap early.' }
+  if (h.streak > STREAK) return { kind: 'class', title: 'Go to class, but not flat out', why: `You’ve trained ${h.streak < 28 ? `${h.streak} days in a row` : 'every day for four weeks'}. A rest day soon would do you good.` }
+  const why = plan.known ? `All your training this week is at ${pct(plan.now / plan.usual)} of your usual, so there’s room.` : `You usually have BJJ on ${dayName(day)}s.`
+  return { kind: 'class', title: 'Go hard if you feel good', why }
 }
 
 // Today's advice, with how you feel and what you've already done.
 export const suggestion = () => cached('suggestion ' + today(), () => {
-  const day = today(), r = readiness(), hurt = activeInjuries().find(i => i.severity >= 3), t = r.tags
+  const day = today(), r = readiness(), hurt = activeInjuries()[0], sore = hurt && soreSpot(hurt), t = r.tags
   if (S.session.some(x => x.date === day)) return { kind: 'done', title: 'Today’s class is in', why: '' }
-  const body = { severe: hurt && injuryName(hurt).toLowerCase(), drained: t.from === 'check-in' && t.sleep === 'poor' && t.energy === 'low', light: r.level === 'light' && r.why.join(', ') }
+  const body = { severe: hurt?.severity >= 3 && sore, mild: sore, drained: t.from === 'check-in' && t.sleep === 'poor' && t.energy === 'low', light: r.level === 'light' && r.why.join(', ') }
   return pick(day, { body, already: S.activity.filter(x => x.date === day && !GENTLE.includes(x.type)) })
 })
+
+// Whether this is a time to leave targets alone: something isn't healed, it's a lighter week, or today's advice is to
+// ease off.
+export const takeItEasy = () => activeInjuries().length > 0 || ['light', 'taper'].includes(loadPlan().mode) || ['rest', 'light'].includes(suggestion().kind)

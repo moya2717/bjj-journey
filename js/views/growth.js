@@ -43,7 +43,7 @@ export function nextUp() {
   const plan = loadPlan(), full = plan.known && ['over', 'high'].includes(plan.state), rest = suggestion().kind === 'rest'
   return `<section class="panel next-up" aria-labelledby="next-h"><h2 id="next-h">Grows next</h2>
     <ul class="gear-rows">${closest().map(g => row(g, cap(g.thing(g.got)), `${plural(g.left, `more ${g.one}`, `more ${g.many}`)}`)).join('')}</ul>
-    <p class="small muted">${full || rest ? 'You’ve done plenty this week, so let these wait. Nothing fades while you rest.' : 'No rush. Nothing fades while you rest.'}</p>
+    <p class="small muted">${full ? 'You’ve done plenty this week, so let these wait.' : rest ? 'Let these wait.' : 'No rush.'} Nothing fades while you rest.</p>
     <button class="card-link" data-act="open-sub" data-sub="gear">Everything you can earn</button></section>`
 }
 const dot = g => g.axis ? `<i class="patch" style="background:${patchColor(+g.k.slice(5))}"></i>` : ''

@@ -29,7 +29,7 @@ export const loadPlan = (day = today(), through = day) => cached(`loadPlan ${day
   const usual = usualAt(0)
   let steady = 0; while (steady < 52 && week(steady + 1).all && week(steady + 1).all > usualAt(steady + 1) * .85) steady++
   const event = samurai(day)?.t.date
-  const mode = event && event <= shift(from, 9) ? 'taper' : day === today() && activeInjuries().some(i => i.severity >= 2) ? 'hurt' : last[0].all < usual * .6 ? 'back'
+  const mode = event && event <= shift(from, 9) ? 'taper' : day >= today() && activeInjuries().some(i => i.severity >= 2) ? 'hurt' : last[0].all < usual * .6 ? 'back'
     : steady >= 3 && steady % 4 === 3 && S.settings.lightSkip !== from ? 'light' : 'build'
   const [low, high] = RANGE[mode].map(x => x * usual), limit = usual * LIMIT
   const types = LOAD_TYPES.map((name, t) => ({ name, t, usual: sum(last, w => w.load[t]) / 4, now: now.load[t] }))

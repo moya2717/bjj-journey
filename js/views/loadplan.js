@@ -18,6 +18,7 @@ export const sofar = (p = loadPlan()) => p.known ? `Load is at ${pct(p.now / p.u
 export const planLine = (p = loadPlan()) => !p.known ? `Your load range shows up after 3 full weeks of entries. You have ${p.weeks}.`
   : p.state === 'over' ? 'Well past your usual. Rest, or keep it very light until Monday.'
   : p.state === 'high' ? 'Past the top of your range. Keep the rest of the week easy.'
+  : p.mode === 'hurt' ? 'Your injury decides, not this number. Keep anything you add light.'
   : p.left ? `Room for about ${p.left} more of your usual ${p.left === 1 ? 'session' : 'sessions'}.` : 'You’re at the top of your range. Anything more should be easy.'
 
 const WHY = {

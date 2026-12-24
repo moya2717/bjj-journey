@@ -8,6 +8,7 @@ import { currentRank, landedIds, partnerNames, sparred } from '../model.js'
 import { LOAD_TYPES, fmtDist, loadTrend, loadWeeks, runStats } from '../load.js'
 import { loadPlan } from '../loadplan.js'
 import { THRESHOLDS, skillTree } from '../skills.js'
+import { takeItEasy } from '../today.js'
 import { gear } from '../gear.js'
 import { more, subHead, subOf, tile } from './hub.js'
 import { planLine } from './loadplan.js'
@@ -54,7 +55,8 @@ function weekDetail(w, now, before) {
   const classes = S.session.filter(inWeek).length, target = S.settings.weeklyTarget || 3, usual = before.length > 3 ? sum(before, 'all') / before.length : 0, plan = loadPlan()
   const compared = !usual || !w.all ? '' : Math.abs(w.all / usual - 1) < .1 ? 'About the same load as the four weeks before.' : `${pct(Math.abs(w.all / usual - 1))} ${w.all > usual ? 'more' : 'less'} load than the four weeks before.`
   const ahead = plan.known && ['over', 'high'].includes(plan.state) ? planLine(plan)
-    : classes >= target ? 'You’ve reached your target. Anything more is up to you.' : `${plural(target - classes, 'more class', 'more classes')} makes it a full week.`
+    : classes < target && takeItEasy() ? 'No need to reach your target this week.'
+    : classes >= target ? 'You’ve reached your target. Anything more is up to you.' : `${plural(target - classes, 'more class', 'more classes')} ${target - classes === 1 ? 'makes' : 'make'} it a full week.`
   const what = x => x.kind === 'session' ? [x.type || 'Class', (x.focus || []).join(', ')] : [x.type === 'Strength training' ? 'Lifting' : x.type, x.distance ? `${fmtDist(+x.distance)} ${x.unit || 'mi'}` : '']
   return `<div class="week-detail" aria-live="polite"><p class="side-head"><b>${now ? 'This week' : `${fmtDate(w.from)} to ${fmtDate(w.to)}`}</b><span class="small muted">${plural(list.length, 'session')}, ${hrs(sum(w.minutes, x => x))} hrs</span></p>
     <p class="small">${now ? ahead : `${classes >= target ? 'A full week. ' : ''}${compared || (list.length ? '' : 'Nothing logged. Weeks off are part of it.')}`}</p>

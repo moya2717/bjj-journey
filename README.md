@@ -232,7 +232,7 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 | After a week well under usual | 70 to 100% |
 | With a moderate or severe injury active | 60 to 90% |
 
-Past 130% it tells you to rest. What Home says about class follows the range. These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
+Past 130% it tells you to rest. What Home says about class follows the range. It never says to go hard while an injury isn't marked healed, or after more than six training days in a row without a rest day (`js/today.js`, checked by `node tests/run-today.js`). These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
 
 **Challenges** (You → Fighter → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up in Stats under "What should I work on next?".
 
