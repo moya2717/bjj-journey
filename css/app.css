@@ -2041,3 +2041,11 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
   @keyframes rc-in{from{opacity:0;transform:translateY(14px)}}
   @keyframes rc-grow{from{transform:scaleY(0)}}
 }
+
+/* My game, from what you already know */
+.gp-start .btn{min-height:48px}
+.gp-gotos{list-style:none;margin:0;padding:0}
+.gp-gotos .gp-dot{margin-top:7px}
+.gp-again{display:block;min-height:44px}
+.gp-first{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:14px;border:1px solid var(--edge);border-left:3px solid var(--broke);border-radius:var(--r);background:var(--surface-2)}
+.ask-part [data-other]{min-height:44px;margin-top:8px}

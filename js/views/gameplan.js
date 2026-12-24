@@ -8,6 +8,7 @@ import { videoSearch } from '../catalog.js'
 import { field, openSheet, selectEl } from '../sheet.js'
 import { TABLE } from '../sim.js'
 import { fold, more, subHead, subOf, tile } from './hub.js'
+import { knownCard, actions as knownActions } from './known.js'
 import { skillTree } from '../skills.js'
 import { PHASES, at, gamePlan, isPlace, phaseOf, place, tier } from '../gameplan.js'
 
@@ -20,6 +21,7 @@ export function view() {
   if (phase) return subHead(phase.label, 'My game') + phaseView(plan, phase)
   const byPhase = id => plan.gaps.filter(g => g.phase === id).length
   return `<div class="page-head"><div><h1>My game</h1><p class="lede">Your whole game from your rolls, sequences and moves: every position, your answers from it and where they lead.</p></div></div>
+    ${knownCard()}
     <div class="dojo-tiles game-tiles">
       ${tile('', 'Sequences', S.seq.length, S.seq.length ? 'and the quiz' : 'map your first', { view: 'sequences' })}
       ${tile('', 'Skill tree', skillTree().lit, `of ${skillTree().nodes.length} moves lit`, { view: 'skills' })}
@@ -66,7 +68,7 @@ function edgeHtml(m, x, k, theirs) {
 
 function moveRow(m, k) {
   const how = [m.landed && `landed ${m.landed}×`, m.tried && `tried ${m.tried}×`].filter(Boolean).join(' · ')
-  const src = how ? 'In rolls: ' + how + (m.seq ? ' · also planned' : '') : m.seq ? (m.live ? 'Planned: a Live roll chain' : 'Planned in a sequence') : 'A move you know, not logged from here yet'
+  const src = how ? 'In rolls: ' + how + (m.seq ? ' · also planned' : '') : m.seq ? (m.live ? 'Planned: a Live roll chain' : 'Planned in a sequence') : m.said ? 'You said it’s your go-to, not logged from here yet' : 'A move you know, not logged from here yet'
   return `<li class="gp-move ${tier(m)}"><span class="gp-dot" title="${TIER[tier(m)]}"></span><span class="gp-name"><b>${esc(m.t.name)}</b>
     <span class="small muted">${src}</span>${rollsLine(m.rolls)}
     ${m.edges.length ? `<span class="gp-edges">${m.edges.map(x => edgeHtml(m, x, k)).join('')}</span>` : ''}</span></li>`
@@ -117,6 +119,7 @@ function afterForm(k, id) {
 const gapOf = el => gamePlan().gaps.find(g => g.id === el.dataset.g)
 
 export const actions = {
+  ...knownActions,
   'gp-after': el => { afterForm(el.dataset.k, el.dataset.id); return false },
   'gp-pick': el => { UI.gpPick = { ...UI.gpPick, [el.dataset.g]: el.dataset.id } },
   // An edge: open the phase that position belongs to, at that position.

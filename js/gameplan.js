@@ -1,6 +1,7 @@
 // Game plan: your whole game as one tree. Logged rolls are the main source: each roll's chain, in order,
 // says where every move happened, how it went and where it led. Sequences and Live roll chains add
-// planned edges, and moves you know add the library's own. Nothing is guessed: where a move led is the
+// planned edges, and moves you know add the library's own, as do the go-to moves you named (js/known.js),
+// which stay unproven until a roll shows them. Nothing is guessed: where a move led is the
 // next position you logged, else what the Live roll table lists from that exact spot, else unknown
 // until you say.
 import { S, cached } from './store.js'
@@ -8,6 +9,7 @@ import { CATALOG_BY_ID } from './catalog.js'
 import { masteryOf, rollMoves, sparred, techById } from './model.js'
 import { liveRollSeqs } from './loop.js'
 import { GUARDS, TABLE, flip, key } from './sim.js'
+import { SPOTS, answered, pickAt, saidMoves, saidNone, spotKey } from './known.js'
 
 const CONTROL = ['Side control', 'Mount', 'Back', 'Knee on belly', 'North-south', 'Turtle']
 const finishes = k => TABLE[k].some(m => !m.to && CATALOG_BY_ID[m.id]?.type === 'Submission')
@@ -50,13 +52,13 @@ export function tableDest(id, k, theirs = false) {
 
 // Proven: it landed in a roll, or you hit it in sparring. Drilled: drilled, or tried live. Seen: the rest.
 export const tier = m => m.landed || m.level >= 3 ? 'proven' : m.level >= 2 || m.tried ? 'drilled' : 'seen'
-const strength = m => 3 * m.landed + m.tried + m.level + m.seq / 2
+const strength = m => 3 * m.landed + m.tried + m.level + m.seq / 2 + (m.said ? 1 : 0)
 
 const onlyPlace = id => { const ks = Object.keys(TABLE).filter(k => TABLE[k].some(m => m.id === id)); return ks.length === 1 ? ks[0] : null }
 
 export const gamePlan = () => cached('gamePlan', () => {
   const nodes = Object.fromEntries(Object.keys(TABLE).map(k => [k, { k, ...at(k), mine: {}, theirs: {}, been: 0 }])), unplaced = []
-  const entry = (k, side, id) => nodes[k][side][id] ||= { id, t: techById(id), landed: 0, tried: 0, caught: 0, seq: 0, live: 0, known: false, rolls: [], seqs: [], dests: {} }
+  const entry = (k, side, id) => nodes[k][side][id] ||= { id, t: techById(id), landed: 0, tried: 0, caught: 0, seq: 0, live: 0, known: false, said: '', rolls: [], seqs: [], dests: {} }
   // An edge: seen in rolls (n), planned in a sequence, or what the library says (lib).
   const edge = (e, d, kind = 'n') => { const x = e.dests[d] ||= { n: 0, planned: 0, lib: 0 }; x[kind]++ }
 
@@ -125,6 +127,12 @@ export const gamePlan = () => cached('gamePlan', () => {
     e.known = true
     if (!Object.keys(e.dests).length) edge(e, tableDest(m.id, k), 'lib')
   }))
+  // Your go-to moves, by your own word. They never count as tried or landed.
+  saidMoves().filter(s => techById(s.techId)).forEach(s => {
+    const e = entry(s.k, 'mine', s.techId)
+    e.said = s.what
+    if (!Object.keys(e.dests).length) edge(e, tableDest(e.id, s.k), 'lib')
+  })
 
   const done = e => {
     const edges = Object.entries(e.dests).map(([d, x]) => ({ d, ...x })).sort((a, b) => b.n - a.n || b.planned - a.planned)
@@ -147,7 +155,14 @@ const WANT = {
   pass: (m, places, k) => places.some(d => d.role === 'Top' && d.pos !== at(k).pos) || (!places.length && m.t.type === 'Pass'),
   sub: m => m.finish,
   escape: (m, places, k) => places.some(d => key(d.pos, d.role) !== k) || (!places.length && m.t.type === 'Escape'),
+  attack: (m, places) => m.finish || WANT.sweep(m, places) || places.some(d => d.pos === 'Back' && d.role === 'Top'),
 }
+const tableTo = (id, k) => { const d = tableDest(id, k); return isPlace(d) ? [at(d)] : [] }
+// Does a move of yours answer what a spot asks for? Your own word for it counts.
+const answers = (m, what, k) => m.said === what || WANT[what](m, m.places.length ? m.places : tableTo(m.id, k), k)
+// The Live roll table's moves of that kind from that exact spot and side, fundamentals first.
+const tableMoves = (k, what) => TABLE[k].filter(m => !m.after.length && WANT[what]({ t: techById(m.id), finish: !m.to && isSub(m.id) }, m.to ? [m.to] : [], k)).map(m => m.id)
+
 // Escapes first: when two gaps are equally open, surviving the bad spots comes before the rest.
 const CHECKS = [
   ['Side control|Bottom', 'escape', 1, 'escape'], ['Mount|Bottom', 'escape', 1, 'escape'], ['Back|Bottom', 'escape', 1, 'escape'],
@@ -160,21 +175,43 @@ const CHECKS = [
 const SEVERITY = { missing: 0, thin: 1, untested: 2 }
 
 // Missing: no move of that kind. Thin: fewer than it needs. Untested: none has landed in a roll.
-// Suggestions are the Live roll table's moves from that exact spot and side, fundamentals first.
+// Once you've said what you know, a spot you never logged and weren't asked about waits at the end: the app
+// can't tell yet. The guard you play is checked too, whichever it is.
 function gaps(nodes) {
-  return CHECKS.map(([k, what, need, label]) => {
-    const node = nodes[k], test = WANT[what], pl = place(k)
-    const tableTo = id => { const d = tableDest(id, k); return isPlace(d) ? [at(d)] : [] }
-    const have = node.moves.filter(m => test(m, m.places.length ? m.places : tableTo(m.id), k))
+  const guard = spotKey(SPOTS[1]), checks = CHECKS.some(([k]) => k === guard) ? CHECKS : [...CHECKS, [guard, 'sweep', 1, 'sweep']]
+  const rank = g => SEVERITY[g.level] + (g.level === 'missing' && answered() && !g.none && !nodes[g.k].been ? 3 : 0)
+  return checks.map(([k, what, need, label]) => {
+    const node = nodes[k], pl = place(k), none = saidNone(k, what)
+    const have = node.moves.filter(m => answers(m, what, k))
     const level = !have.length ? 'missing' : have.length < need ? 'thin' : !have.some(m => tier(m) === 'proven') ? 'untested' : ''
     if (!level) return null
     const title = level === 'missing' ? (what === 'escape' ? `No escape logged from ${pl}` : what === 'sub' ? `No submission from ${pl} yet` : `No ${label} from ${pl}`)
       : level === 'thin' ? `Only one ${label} from ${pl}` : `No ${label} from ${pl} has landed in a roll yet`
-    const fresh = TABLE[k].filter(m => !m.after.length && !have.some(h => h.id === m.id)
-      && test({ t: techById(m.id), finish: !m.to && isSub(m.id) }, m.to ? [m.to] : [], k)).map(m => m.id)
+    const fresh = tableMoves(k, what).filter(id => !have.some(h => h.id === id))
     const suggest = (level === 'untested' ? have.map(m => m.id) : fresh).slice(0, 3)
     const why = [node.caughtN && `caught ${node.caughtN === 1 ? 'once' : node.caughtN + ' times'} here`, node.been && `${node.been} logged roll ${node.been === 1 ? 'step' : 'steps'} here`,
-      have.length && `you have ${have.map(m => m.t.name).join(', ')}`].filter(Boolean)
-    return { id: k + '|' + what, k, what, label, level, title, why, suggest, phase: what === 'sub' ? 'subs' : phaseOf(k) }
-  }).filter(Boolean).sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || nodes[b.k].caughtN - nodes[a.k].caughtN || nodes[b.k].been - nodes[a.k].been)
+      have.length ? `you have ${have.map(m => m.t.name).join(', ')}` : none && 'you said you don’t have one yet'].filter(Boolean)
+    return { id: k + '|' + what, k, what, label, level, none: none && !have.length, title, why, suggest, phase: what === 'sub' ? 'subs' : phaseOf(k) }
+  }).filter(Boolean).sort((a, b) => rank(a) - rank(b) || nodes[b.k].caughtN - nodes[a.k].caughtN || nodes[b.k].been - nodes[a.k].been)
+}
+
+// ---------- Your go-to from each main spot ----------
+
+// Landed this often from a spot, a move is your go-to there and nobody needs to ask.
+const CLEAR = 2
+const clearAt = (k, what) => gamePlan().nodes[k].moves.find(m => m.landed >= CLEAR && answers(m, what, k))
+
+// What your rolls show, else what you said. For guard, rolls also say which one you play.
+export const goTos = () => cached('goTos', () => SPOTS.map(s => {
+  const guards = s.k ? [] : GUARDS.map(p => [p + '|Bottom', clearAt(p + '|Bottom', s.what)]).filter(([, m]) => m).sort((a, b) => b[1].landed - a[1].landed)
+  const k = guards[0]?.[0] || spotKey(s), rolled = guards[0]?.[1] || clearAt(k, s.what)
+  return { ...s, k, rolled: !!rolled, move: rolled || gamePlan().nodes[k].moves.find(m => m.id === pickAt(s.id)) || null, none: pickAt(s.id) === '' }
+}))
+
+// The likely answers to a question: moves you've logged from there first, then the usual ones.
+export function likely(s, k = spotKey(s)) {
+  const mine = gamePlan().nodes[k].moves.filter(m => answers(m, s.what, k)).slice(0, 3).map(m => m.id)
+  const sweeps = s.what === 'attack' ? tableMoves(k, 'sweep') : []
+  const usual = s.first?.map(id => 'c:' + id) || [...sweeps.slice(0, 3), ...tableMoves(k, s.what).filter(id => !sweeps.includes(id))]
+  return [...new Set([...mine, ...usual])].slice(0, 6)
 }
