@@ -2194,6 +2194,7 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
 
 /* My game, from what you already know */
 .gp-start .btn{min-height:48px}
+.page-head+.fold{margin:0 0 10px}
 .gp-gotos{list-style:none;margin:0;padding:0}
 .gp-gotos .gp-move:first-child{border-top:0;padding-top:0}
 .gp-gotos .gp-dot{margin-top:7px}
