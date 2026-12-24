@@ -56,7 +56,7 @@ export function campPanel(t) {
   if (c?.t.id !== t.id) return `<p class="small muted sam-later">${modeName()} starts ${fmtDateLong(startOf(t))}, six weeks out.</p>${t.id === nextCompetition()?.id ? modePicker() : ''}`
   if (c.off) return `<div class="callout sam-later"><p>You’re inside six weeks, with ${modeName()} off for this one.</p><div class="row-actions"><button class="btn sm" data-act="sam-in">Enter ${modeName()}</button></div></div>`
   return `<div class="sam-plan">${track(c)}
-    ${c.days ? `<h3>${c.phase.name}: ${esc(phaseLine(c))}</h3><ul class="small fix-list">${c.phase.todo.map(x => `<li>${x}</li>`).join('')}${c.phase.id === 'test' ? `<li>Your match is usually ${plural(MATCH_MINUTES[currentRank().belt], 'minute')}. Check your event.</li>` : ''}</ul>
+    ${c.days ? `<h3>${c.phase.name}: ${esc(phaseLine(c))}</h3>${activeInjuries().length ? '' : `<ul class="small fix-list">${c.phase.todo.map(x => `<li>${x}</li>`).join('')}${c.phase.id === 'test' ? `<li>Your match is usually ${plural(MATCH_MINUTES[currentRank().belt], 'minute')}. Check your event.</li>` : ''}</ul>`}
     <p class="small muted">General competition habits, not checked by a coach. If yours says otherwise, go with your coach.</p>` : ''}
     ${modePicker()}<button class="link small" data-act="sam-out">Leave ${modeName()} for this one</button></div>`
 }
