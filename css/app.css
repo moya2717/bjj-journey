@@ -751,7 +751,7 @@ legend .hint{font-weight:500;margin-left:4px}
 .injury-card.is-active{border-left-color:var(--broke)}
 .injury-card.is-past{opacity:.78}
 .injury-card .mods{display:flex;flex-direction:column;gap:4px}
-.chip .chip-hint{display:inline;padding:0;border:0;border-radius:0;background:none;color:inherit;opacity:.75;font-size:.82em}
+.chip .chip-hint{min-height:0;margin-left:5px;padding:0;border:0;border-radius:0;background:none;color:inherit;opacity:.75;font-size:.82em}
 .session-tags{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-start}
 .session-tags .chip span{padding:4px 11px;font-size:.84rem}
 
