@@ -4,6 +4,7 @@ import { check, done, newPhone } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
 import { ENERGY, SLEEP } from '../js/vocab.js'
 import { loadPlan } from '../js/loadplan.js'
+import { nextBlade } from '../js/samurai.js'
 import { suggestion, takeItEasy } from '../js/today.js'
 import { daysAgo, today } from '../js/util.js'
 
@@ -12,6 +13,8 @@ globalThis.addEventListener = () => {}
 const stats = await import('../js/views/stats.js')
 const { planLine } = await import('../js/views/loadplan.js')
 const { nextUp } = await import('../js/views/growth.js')
+const { campPanel, samuraiCard } = await import('../js/views/samurai.js')
+const { powerPage } = await import('../js/views/power.js')
 
 const cls = ago => ({ id: 's' + ago, kind: 'session', date: daysAgo(ago), type: 'Gi', minutes: 60, rpe: 5, drilled: [] })
 const hurt = (severity, more) => ({ id: 'hurt', kind: 'injury', bodyPart: 'Shoulder', side: 'R', severity, startDate: daysAgo(9), endDate: '', ...more })
@@ -51,4 +54,12 @@ await says([...usual, hurt(3)])
 check('no room for more sessions while something hurts', loadPlan().mode === 'hurt' && !/Room for/.test(planLine()) && loadPlan(daysAgo(-7)).mode === 'hurt')
 check('and no classes to chase', takeItEasy() && !/a full week\./.test(stats.view()))
 check('rest for an injury isn’t called plenty', !/done plenty/.test(nextUp()) && /Let these wait/.test(nextUp()))
+
+// The six weeks before a competition ask for hard rounds, but never while something hurts.
+const comp = { name: 'Made-up Open', date: daysAgo(-38) }, camp = async (...more) => { await says([...usual, ...more]); await save({ ...S.profile, tournaments: [{ id: 'comp', ...comp }] }); return samuraiCard() + campPanel(S.profile.tournaments[0]) }
+check('six weeks out is the time for hard rounds', /put the hard rounds in now/.test(await camp()))
+let page = await camp(hurt(1)); check('unless something isn’t healed', !/put the hard rounds in now/.test(page) && /Your right shoulder isn’t marked healed, so leave the hard rounds/.test(page))
+await saveMany([{ id: 'q', kind: 'seq', name: 'Test sequence', role: 'Top', nodes: [{ id: 'n', who: 'me', techId: 'arm-drag' }] }])
+check('and what you bring to class is light too', /flow through it, light/.test(nextBlade().text))
+await says([...usual, hurt(3)]); check('resting an injury isn’t told you’ve done plenty', /Today is for resting/.test(powerPage()) && !/done plenty/.test(powerPage()))
 done()

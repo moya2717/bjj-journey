@@ -2,11 +2,12 @@
 // four you go into before a competition. The rules are in js/samurai.js.
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
-import { $, cap, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
+import { $, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
 import { currentRank } from '../model.js'
 import { nextPlan, todaysFocus } from '../loop.js'
 import { suggestion } from '../today.js'
 import { MATCH_MINUTES, MODES, aGame, modeKey, modeName, nextCompetition, pickMode, runUp, samurai, startOf, stretches, wearing } from '../samurai.js'
+import { activeInjuries, soreSpot } from '../body.js'
 import { bjjCard, hurtLine } from './today.js'
 import { coachTip } from './classnotes.js'
 import { mask } from './masks.js'
@@ -19,6 +20,9 @@ function track(c) {
   return `<div class="sam-track" role="img" aria-label="Week ${c.week} of 6: ${c.phase.name}">${stretches().map(p => `<span class="${p.id === c.phase.id ? 'on' : ''}" style="flex:${p.weeks}"><span>${Array.from({ length: p.weeks }, () => `<i class="${++week <= c.week ? 'on' : ''}"></i>`).join('')}</span>${p.name}</span>`).join('')}</div>`
 }
 
+// What this stretch is for, or your injury first while you have one.
+const phaseLine = c => { const [hurt] = activeInjuries(); return hurt ? `Your ${soreSpot(hurt)} isn’t marked healed, so leave the hard rounds until it is.` : c.phase.line }
+
 // Leads Home during the mode, in place of the usual card about your next class.
 export function samuraiCard() {
   const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { ...plan, why: 'You planned this one' } : todaysFocus()[0]
@@ -26,7 +30,7 @@ export function samuraiCard() {
   return `<section class="today samurai ${s.kind}" aria-labelledby="sam-h">
     <div class="sam-head">${mask(wearing())}<div><h2 class="w-lbl" id="sam-h">${modeName()}</h2><p class="sam-days">${countdown(c)}</p></div></div>
     ${track(c)}
-    ${c.days ? `<p class="small"><b>${c.phase.name}.</b> ${c.phase.line}</p>
+    ${c.days ? `<p class="small"><b>${c.phase.name}.</b> ${esc(phaseLine(c))}</p>
       ${idea ? `<div class="sam-bring"><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p>${coachTip(idea)}</div>` : ''}
       <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>`
       : `<p><b>The training is done.</b> Trust your A-game.</p>${openers.length ? `<ul class="sam-openers">${openers.map(g => `<li><span class="w-lbl">${g.label}</span> ${esc(g.seq.name)}</li>`).join('')}</ul>` : ''}`}
@@ -52,7 +56,7 @@ export function campPanel(t) {
   if (c?.t.id !== t.id) return `<p class="small muted sam-later">${modeName()} starts ${fmtDateLong(startOf(t))}, six weeks out.</p>${t.id === nextCompetition()?.id ? modePicker() : ''}`
   if (c.off) return `<div class="callout sam-later"><p>You’re inside six weeks, with ${modeName()} off for this one.</p><div class="row-actions"><button class="btn sm" data-act="sam-in">Enter ${modeName()}</button></div></div>`
   return `<div class="sam-plan">${track(c)}
-    ${c.days ? `<h3>${c.phase.name}: ${esc(cap(c.phase.line))}</h3><ul class="small fix-list">${c.phase.todo.map(x => `<li>${x}</li>`).join('')}${c.phase.id === 'test' ? `<li>Your match is usually ${plural(MATCH_MINUTES[currentRank().belt], 'minute')}. Check your event.</li>` : ''}</ul>
+    ${c.days ? `<h3>${c.phase.name}: ${esc(phaseLine(c))}</h3><ul class="small fix-list">${c.phase.todo.map(x => `<li>${x}</li>`).join('')}${c.phase.id === 'test' ? `<li>Your match is usually ${plural(MATCH_MINUTES[currentRank().belt], 'minute')}. Check your event.</li>` : ''}</ul>
     <p class="small muted">General competition habits, not checked by a coach. If yours says otherwise, go with your coach.</p>` : ''}
     ${modePicker()}<button class="link small" data-act="sam-out">Leave ${modeName()} for this one</button></div>`
 }

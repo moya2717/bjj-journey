@@ -10,6 +10,7 @@
 import { S, cached } from './store.js'
 import { byDateAsc, isoDate, parseD, rate, today } from './util.js'
 import { seqById } from './model.js'
+import { activeInjuries } from './body.js'
 import { paletteOf } from './vocab.js'
 
 export const DAYS = 42
@@ -78,10 +79,11 @@ const bestSequence = role => S.seq.filter(s => (s.role || 'Neutral') === role).s
 // One sequence for each phase of the match: the one you picked for this competition, else your best from there.
 export const aGame = t => SLOTS.map(([slot, label, role]) => { const picked = seqById(t.plan?.[slot]); return { slot, label, picked, seq: picked || bestSequence(role) } })
 
-// The piece of it to bring to class: whichever you've worked on least since the six weeks began.
+// The piece of it to bring to class: whichever you've worked on least since the six weeks began. While an injury isn't
+// marked healed, it's something to flow through and not to roll hard with, whatever week it is.
 export function nextBlade(c = samurai()) {
   if (!c?.days) return null
   const from = startOf(c.t), reps = s => { const mine = s.nodes.filter(n => n.who === 'me').map(n => n.techId); return seqRolls(s).filter(r => r.date >= from).length + S.session.filter(x => x.date >= from && (x.drilled || []).some(id => mine.includes(id))).length }
   const least = aGame(c.t).filter(g => g.seq).map(g => ({ ...g, n: reps(g.seq) })).sort((a, b) => a.n - b.n)[0]
-  return least ? { text: c.phase.bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, why: `Your A-game, ${least.label.toLowerCase()}` } : null
+  return least ? { text: (activeInjuries().length ? PHASES.at(-1) : c.phase).bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, why: `Your A-game, ${least.label.toLowerCase()}` } : null
 }

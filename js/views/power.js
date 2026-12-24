@@ -53,7 +53,7 @@ export function powerLine() {
 // Never a push to do more: a full week, or a day the app says to rest, gets told so.
 function pace(p) {
   const plan = loadPlan(), full = plan.known && ['over', 'high'].includes(plan.state)
-  if (full || suggestion().kind === 'rest') return 'You’ve done plenty, so let it wait. Nothing runs down while you rest, and a real day off counts too.'
+  if (full || suggestion().kind === 'rest') return `${full ? 'You’ve done plenty' : 'Today is for resting'}, so let it wait. Nothing runs down while you rest, and a real day off counts too.`
   return p.next ? 'A steady week with a day off is worth about 600. Nothing runs down while you rest.' : 'Nothing runs down while you rest.'
 }
 
