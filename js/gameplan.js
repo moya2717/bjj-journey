@@ -6,7 +6,7 @@
 // until you say.
 import { S, cached } from './store.js'
 import { CATALOG_BY_ID } from './catalog.js'
-import { masteryOf, rollMoves, sparred, techById } from './model.js'
+import { isCustom, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { liveRollSeqs } from './loop.js'
 import { GUARDS, TABLE, flip, key } from './sim.js'
 import { SPOTS, answered, pickAt, saidMoves, saidNone, spotKey } from './known.js'
@@ -199,7 +199,10 @@ function gaps(nodes) {
 
 // Landed this often from a spot, a move is your go-to there and nobody needs to ask.
 const CLEAR = 2
-const clearAt = (k, what) => gamePlan().nodes[k].moves.find(m => m.landed >= CLEAR && answers(m, what, k))
+// Your moves that do start from here. An older roll files its one move under where the roll began, so a rear
+// naked choke can sit under side control.
+const startsHere = (k, what) => gamePlan().nodes[k].moves.filter(m => answers(m, what, k) && (isCustom(m.t) || TABLE[k].some(x => x.id === m.id)))
+const clearAt = (k, what) => startsHere(k, what).find(m => m.landed >= CLEAR)
 
 // What your rolls show, else what you said. For guard, rolls also say which one you play.
 export const goTos = () => cached('goTos', () => SPOTS.map(s => {
@@ -210,7 +213,7 @@ export const goTos = () => cached('goTos', () => SPOTS.map(s => {
 
 // The likely answers to a question: moves you've logged from there first, then the usual ones.
 export function likely(s, k = spotKey(s)) {
-  const mine = gamePlan().nodes[k].moves.filter(m => answers(m, s.what, k)).slice(0, 3).map(m => m.id)
+  const mine = startsHere(k, s.what).slice(0, 3).map(m => m.id)
   const sweeps = s.what === 'attack' ? tableMoves(k, 'sweep') : []
   const usual = s.first?.map(id => 'c:' + id) || [...sweeps.slice(0, 3), ...tableMoves(k, s.what).filter(id => !sweeps.includes(id))]
   return [...new Set([...mine, ...usual])].slice(0, 6)

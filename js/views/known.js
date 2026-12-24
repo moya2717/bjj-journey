@@ -19,7 +19,7 @@ export function knownCard() {
     `${goToList()}${left ? '<button class="link small gp-again" data-act="known-ask">Change my answers</button>' : ''}`)
   if (!left) return ''
   return `<section class="ask gp-start" aria-labelledby="gp-start-h"><h2 id="gp-start-h">Start from what you know</h2>
-    <p>Tap your go-to move from each main spot and your game starts here. One tap each, then your rolls show what really works.</p>
+    <p>One tap for your go-to move from each main spot, and you have a game to start from. Then your rolls show what really works.</p>
     ${left < all ? `<p class="small muted">Your rolls already answer ${all - left} of ${all}.</p>` : ''}
     <div class="ask-answers"><button class="btn" data-act="known-ask">Start</button><button class="btn ghost" data-act="known-later">Not now</button></div></section>`
 }

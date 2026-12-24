@@ -58,6 +58,9 @@ check('your answer stays kept', S.settings.goTos.picks.standing === 'c:double-le
 await save({ id: 'c:knee-cut-pass', kind: 'tech', mastery: 2 })
 check('a move you marked stays where the library files it', move('Half guard|Top', 'c:knee-cut-pass')?.known && move('Open guard|Top', 'c:knee-cut-pass')?.level === 2)
 
+await saveMany([1, 2].map(() => ({ ...roll('Side control|Top', 'c:rear-naked-choke', 'landed'), chain: [] })))
+check('a finish that doesn’t start there is neither your go-to nor a suggestion', spot('side').move.id === 'c:americana' && !likely(SPOTS[3]).includes('c:rear-naked-choke'))
+
 // ---------- Backups ----------
 await exportBackup()
 const file = shared.file
