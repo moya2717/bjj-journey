@@ -7,7 +7,7 @@
 // The nemesis is the one you pick, or else the partner you've rolled with 3+ times and beat least.
 import { S, cached } from './store.js'
 import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, plural } from './util.js'
-import { partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
+import { givesTop, partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
 import { gameName } from './rounds.js'
 
 const nameKey = name => (name || '').trim().toLowerCase()
@@ -41,8 +41,8 @@ function tally(list, keysOf) {
   return Object.entries(c).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
 }
 
-// A positional round's moves are kept the same way a roll's are.
-const movesOf = x => x.isRound ? (x.moves || []) : [...rollMoves(x), ...stoppedMoves(x)]
+// A positional round's moves are kept the same way a roll's are. Someone pulling guard hasn't caught you with it.
+const movesOf = x => (x.isRound ? x.moves || [] : [...rollMoves(x), ...stoppedMoves(x)]).filter(m => m.outcome !== 'caughtBy' || !givesTop(techById(m.techId)))
 const techsOf = (x, outcome) => movesOf(x).filter(m => m.outcome === outcome).map(m => techById(m.techId)).filter(Boolean)
 const top = (entries, outcome) => {
   const [hit] = tally(entries, x => techsOf(x, outcome).map(t => t.id))

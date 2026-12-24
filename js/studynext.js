@@ -9,7 +9,8 @@ import { FIXES } from './fixes.js'
 import { movesFrom } from './flow.js'
 import { focusBlock, focusName, isHere, weekLine } from './focus.js'
 import { GAME_MAPS } from './maps.js'
-import { currentRank, masteryOf, rollMoves, techById } from './model.js'
+import { currentRank, masteryOf, techById } from './model.js'
+import { placed } from './sim.js'
 import { OBJECTIVES } from './objectives.js'
 import { CHECKLISTS } from './resources.js'
 import { VIDEOS } from './videos.js'
@@ -20,11 +21,12 @@ const DAYS = 60, FEW = 3
 export const beltMoves = list => list.moves.map(name => techById('c:' + slug(name))).filter(Boolean)
 export const learned = t => masteryOf(t).level >= 3
 
-// How your rounds from here went lately, and the cause you ticked most when they went wrong.
+// How your rounds from here went lately, the cause you ticked most when they went wrong, and the moves that failed
+// or caught you right here, not later in the round.
 export const spotRecord = k => cached('spotRecord ' + k, () => {
   const rolls = S.roll.filter(r => r.date >= daysAgo(DAYS - 1) && isHere(k)(r)), bad = rolls.filter(r => r.result !== 'worked'), causes = {}
   bad.forEach(r => (r.reasons || []).forEach(x => causes[x] = (causes[x] || 0) + 1))
-  const [cause = ''] = topKeys(causes, 1), did = outcome => bad.flatMap(rollMoves).filter(m => m.outcome === outcome).map(m => m.techId)
+  const [cause = ''] = topKeys(causes, 1), did = outcome => bad.flatMap(placed).filter(m => m.k === k && m.outcome === outcome).map(m => m.techId)
   return { n: rolls.length, bad: bad.length, cause, times: causes[cause] || 0, tried: did('tried'), caught: did('caughtBy') }
 })
 

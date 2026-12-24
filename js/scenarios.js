@@ -4,9 +4,9 @@
 import { S, cached } from './store.js'
 import { FIXES } from './fixes.js'
 import { byDateDesc, daysAgo, fmtDate, isoDate, parseD, today, topKeys, weekStart } from './util.js'
-import { masteryOf, rollMoves, rollTechId, seqById, techById } from './model.js'
+import { givesTop, masteryOf, rollTechId, seqById, techById } from './model.js'
 import { weakestStep } from './analysis.js'
-import { defensesFor, menuFor } from './sim.js'
+import { defensesFor, menuFor, placed } from './sim.js'
 import { focusBlock, isHere } from './focus.js'
 import { OBJECTIVES } from './objectives.js'
 import { cuesFor, cuesForRoll, spotOf } from './classnotes.js'
@@ -51,16 +51,20 @@ export const candidates = () => cached('scenarios', () => {
       coachQ: `In ${seq.name}, “${weak.label}” keeps going wrong. What should I be doing there?` })
   }
 
+  // Where it caught you, which isn't always where the roll started. Counted moves don't always know.
   const caught = {}
-  recent.forEach(r => new Set(rollMoves(r).filter(m => m.outcome === 'caughtBy').map(m => m.techId)).forEach(id => (caught[id] ||= []).push(r)))
-  topKeys(Object.fromEntries(Object.entries(caught).map(([id, rs]) => [id, rs.length])), 1).filter(id => caught[id].length >= 2 && techById(id)).forEach(id => {
-    const t = techById(id), r = caught[id][0], defs = defensesFor(t, { pos: r.position, role: r.role, setups: [] }).map(techById).filter(Boolean).slice(0, 3)
-    out.push({ at: r, id: `caught:${id}`, tag: `${where(r.position, r.role)} · caught ${caught[id].length} times`,
+  recent.forEach(r => {
+    const got = Object.fromEntries(placed(r).filter(m => m.outcome === 'caughtBy' && techById(m.techId) && !givesTop(techById(m.techId))).map(m => [m.techId, m.k || '|']))
+    Object.entries(got).forEach(([id, k]) => (caught[id] ||= []).push({ r, position: k.split('|')[0], role: k.split('|')[1] }))
+  })
+  topKeys(Object.fromEntries(Object.entries(caught).map(([id, rs]) => [id, rs.length])), 1).filter(id => caught[id].length >= 2).forEach(id => {
+    const t = techById(id), r = caught[id][0].r, at = caught[id].find(x => x.position) || { position: '', role: '' }, defs = defensesFor(t, { pos: at.position, role: at.role, setups: [] }).map(techById).filter(Boolean).slice(0, 3)
+    out.push({ at, id: `caught:${id}`, tag: `${at.position ? where(at.position, at.role) + ' · c' : 'C'}aught ${caught[id].length} times`,
       prompt: `You’ve been caught by the ${lower(t.name)} ${caught[id].length} times lately, most recently ${r.date === today() ? 'today' : 'on ' + fmtDate(r.date)}. Where does it start, and what’s your first defence?`,
       what: r.what || '', fix: fixFor(r.reasons?.[0]), coach: cuesFor({ caught: [id] }),
       next: defs.length ? { from: 'Defences from the Live roll map', lines: defs.map(d => d.name) } : null,
       focus: { text: `Defend the ${lower(t.name)}`, techId: defs[0]?.id || '', seqId: '' },
-      coachQ: `I keep getting caught by the ${lower(t.name)} from ${where(r.position, r.role)}. What’s my first defence?` })
+      coachQ: `I keep getting caught by the ${lower(t.name)}${inSpot(at)}. What’s my first defence?` })
   })
 
   // A round you didn't place has nothing to ask about.

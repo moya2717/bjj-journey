@@ -9,6 +9,7 @@ import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { loadPlan } from './loadplan.js'
 import { suggestedGame } from './rounds.js'
 import { focusBlock, isHere, weekLine } from './focus.js'
+import { startsOf } from './sim.js'
 import { nextBlade } from './samurai.js'
 import { problemMove } from './coach.js'
 
@@ -31,10 +32,10 @@ export const focusIdeas = () => cached('focusIdeas', () => {
   const goals = b ? b.goals.filter(g => g.rating < 3).slice(0, 3).map(g => ({ text: g.text, goalId: g.id, k: b.k, techId: '', seqId: '', why: `${b.name}, ${weekLine(b).toLowerCase()}` })) : []
   // A gap you picked on My game, for two weeks.
   const gap = S.settings.gameFocus, picked = gap?.text && gap.set >= daysAgo(13) ? [{ text: gap.text, techId: gap.techId || '', seqId: '', why: 'A gap in your game' }] : []
-  return [...picked, ...goals, ...logIdeas(b?.k.split('|')[0]).filter(f => !b || !f.at || here(f.at))]
+  return [...picked, ...goals, ...logIdeas(b?.k).filter(f => !b || !f.at || here(f.at))]
 })
 
-function logIdeas(position) {
+function logIdeas(k) {
   const list = []
   // The move that's been beating you, with an answer to it: what your logged moves say comes first.
   const fix = problemMove()
@@ -45,14 +46,14 @@ function logIdeas(position) {
   const game = suggestedGame()
   if (game) list.push({ at: game, text: game.text, techId: '', seqId: '', why: game.why, game })
   const weak = weakestStep(daysAgo(59))
-  if (weak) list.push({ at: seqById(weak.seqId), text: `Fix ${weak.label} (${weak.seq})`, techId: seqById(weak.seqId)?.nodes.find(n => n.id === weak.nodeId)?.techId || '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
+  if (weak) list.push({ at: seqById(weak.seqId), text: `${weak.theirs ? 'Find an answer to' : 'Fix'} ${weak.label} (${weak.seq})`, techId: weak.theirs ? '' : weak.techId, caught: weak.theirs ? weak.techId : '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
   const spot = badSpots(daysAgo(59)).groups[0]
   if (spot) {
     const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
     list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, cause, techId: '', seqId: '', why: spotLine(spot) })
   }
   // A move you use that's one step from its next mastery level, the most used first. Solo drills don't count.
-  const move = myTechs().filter(t => t.type !== 'Movement' && (!position || t.position === position)).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
+  const move = myTechs().filter(t => t.type !== 'Movement' && (!k || (startsOf(t.id).length ? startsOf(t.id).includes(k) : t.position === k.split('|')[0]))).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
   if (move) list.push({ text: `${NEXT_STEP[move.level]} ${move.t.name}${NEXT_WHERE[move.level + 1]}`, techId: move.t.id, seqId: '', why: `Next mastery level for a move you use` })
   // The newest "Something to fix" from the last two weeks, so even a simple log gets a focus.
   const note = recentNotes('struggled', 13)[0]

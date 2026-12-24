@@ -44,7 +44,7 @@ export function weakestStep(from) {
     const r = bad / s.n
     if (worst && (r < worst.r || (r === worst.r && s.n <= worst.n))) return
     const seq = seqById(s.seqId), node = seq?.nodes.find(n => n.id === s.nodeId)
-    if (node) worst = { ...s, r, label: node.label, seq: seq.name }
+    if (node) worst = { ...s, r, label: node.label, techId: node.techId || '', theirs: node.who === 'them', seq: seq.name }
   })
   return worst
 }

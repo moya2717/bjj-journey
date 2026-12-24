@@ -31,7 +31,7 @@ export const VIDEOS = [
   v(GA, GB, 'XaGK4aYox3g', 'Gracie Combatives 2.0, Lesson 2 (full lesson): Americana', 'Mount', ['Americana from mount'], ['fundamentals', 'full lesson']),
   v(GA, GB, 'HruAUe79bqY', 'Gracie Combatives 2.0, Lesson 3 (full lesson): mount control', 'Mount', [], ['fundamentals', 'full lesson']),
   v(GA, GJA, 'SlPrqwwiaOY', 'Gracie Insider: Americana from the mount', 'Mount', ['Americana from mount']),
-  v(GA, GJA, 'CixH-SzPI5w', 'Americana counters', '', ['Americana']),
+  v(GA, GJA, 'CixH-SzPI5w', 'Americana counters', '', ['Kimura defense']),
   v(GA, GJA, 'orME_zh22WA', 'Gracie Insider: armlock from the guard', 'Closed guard', ['Armbar from guard']),
   v(GA, GJA, 'bXHxZ_nO_BE', 'Gracie Insider: armlock from the mount, breaking the grip', 'Mount', ['Armbar from mount']),
   v(GA, GJA, 'H014jcfbJU0', 'Gracie Insider: armlock from the back', 'Back', ['Armbar from back']),

@@ -108,7 +108,7 @@ const MAPS = [
   {
     id: 'turtle-attacks', name: 'Turtle attack map', position: 'Turtle', role: 'Top',
     summary: 'Keep chest-to-back pressure and attack the openings their defense creates.',
-    tree: [['me', 'Seatbelt from the side', 'Spiral ride', [
+    tree: [['me', 'Seatbelt from the side', 'Seatbelt control', [
       ['them', 'Rolls or opens the hip', '', [['me', 'Insert hooks and take the back', 'Seatbelt back take', []]]],
       ['them', 'Stays tight with the elbows in', '', [['me', 'Clock choke', 'Clock choke', []]]],
       ['them', 'Shells and reaches for a leg', '', [['me', 'Trap the arm and crucifix', 'Crucifix', []]]],
@@ -203,7 +203,7 @@ const MAPS = [
   {
     id: 'takedown-defense', name: 'Takedown defense', position: 'Standing', role: 'Neutral',
     summary: 'Hips back and hands first. Every defense should end with you on top or in front of their head.',
-    tree: [['me', 'Stance with hands in front', 'Collar and sleeve grips', [
+    tree: [['me', 'Stance with hands in front', '', [
       ['them', 'Shoots a double leg', '', [['me', 'Sprawl and crossface', 'Crossface sprawl', [['me', 'Go behind to the back', 'Go-behind from front headlock', []]]]]],
       ['them', 'Captures a single leg', '', [['me', 'Limp leg and whizzer', 'Single leg defense (limp leg)', []]]],
       ['them', 'Pummels for a body lock', '', [['me', 'Frame, hips back, re-pummel', 'Underhook pummeling', []]]],

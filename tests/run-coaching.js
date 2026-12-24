@@ -6,6 +6,7 @@ import { badSpots, techStats } from '../js/analysis.js'
 import { coaching } from '../js/coach.js'
 import { focusIdeas } from '../js/loop.js'
 import { candidates } from '../js/scenarios.js'
+import { spotRecord, studyFor } from '../js/studynext.js'
 import { daysAgo } from '../js/util.js'
 
 globalThis.document = { addEventListener() {}, querySelector: () => null, createElement: () => ({ setAttribute() {} }), body: { append() {} } }
@@ -38,4 +39,20 @@ await fresh([...times(3, i => roll(i, 'Mount|Bottom', 'broke')), ...times(2, i =
 check('trouble is told next to how often you were there', badSpots(daysAgo(59)).groups[0].of === 5 && /3 of your 5 rolls/.test(ideas()) && /3 of 5 rolls/.test(screen('wrong')))
 await fresh(times(4, i => roll(i, '', 'broke', [], { reasons: ['Grips'] })))
 check('rolls that went wrong count without a position', /4 of 4 rolls didn’t go your way/.test(screen('wrong')) && /grips \(4\)/.test(screen('wrong')))
+
+// ---------- Whose move, and where ----------
+const caught = () => candidates().find(s => s.id.startsWith('caught:'))
+await fresh(times(3, i => roll(i, 'Standing|Neutral', 'broke', [[DOUBLE, 'landed'], [ARMBAR, 'caughtBy', 'Closed guard|Top']])))
+check('a move caught you where you were by then, not where the roll started', /^Closed guard top/.test(caught().tag) && /in closed guard top/.test(caught().coachQ) && caught().next.lines[0] === 'Armbar defense (stack)')
+await fresh(times(3, i => ({ ...roll(i, '', 'broke'), moves: [{ techId: 'c:rear-naked-choke', outcome: 'caughtBy' }, { techId: 'c:guard-pull', outcome: 'caughtBy' }], chain: [] })))
+check('counted moves have a place when there’s only one', /^Back bottom/.test(caught().tag) && !candidates().some(s => /guard pull/i.test(s.prompt)))
+const node = (id, who, techId, parentId = '') => ({ id, parentId, who, label: techId === KNEE ? 'Knee cut' : 'They shoot the triangle', techId, note: '' })
+await fresh([{ id: 'seq', kind: 'seq', name: 'Half', position: 'Half guard', role: 'Top', notes: '', nodes: [node('a', 'me', KNEE), node('b', 'them', 'c:triangle-choke', 'a')] }, ...times(2, i => roll(i, 'Half guard|Top', 'broke', [], { seqId: 'seq', nodeId: 'b' }))])
+const weak = focusIdeas().find(f => f.seqId === 'seq')
+check('their move is something to answer, never yours to drill', /^Find an answer to/.test(weak.text) && !weak.techId && weak.caught === 'c:triangle-choke')
+await fresh([roll(1, 'Side control|Top', 'worked', [[AMERICANA, 'landed']])], { focus: { k: 'Side control|Bottom', from: daysAgo(3), weeks: 3 } })
+check('with a focus on the bottom, nothing from the top', !/Americana/.test(ideas()))
+await save({ ...S.settings, focus: { k: 'Side control|Top', from: daysAgo(3), weeks: 3 } }); check('and it’s there when the focus is the top', /Americana/.test(ideas()))
+await fresh(times(3, i => roll(i, 'Half guard|Top', 'broke', [[KNEE, 'landed'], [AMERICANA, 'tried', 'Side control|Top']])))
+check('what failed later in the roll isn’t trouble where it started', !spotRecord('Half guard|Top').tried.length && studyFor('Half guard|Top').video?.title !== 'Americana counters')
 done()
