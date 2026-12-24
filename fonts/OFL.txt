@@ -3,6 +3,7 @@ New Rocker (new-rocker.woff2): Copyright (c) 2012, Pablo Impallari, Brenda Gallo
 Bangers (bangers.woff2): Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
 Dela Gothic One (dela-gothic.woff2): Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 Cinzel Decorative Black (cinzel-decorative.woff2): Copyright (c) 2012, Natanael Gama, with Reserved Font Name Cinzel
+Knewave (knewave.woff2): Copyright (c) 2011 by Tyler Finck
 Alfa Slab One (alfa-slab.woff2): Copyright 2016 The Alfa Slab One Project Authors, with Reserved Font Name Alfa Slab
 Saira Stencil One (saira-stencil.woff2): Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira)
 Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)

@@ -1,5 +1,5 @@
 // The modes on screen: the way in, the card that leads Home, the plan in Compete, and the picker for which of the
-// three you go into before a competition. The rules are in js/samurai.js.
+// four you go into before a competition. The rules are in js/samurai.js.
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
 import { $, cap, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
@@ -43,7 +43,7 @@ export function ashigaruCard() {
     ${t && !runUp() ? `<p class="small muted sam-next">${modeName()} starts ${fmtDate(startOf(t))}, for ${esc(t.name)}.</p>` : ''}`)
 }
 
-// Shogun, Hex or Titan. Nothing about the six weeks changes but the look and the words.
+// Shogun, Hex, Titan or Regen. Nothing about the six weeks changes but the look and the words.
 export const modePicker = () => `<div class="modes" role="radiogroup" aria-label="Mode before a competition">${Object.entries(MODES).map(([key, m]) => `<button type="button" role="radio" aria-checked="${key === modeKey()}" data-act="sam-mode" data-mode="${key}" data-palette="${key}" ${S.settings.finish === 'matte' ? 'data-finish="matte"' : ''}>${mask(key)}<span>${m.name}</span></button>`).join('')}</div>`
 
 // In Compete, under the countdown: when the mode starts, or where you are in it and what this stretch is for.

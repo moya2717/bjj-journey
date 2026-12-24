@@ -178,4 +178,34 @@ export const ARENAS = {
       c.globalAlpha = 1
     },
   },
+  // A tide pool under a gym. Light from the surface, coral, bubbles, a crowd with gills and a sign nobody can keep up.
+  regen: {
+    mat: '#6F9C99', seam: '#557F7C', edge: '#FF5FA2', font: '\'Knewave\'',
+    wall(c, now, cheer) {
+      sky(c, '#55CFC6', '#15808A', '#08343D')
+      ;[[60, 26], [128, 18], [206, 30], [292, 20]].forEach(([x, wide], i) => { const lean = Math.sin(now / 3000 + i) * 10; shape(c, 'rgba(215,255,250,.13)', [[x, 0], [x + wide, 0], [x + wide * 2.4 - 40 + lean, 170], [x - 50 + lean, 170]]) })
+      const branch = (color, x, y, tall, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); [[0, 0, 0, 1], [0, .35, -.38, .72], [0, .5, .36, .9], [-.38, .72, -.38, .95], [.36, .9, .52, 1.08]].forEach(([a, b, d, e]) => { c.moveTo(x + a * tall, y - b * tall); c.lineTo(x + d * tall, y - e * tall) }); c.stroke() }
+      ;[['#0E5A63', 40, 72, 9], ['#0E5A63', 318, 84, 10], ['#E0307C', 14, 84, 10], ['#FF85B8', 344, 72, 9], ['#F7B267', 74, 46, 7], ['#B06FD8', 288, 50, 7]].forEach(([color, x, tall, wide]) => branch(color, x, 162, tall, wide))
+      ;[100, 262].forEach((x, n) => { c.strokeStyle = '#1F9A72'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, 170); for (let y = 160; y > 66; y -= 6) c.lineTo(x + Math.sin(y / 17 + now / 800 + n * 2) * (170 - y) / 14, y); c.stroke() })
+      c.lineCap = 'butt'
+      const swing = Math.sin(now / 1400) * .03 // the sign
+      c.save(); c.translate(180, 6); c.rotate(swing)
+      rect(c, '#08343D', -46, -10, 2, 24); rect(c, '#08343D', 44, -10, 2, 24)
+      rect(c, '#3A2418', -62, 12, 124, 46); rect(c, '#F6EFE2', -58, 16, 116, 38)
+      c.fillStyle = '#A81457'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
+      c.font = '14px \'Knewave\', sans-serif'; c.fillText('Days since', -51, 32, 74); c.fillText('last tap', -51, 48, 74)
+      c.font = '34px \'Knewave\', sans-serif'; c.fillText('0', 29, 48)
+      c.restore()
+      crowd(c, now, cheer, '#062A31', (x, y, i) => {
+        const pink = ['#FF85B8', '#6FE6E0', '#FFC25A'][i % 3], flap = Math.sin(now / 300 + i) * 1.5
+        c.strokeStyle = pink; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath()
+        ;[-1, 1].forEach(side => [[-6, -13], [-1, -16], [4, -14]].forEach(([dy, far]) => { c.moveTo(x + side * 7, y + dy * .5); c.lineTo(x - side * far, y + dy + flap) })); c.stroke(); c.lineCap = 'butt'
+        c.fillStyle = '#062A31'; c.beginPath(); c.ellipse(x, y, 11, 8.5, 0, 0, 7); c.fill()
+        ;[-5, 5].forEach(dx => disc(c, '#EFFFFD', x + dx, y - 1.5, 1.6))
+        c.strokeStyle = '#EFFFFD'; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y + .5, 4, .3, 2.85); c.stroke()
+      })
+      for (let i = 0; i < 18 + 14 * cheer; i++) { const y = 165 - (now / (20 + i % 5 * 6) + i * 43) % 165; c.globalAlpha = .35 + y / 330; c.strokeStyle = '#D9FFFB'; c.lineWidth = 1.2; c.beginPath(); c.arc((i * 61 + Math.sin(now / 600 + i) * 7) % W, y, 1.6 + i % 4, 0, 7); c.stroke() }
+      c.globalAlpha = 1
+    },
+  },
 }

@@ -59,6 +59,18 @@ check('a move that lands after three misses is an achievement', feat('last').got
 await total(roll(w(0), 'broke', { partner: 'Sam', ...move('caughtBy') }), roll(w(1), 'worked', { partner: 'Sam', ...move('landed') }))
 check('landing on someone what they caught you with is one too', feat('payback').got)
 
+// Resting, and coming back.
+await total(...[0, 1, 4, 5, 8].map(n => cls(w(n)))); check('two days off in a row count, one doesn’t', feat('down').n === 2)
+await total(cls(w(0)), run(w(1), { type: 'Yoga' }), cls(w(2)), run(w(2), { type: 'Yoga' })); check('a gentle day is one with nothing hard on it', feat('gentle').n === 1)
+await total(cls(monday(8)(0)), ...[0, 2, 4].map(n => cls(w(n)))); check('an easy first week back counts', feat('back').got && feat('ease').date === w(6))
+await total(cls(monday(8)(0)), ...[0, 1, 2, 3].map(n => cls(w(n)))); check('a full one doesn’t', feat('back').got && !feat('ease').got)
+const hurt = (startDate, endDate) => ({ id: 'i' + ++id, kind: 'injury', bodyPart: 'Knee', startDate, endDate, severity: 3 })
+const plain = await total(...week(3)), had = feats().map(f => f.n).join()
+await saveMany([hurt(w(0), '')]); check('being injured earns nothing', power().total === plain && feats().map(f => f.n).join() === had)
+await removeMany(S.injury); await saveMany([hurt(monday(9)(0), monday(5)(0))]); const slow = feat('ease'); await removeMany(S.injury); await saveMany([hurt(monday(5)(-2), monday(5)(0))])
+check('how long it took to heal makes no difference, and it adds no power', slow.got && feat('ease').date === slow.date && power().total === plain)
+await removeMany(S.injury)
+
 // Studying, and lifting. Neither pays for doing more in a day, or for a heavier bar.
 const lift = (date, exercises = [], more) => ({ id: 'l' + ++id, kind: 'activity', type: 'Strength training', date, minutes: 40, exercises, ...more }), squat = weight => ({ name: 'Squat', sets: 5, reps: 5, weight })
 await total(lift(w(0), [squat(100)]), lift(w(2), [squat(100)])); const easy = feats().map(f => f.n).join(), same = power().total

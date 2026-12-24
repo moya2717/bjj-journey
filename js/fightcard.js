@@ -87,6 +87,8 @@ function outlined(text, x, y, font, fill, edge, drop) {
 const metal = (y, size, ...stops) => { const g = ctx.createLinearGradient(0, y - size * .8, 0, y + size * .1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g }
 
 const bolts = (x, y, w, h, color = '#F6C9C4') => { for (const bx of [x + 7, x + w - 7]) for (const by of [y + 7, y + h - 7]) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, 7); ctx.fill() } }
+// A strip of it, torn at both ends.
+function tape(color, x, y, w, h) { const n = 6, right = [], left = []; for (let i = 0; i <= n; i++) { right.push([x + w - i % 2 * 5, y + h * i / n]); left.unshift([x + i % 2 * 5, y + h * i / n]) } shape(color, [...right, ...left]); ctx.fillStyle = 'rgba(0,0,0,.07)'; for (let i = 1; i < 4; i++) ctx.fillRect(x + 5, y + h * i / 4, w - 10, 1) }
 
 // What each theme does to a line of the title, to the band with your name, and to the paper.
 const worn = {
@@ -134,6 +136,12 @@ const STYLE = {
     band(y, h) { box('#1B1516', 0, y - 3, 360, h + 6); box(metal(y + h, h, '#E4E9F0', '#8C95A3'), 0, y, 360, h); bolts(4, y, 352, h, '#4A525E') },
     onBand: '#1D1516',
     paper() { ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 3; ctx.beginPath(); for (let y = 8; y < CARD.h; y += 20) for (let x = 8; x < CARD.w; x += 20) { const t = (x + y) / 20 % 2 < 1 ? 1 : -1; ctx.moveTo(x - 4, y - 4 * t); ctx.lineTo(x + 4, y + 4 * t) } ctx.stroke() },
+  },
+  regen: { // written on athletic tape
+    title(text, y, size, font, w) { ctx.save(); ctx.translate(180, y - size * .35); ctx.rotate(-.025); tape('#F6EFE2', -w / 2 - 20, -size * .6, w + 40, size * 1.2); put(text, 0, size * .35, font, '#A81457'); ctx.restore() },
+    band(y, h) { tape('#6FE6E0', -2, y, 364, h) },
+    onBand: '#071518',
+    paper() { ctx.strokeStyle = 'rgba(217,255,251,.5)'; ctx.lineWidth = 1.2; for (let i = 0; i < 34; i++) { const x = i * 97 % 360, y = i * 149 % 540; if (x > 60 && x < 300 && y > 40 && y < 480) continue; ctx.beginPath(); ctx.arc(x, y, 2 + i % 5, 0, 7); ctx.stroke() } },
   },
 }
 

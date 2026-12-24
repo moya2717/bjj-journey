@@ -166,6 +166,12 @@ const HEADGEAR = {
     stitch(ring, 6, bowl + '40'); stitch(ring, 2.2, bowl)
     star(-13, 24.5, 5, trim); star(1, 15.5, 7.5, '#F4FFF8'); star(14.5, 24, 4, trim)
   },
+  // Three feathery gills down the back of the head, and a plaster on the brow.
+  gills(paint, stitch, bowl, trim) {
+    ;['M-7 9C-13 17-21 22-28 22C-26 16-22 13-24 11C-19 11-14 8-10 3Z', 'M-11 4C-19 7-27 6-32 2C-27 0-24-1-27-5C-20-5-15-3-12-3Z', 'M-12-3C-17-5-24-9-26-15C-20-14-17-14-18-18C-13-15-9-11-8-9Z'].forEach(d => paint(d, bowl, 1.4))
+    stitch('M-10 7Q-17 15-25 19M-13 1Q-21 3-28 1M-12-5Q-18-8-22-13', 1.3)
+    stitch('M2 11L11.5 6.5', 6.6, INK); stitch('M2 11L11.5 6.5', 4.6, '#F6EFE2'); stitch('M5.8 9.2L7.8 8.2', 2.6, '#E3D3B8')
+  },
   // An iron cap with a handle, as if you could pick them up and swing them.
   kettlebell(paint, stitch, bowl, trim) {
     stitch('M-6.5 14C-10 24-8 29-2 29H3C9 29 11 24 7.5 14', 7.4, INK); stitch('M-6.5 14C-10 24-8 29-2 29H3C9 29 11 24 7.5 14', 4.2, bowl)

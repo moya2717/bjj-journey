@@ -1,6 +1,6 @@
 // Home, in three parts: one question that leads into your log, your week, and what to bring to your next class.
 // In Ashigaru Mode the class card carries your week and goes first; six weeks before a competition the
-// one for Shogun, Hex or Titan Mode takes its place. Around New Year's, your year in the dojo waits above it all.
+// one for Shogun, Hex, Titan or Regen Mode takes its place. Around New Year's, your year in the dojo waits above it all.
 import { S, save } from '../store.js'
 import { esc, hrs, isoDate, plural, today, weekStart } from '../util.js'
 import { fmtDist, output } from '../load.js'

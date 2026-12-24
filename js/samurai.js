@@ -1,5 +1,5 @@
 // Shogun Mode: the last six weeks before a competition. It turns itself on for the next one in Compete and is
-// over the day after. Hex Mode or Titan Mode can take its place: the same six weeks with another face and other
+// over the day after. Hex, Titan or Regen Mode can take its place: the same six weeks with another face and other
 // words. settings.fightMode says which. The rest of your say is in settings.samurai: { id, off, plain }. id is the
 // competition it's about (so you've been asked), off means you left the mode for that one, and plain keeps your
 // own theme on. Everything else is worked out from the date.
@@ -19,6 +19,7 @@ export const MODES = {
   grime: { name: 'Shogun Mode', steps: ['Forge', 'Sharpen', 'Test', 'Sheathe'] },
   hex: { name: 'Hex Mode', steps: ['Gather', 'Bind', 'Trial', 'Still'] },
   titan: { name: 'Titan Mode', steps: ['Chalk', 'Load', 'Test', 'Rack'] },
+  regen: { name: 'Regen Mode', steps: ['Scrap', 'Regrow', 'Test', 'Rest'] },
 }
 export const modeKey = () => S.settings.fightMode in MODES ? S.settings.fightMode : 'grime'
 export const modeName = () => MODES[modeKey()].name

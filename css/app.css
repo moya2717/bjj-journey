@@ -9,6 +9,7 @@
 @font-face{font-family:'Dela Gothic';src:url('../fonts/dela-gothic.woff2') format('woff2');font-display:swap}
 /* Its figures are old style, where a 1 reads as an I, so Hex counts in Alfa Slab. */
 @font-face{font-family:'Cinzel Decorative';src:url('../fonts/cinzel-decorative.woff2') format('woff2');font-display:swap;unicode-range:U+0020-002B,U+002D,U+002F,U+003A-024F,U+2010-201F}
+@font-face{font-family:'Knewave';src:url('../fonts/knewave.woff2') format('woff2');font-display:swap}
 @font-face{font-family:'Alfa Slab One';src:url('../fonts/alfa-slab.woff2') format('woff2');font-display:swap}
 
 :root{
@@ -1473,7 +1474,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .vid-filters{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .vid-filters .pos-filter{margin-bottom:0}
 
-/* ---------- Palettes: eight themes, each in a neon and a matte finish ----------
+/* ---------- Palettes: nine themes, each in a neon and a matte finish ----------
    Set on <html data-palette data-finish>, and on each swatch in Settings so it previews its own colors.
    light-dark() follows the light/dark choice. Neon: deep darks, saturated accent, soft glow. Matte: lifted
    charcoal and off-white, muted accent, no glow. Lettering and texture are further down (Themes: what they add
@@ -1502,6 +1503,9 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 /* Titan, neon: an iron yard: hammered red, raw steel and chalk dust */
 :root[data-palette="titan"],[data-palette="titan"]{--paper:light-dark(#D5CFCD,#0F0B0C); --surface:light-dark(#FBF8F7,#1B1516); --surface-2:light-dark(#EAE5E3,#292021); --ink:light-dark(#1D1516,#F6EFED); --muted:light-dark(#554849,#C0B1B0); --line:light-dark(#D3C9C6,#3A2C2E); --line-strong:light-dark(#97878A,#745A5D); --mat:light-dark(#96101C,#FF5C50); --mat-ink:light-dark(#FFF3F1,#210505); --mat-soft:light-dark(#F3D3D1,#4A1B1D); --neon:light-dark(#C8202C,#FF3B32); --neon-2:light-dark(#3B4350,#C8D0DB); --worked:light-dark(#17532C,#72D38F); --partial:light-dark(#6B3A00,#FFBE57); --broke:light-dark(#84125E,#FF8ACB); --heat0:light-dark(#EAE5E3,#292021); --heat1:light-dark(#D2A9AB,#65312E); --heat2:light-dark(#BE767C,#983F39); --heat3:light-dark(#A83F48,#D04F46); --heat4:light-dark(#96101C,#FF5C50); --g-off:light-dark(#96101C,#FF5C50); --g-ctl:light-dark(#704800,#FFC861); --g-def:light-dark(#0B5C68,#74D6E2); --l-mat:light-dark(#96101C,#FF5C50); --l-run:light-dark(#3B4350,#C8D0DB); --l-other:light-dark(#704800,#FFC861); --l-lift:light-dark(#56600F,#BBCB6C); --worked-soft:light-dark(#D7DED7,#2C3B2E); --partial-soft:light-dark(#E4DACF,#493723); --broke-soft:light-dark(#E8D3DF,#492C3A); --chrome:#150D0E; --paint:#FF5C50; --paint-ink:#110A0B;
   --st-sky:#140F10; --st-sky-2:#292021; --st-0:#5A5252; --st-dim:#463D3E; --st-halo:#352C2D; --st-halo-line:#483F40; --st-ink:#F6EFED; --st-muted:#C0B1B0; --st-glow:#FF5C50; --glow-strength:0.45}
+/* Regen, neon: a tide pool where everything grows back: bubblegum pink, aqua and athletic tape */
+:root[data-palette="regen"],[data-palette="regen"]{--paper:light-dark(#CFE9E6,#071518); --surface:light-dark(#F7FDFC,#0E2227); --surface-2:light-dark(#E0F2F0,#173138); --ink:light-dark(#0F2226,#EEF8F7); --muted:light-dark(#3B5256,#A9C2C4); --line:light-dark(#BEDBD8,#22424A); --line-strong:light-dark(#6D9694,#4C7A82); --mat:light-dark(#A81457,#FF85B8); --mat-ink:light-dark(#FFF0F6,#2A0415); --mat-soft:light-dark(#F8D5E3,#4A2137); --neon:light-dark(#E0307C,#FF5FA2); --neon-2:light-dark(#0B5C66,#6FE6E0); --worked:light-dark(#17532C,#72D38F); --partial:light-dark(#6B3A00,#FFC25A); --broke:light-dark(#94280A,#FF8F6B); --heat0:light-dark(#E0F2F0,#173138); --heat1:light-dark(#D0B4C5,#58495C); --heat2:light-dark(#C37FA0,#905D7B); --heat3:light-dark(#B44579,#CC739C); --heat4:light-dark(#A81457,#FF85B8); --g-off:light-dark(#A81457,#FF85B8); --g-ctl:light-dark(#704B00,#FFCB66); --g-def:light-dark(#1D4E94,#86BDFF); --l-mat:light-dark(#A81457,#FF85B8); --l-run:light-dark(#0B5C66,#6FE6E0); --l-other:light-dark(#704B00,#FFCB66); --l-lift:light-dark(#5A2BA0,#C3A2FF); --worked-soft:light-dark(#D3E2DB,#22453C); --partial-soft:light-dark(#E1DED4,#3E4231); --broke-soft:light-dark(#E7DBD5,#3E3835); --chrome:#0A1C21; --paint:#FF85B8; --paint-ink:#08161A;
+  --st-sky:#0A1A1E; --st-sky-2:#173138; --st-0:#4B6166; --st-dim:#354D53; --st-halo:#243D43; --st-halo-line:#374F55; --st-ink:#EEF8F7; --st-muted:#A9C2C4; --st-glow:#FF85B8; --glow-strength:0.55}
 /* Grime, matte */
 :root[data-palette="grime"][data-finish="matte"],[data-palette="grime"][data-finish="matte"]{--paper:light-dark(#D9BC5C,#1B1913); --surface:light-dark(#F4ECD2,#25221A); --surface-2:light-dark(#EADFB9,#2F2B20); --ink:light-dark(#211D14,#EAE4D0); --muted:light-dark(#54492A,#B3AA8D); --line:light-dark(#D2C390,#3E392B); --line-strong:light-dark(#9F8E55,#645C44); --mat:light-dark(#2A2518,#D9B84A); --mat-ink:light-dark(#EBCD62,#14100A); --mat-soft:light-dark(#E3CF8B,#37301A); --neon:light-dark(#94761F,#D9B84A); --neon-2:light-dark(#5C4519,#D8CFB4); --heat0:light-dark(#E8DDB8,#2F2B20); --heat1:light-dark(#CDB868,#51461F); --heat2:light-dark(#98833B,#7C6A2C); --heat3:light-dark(#5A4D26,#AD933D); --heat4:light-dark(#2A2518,#D9B84A); --g-off:light-dark(#2A2518,#D9B84A); --g-ctl:light-dark(#853A00,#F08A3C); --g-def:light-dark(#0E6A78,#6FD0D8); --l-mat:light-dark(#2A2518,#D9B84A); --l-run:light-dark(#927A33,#D8CFB4); --l-other:light-dark(#853A00,#F08A3C); --l-lift:light-dark(#6F6A55,#8D8463); --worked:light-dark(#17532C,#7CCB7F); --partial:light-dark(#853A00,#F08A3C); --broke:light-dark(#961A14,#FF6F61); --worked-soft:light-dark(#DDEBC0,#1C2E17); --partial-soft:light-dark(#F9DDAE,#38220E); --broke-soft:light-dark(#F8D3B8,#3D1712); --chrome:#1D1A12; --paint:#D9B84A; --paint-ink:#14100A;
   --st-sky:#14120C; --st-sky-2:#232015; --st-0:#514A36; --st-dim:#3E3827; --st-halo:#2E2A1C; --st-halo-line:#403A28; --st-ink:#EEE7D2; --st-muted:#B3AA8D; --st-glow:#D9B84A; --glow-strength:0}
@@ -1526,11 +1530,13 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 /* Titan, matte */
 :root[data-palette="titan"][data-finish="matte"],[data-palette="titan"][data-finish="matte"]{--paper:light-dark(#D3D0CF,#191818); --surface:light-dark(#FAF8F8,#232121); --surface-2:light-dark(#E8E6E4,#2F2B2B); --ink:light-dark(#1A1617,#F4F0EF); --muted:light-dark(#504A4A,#BAB3B2); --line:light-dark(#D0CAC9,#352E2F); --line-strong:light-dark(#928A8B,#6B5E60); --mat:light-dark(#601F25,#D08079); --mat-ink:light-dark(#FFF3F1,#210505); --mat-soft:light-dark(#E9D7D6,#3B2122); --neon:light-dark(#94373E,#C15550); --neon-2:light-dark(#373B41,#CBD0D6); --worked:light-dark(#17532C,#72D38F); --partial:light-dark(#6B3A00,#FFBE57); --broke:light-dark(#84125E,#FF8ACB); --heat0:light-dark(#E8E6E4,#2F2B2B); --heat1:light-dark(#C2AEAF,#5C4341); --heat2:light-dark(#A17F81,#835754); --heat3:light-dark(#7E4B4F,#AD6D68); --heat4:light-dark(#601F25,#D08079); --g-off:light-dark(#601F25,#D08079); --g-ctl:light-dark(#604A22,#E8CA92); --g-def:light-dark(#255258,#94C9D0); --l-mat:light-dark(#601F25,#D08079); --l-run:light-dark(#373B41,#CBD0D6); --l-other:light-dark(#604A22,#E8CA92); --l-lift:light-dark(#555B2E,#BBC490); --worked-soft:light-dark(#D6DED7,#334537); --partial-soft:light-dark(#E3DAD0,#4F402C); --broke-soft:light-dark(#E7D3DF,#4F3643); --chrome:#150D0E; --paint:#D76D65; --paint-ink:#110A0B;
   --st-sky:#1D1C1C; --st-sky-2:#2F2B2B; --st-0:#5E5A5A; --st-dim:#4B4746; --st-halo:#3B3737; --st-halo-line:#4D4948; --st-ink:#F4F0EF; --st-muted:#BAB3B2; --st-glow:#D08079; --glow-strength:0}
+/* Regen, matte */
+:root[data-palette="regen"][data-finish="matte"],[data-palette="regen"][data-finish="matte"]{--paper:light-dark(#D8E5E4,#181E1F); --surface:light-dark(#F9FCFC,#212A2B); --surface-2:light-dark(#E6EFEE,#2A3639); --ink:light-dark(#162022,#F2F6F6); --muted:light-dark(#444F51,#B2BEC0); --line:light-dark(#C8D6D5,#2E3E42); --line-strong:light-dark(#7B908E,#5C7478); --mat:light-dark(#6E2646,#DB98B4); --mat-ink:light-dark(#FFF0F6,#2A0415); --mat-soft:light-dark(#EEDAE2,#3E2834); --neon:light-dark(#AC4B75,#D0789D); --neon-2:light-dark(#21484D,#94D6D2); --worked:light-dark(#17532C,#72D38F); --partial:light-dark(#6B3A00,#FFC25A); --broke:light-dark(#94280A,#FF8F6B); --heat0:light-dark(#E6EFEE,#2A3639); --heat1:light-dark(#C4B7BF,#5C515B); --heat2:light-dark(#A88697,#866979); --heat3:light-dark(#88526B,#B48299); --heat4:light-dark(#6E2646,#DB98B4); --g-off:light-dark(#6E2646,#DB98B4); --g-ctl:light-dark(#614C23,#E9CD95); --g-def:light-dark(#304B71,#9BB9DD); --l-mat:light-dark(#6E2646,#DB98B4); --l-run:light-dark(#21484D,#94D6D2); --l-other:light-dark(#614C23,#E9CD95); --l-lift:light-dark(#513778,#BDABDE); --worked-soft:light-dark(#D5E1DB,#314C3F); --partial-soft:light-dark(#E2DDD4,#4D4834); --broke-soft:light-dark(#E9DAD5,#4D3E38); --chrome:#0A1C21; --paint:#E394B5; --paint-ink:#08161A;
+  --st-sky:#1C2324; --st-sky-2:#2A3639; --st-0:#5A6466; --st-dim:#465153; --st-halo:#364244; --st-halo-line:#485355; --st-ink:#F2F6F6; --st-muted:#B2BEC0; --st-glow:#DB98B4; --glow-strength:0}
 /* Theme picker: each swatch is a tiny screen in its own palette */
 .theme-setting{flex-direction:column;align-items:stretch}
 .theme-setting .seg{align-self:flex-start}
-.theme-sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (min-width:700px){.theme-sws{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.theme-sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:640px}
 .theme-sw{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:var(--r);border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-width:0}
 .theme-sw[aria-checked="true"]{border-color:var(--mat);box-shadow:0 0 0 1px var(--mat)}
 .sw-card{position:relative;display:flex;flex-direction:column;gap:5px;height:40px;padding:7px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--neon) 50%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--neon) calc(30% * var(--glow-strength)),transparent)}
@@ -1933,6 +1939,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 [data-palette="ki"]{--display:'Bangers','Archivo','Helvetica Neue',Arial,sans-serif}
 [data-palette="contender"]{--display:'Dela Gothic','Archivo','Helvetica Neue',Arial,sans-serif}
 [data-palette="hex"]{--display:'Cinzel Decorative','Alfa Slab One','Archivo','Helvetica Neue',Arial,sans-serif}
+[data-palette="regen"]{--display:'Knewave','Archivo','Helvetica Neue',Arial,sans-serif}
 [data-palette="titan"]{--display:'Alfa Slab One','Archivo','Helvetica Neue',Arial,sans-serif}
 :root[data-palette]{--r-sm:3px;--r:5px;--r-lg:6px;--soft-glow:none}
 :root[data-palette] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
@@ -2019,7 +2026,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 :root[data-palette="hex"] :is(.page-head,.sub-head) h1{font-size:1.6rem;padding:2px 4px 8px 0;color:light-dark(var(--mat),#E4FFEF);text-shadow:0 0 10px var(--lit),0 0 26px var(--lit);background:linear-gradient(90deg,var(--neon),var(--neon-2) 60%,transparent) 0 100%/100% 2px no-repeat}
 :root[data-palette="hex"] .sub-head h1{font-size:1.2rem}
 :root[data-palette="hex"] :is(.panel,.hero,.today,.ask,.room-card){box-shadow:0 0 20px color-mix(in srgb,var(--lit) 26%,transparent)}
-:root[data-palette="hex"] :is(.btn,.subnav button,.chip span,.seg,.seg button){border-radius:9px}
+:root[data-palette="hex"] :is(.btn,.subnav button,.bottombar .plus span,.chip span,.seg,.seg button){border-radius:9px}
 :root[data-palette="hex"] .btn:not(.ghost):not(.danger):not(.done),#way-in[data-palette="hex"] .btn{border:0;color:#04170C;font-weight:800;background:linear-gradient(#A9FFCD,#3BE585 55%,#1FB866);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),0 0 16px var(--lit)}
 :root[data-palette="hex"] .btn:not(.ghost):not(.danger):not(.done):active{transform:scale(.97)}
 :root[data-palette="hex"] .bottombar .plus span{border-radius:50%;color:#04170C;background:radial-gradient(circle,#F2FFF7 8%,#7DFFB4 40%,#1FB866 78%);box-shadow:0 0 0 3px var(--chrome),0 0 0 4.5px #C3A2FF,0 0 22px var(--lit)}
@@ -2038,7 +2045,23 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 :root[data-palette="titan"] .btn:not(.ghost):not(.danger):not(.done):active{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2);transform:translateY(4px)}
 :root[data-palette="titan"] .bottombar .plus span{border-radius:50%;color:#FFFFFF;background:radial-gradient(circle,#A3131F 0 46%,#6B0B13 48% 52%,#C8202C 54%);box-shadow:0 0 0 3px #1B1516,0 0 0 5px #AEB6C2}
 
-/* ---------- Ashigaru Mode, and the three for a competition ---------- */
+/* Regen: a tide pool where everything grows back. Bubbles, a scalloped header, titles on torn tape, soft buttons. */
+:root[data-palette="regen"]{--r-sm:12px;--r:18px;--r-lg:20px;--torn:polygon(0 0,100% 0,calc(100% - 5px) 17%,100% 34%,calc(100% - 5px) 50%,100% 67%,calc(100% - 5px) 84%,100% 100%,0 100%,5px 84%,0 67%,5px 50%,0 34%,5px 17%)}
+:root[data-palette="regen"] body::before{background:linear-gradient(color-mix(in srgb,var(--neon-2) 26%,transparent),transparent 46%),radial-gradient(90% 40% at 50% 106%,color-mix(in srgb,var(--neon) 40%,transparent),transparent 74%)}
+:root[data-palette="regen"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--neon-2);opacity:.3;-webkit-mask:url(../img/bubbles.svg) 0 0/220px;mask:url(../img/bubbles.svg) 0 0/220px}
+:root[data-palette="regen"] .top::after{height:13px;background:radial-gradient(circle at 50% 0,var(--chrome) 11px,transparent 11.5px) 50% 0/24px 13px repeat-x}
+:root[data-palette="regen"] .brand{font-size:1.2rem}
+:root[data-palette="regen"] h2:not(.w-lbl){font-size:1.4rem;line-height:1.2}
+:root[data-palette="regen"] :is(.page-head,.sub-head) h1,#way-in[data-palette="regen"] h1{color:#A81457;transform:rotate(-1.4deg)}
+:root[data-palette="regen"] :is(.page-head,.sub-head) h1{font-size:1.8rem;padding:5px 24px 7px}
+:root[data-palette="regen"] .sub-head h1{font-size:1.4rem}
+:root[data-palette="regen"] :is(.page-head,.sub-head) h1::before,#way-in[data-palette="regen"] h1::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(90,60,20,.09) 0 1px,transparent 1px 5px),linear-gradient(#FBF6EB,#EBE1CE);clip-path:var(--torn)}
+:root[data-palette="regen"] :is(.btn,.subnav button,.bottombar .plus span,.chip span,.seg,.seg button){border-radius:16px}
+:root[data-palette="regen"] .btn:not(.ghost):not(.danger):not(.done),#way-in[data-palette="regen"] .btn{border:0;color:#2A0415;font-weight:800;background:linear-gradient(#FFB0D1,#FF6AAA);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(168,20,87,.35)}
+:root[data-palette="regen"] .btn:not(.ghost):not(.danger):not(.done):active{transform:scale(1.03,.94)}
+:root[data-palette="regen"] .bottombar .plus span{border-radius:47% 53% 55% 45%/55% 47% 53% 45%;color:#071518;background:radial-gradient(circle at 34% 28%,#FFFFFF 0 7%,#A8F6F1 16%,#4FD6D0 78%);box-shadow:0 0 0 3px var(--chrome)}
+
+/* ---------- Ashigaru Mode, and the four for a competition ---------- */
 .mask{display:block;fill:var(--mat);flex:none}
 .mask .b{fill:var(--neon-2)}
 .mask.contender .b{fill:var(--neon)}
@@ -2048,6 +2071,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .sam-head .w-lbl{font-size:.8rem;font-stretch:100%;color:var(--mat);margin-bottom:4px}
 .sam-days{display:flex;align-items:center;gap:10px;line-height:1.15;font-size:1.05rem;overflow-wrap:anywhere}
 .sam-days b{flex:none;font-size:3.6rem;line-height:.85;font-weight:inherit;font-variant-numeric:tabular-nums}
+:is([data-palette="hex"],[data-palette="titan"]) .sam-days b{font-size:3.1rem}
 .samurai{gap:12px}
 .samurai .sam-bring h3{font-size:1.25rem;line-height:1.2;margin:2px 0}
 .samurai .row-actions{margin-top:0}
@@ -2060,8 +2084,8 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .sam-track .on{color:var(--ink)}
 .sam-track>i{min-width:0}
 .sam-next{margin-top:-4px}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:420px}
-.modes button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 9px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font:650 .84rem/1.2 var(--font);cursor:pointer}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:480px}
+.modes button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 9px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font:650 .82rem/1.2 var(--font);cursor:pointer}
 .modes .mask{width:52px;height:52px;-webkit-mask:none;mask:none}
 .modes button[aria-checked="true"]{border-color:var(--mat);box-shadow:0 0 0 2px var(--mat)}
 .modes button[aria-checked="true"]::after{content:"✓";position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--mat);color:var(--mat-ink);font-size:.7rem;font-weight:800}
@@ -2085,7 +2109,7 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .way p:not(.sam-days){max-width:30ch;color:var(--ink)}
 .way .btn{min-width:200px;font-size:1.1rem;margin-top:6px}
 .way .link{min-height:44px;color:var(--muted)}
-#way-in:is([data-palette="hex"],[data-palette="titan"]) .btn::before,#way-in[data-palette="hex"] h1::before{display:none}
+#way-in:is([data-palette="hex"],[data-palette="titan"],[data-palette="regen"]) .btn::before,#way-in[data-palette="hex"] h1::before{display:none}
 #way-in[data-palette="hex"]{--lit:color-mix(in srgb,var(--neon) calc(100% * var(--glow-strength)),transparent)}
 #way-in[data-palette="hex"]::before{opacity:.3;-webkit-mask:url(../img/rune.svg) 50% 34%/min(150vw,700px) no-repeat;mask:url(../img/rune.svg) 50% 34%/min(150vw,700px) no-repeat}
 #way-in[data-palette="hex"] h1{padding:0;color:#E4FFEF;text-shadow:0 0 12px var(--lit),0 0 34px var(--lit)}
@@ -2093,6 +2117,11 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 #way-in[data-palette="titan"]::before{opacity:.12;-webkit-mask:url(../img/tread.svg) 0 0/40px;mask:url(../img/tread.svg) 0 0/40px}
 #way-in[data-palette="titan"] h1{padding:14px 30px 16px;color:#FFFFFF;font-size:clamp(1.7rem,8.4vw,2.7rem)}
 #way-in[data-palette="titan"] h1::before{-webkit-mask:none;mask:none}
+#way-in[data-palette="regen"]{--torn:polygon(0 0,100% 0,calc(100% - 7px) 17%,100% 34%,calc(100% - 7px) 50%,100% 67%,calc(100% - 7px) 84%,100% 100%,0 100%,7px 84%,0 67%,7px 50%,0 34%,7px 17%)}
+#way-in[data-palette="regen"]::before{background:var(--neon-2);opacity:.3;-webkit-mask:url(../img/bubbles.svg) 0 0/220px;mask:url(../img/bubbles.svg) 0 0/220px}
+#way-in[data-palette="regen"] h1{padding:10px 34px 14px}
+#way-in[data-palette="regen"] h1::before{-webkit-mask:none;mask:none}
+#way-in[data-palette="regen"] .btn{border-radius:16px}
 .way .modes{margin-top:4px}
 .way .modes .mask{width:44px;height:44px;animation:none;filter:none}
 @media (prefers-reduced-motion:no-preference){

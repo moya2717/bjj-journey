@@ -112,8 +112,8 @@ export const power = () => cached('power ' + today(), () => {
 
 // Each belongs to an arc and counts up to `goal`. `log` is what counts, as dates, or [date, amount] where one entry
 // can be worth more than one. `one` and `many` say what's counted.
-export const ARCS = { training: 'Training arc', rest: 'Rest arc', technique: 'Technique arc', spirit: 'Comeback arc', arena: 'Tournament arc', study: 'Spellbook arc', iron: 'Iron arc' }
-export const ARC_THEME = { study: 'hex', iron: 'titan' } // these two wear a theme's colors and come first in it
+export const ARCS = { training: 'Training arc', rest: 'Healing arc', technique: 'Technique arc', spirit: 'Comeback arc', arena: 'Tournament arc', study: 'Spellbook arc', iron: 'Iron arc' }
+export const ARC_THEME = { rest: 'regen', study: 'hex', iron: 'titan' } // these wear a theme's colors and come first in it
 const days = is => () => uniq(everything().filter(is).map(x => x.date))
 const isClass = x => x.kind === 'session'
 const every = (list, f) => list.filter(f).map(x => x.date)
@@ -139,6 +139,11 @@ const paidBack = () => opponents().flatMap(o => { const by = new Set(), out = []
 const restedBefore = () => [...doneRaces(), ...S.profile.tournaments.filter(t => t.date && t.date < today())].filter(e => trainedDays()[0] < e.date && !trainedDays().includes(shift(e.date, -1))).map(e => e.date)
 const bothInAYear = () => comps().flatMap(t => { const r = doneRaces().filter(r => r.date.slice(0, 4) === t.date.slice(0, 4)).map(r => r.date).sort()[0]; return r ? [r > t.date ? r : t.date] : [] })
 const beaten = () => LADDER.flatMap(p => { const won = (S.settings.simLog || []).find(r => r.who === p.id && r.result === 'win'); return won ? [won.date] : (S.settings.simBeaten || []).includes(p.id) ? [''] : [] })
+// Resting and coming back. Being hurt earns nothing: a healed injury only opens the same easy week that a holiday
+// does, once, and it doesn't matter how long it took.
+const gentleDays = () => uniq(everything().filter(x => GENTLE.includes(x.type)).map(x => x.date)).filter(d => !trainedDays().includes(d))
+const twoOff = () => trainedDays().filter((d, i, all) => i && shift(all[i - 1], 2) < d).map(d => shift(d, -1))
+const easedBack = () => [...returns(), ...S.injury.map(i => i.endDate).filter(Boolean)].map(d => [d, shift(d, 6)]).filter(([from, to]) => to < today() && trainedDays().filter(d => d >= from && d <= to).length <= 3).map(([, to]) => to)
 // Studying off the mat: notes from a video, a quiz, a situation thought through or a lesson from your instructor.
 const quizzes = () => S.settings.quizLog || []
 const doneLessons = () => S.lesson.filter(l => l.done && l.done <= today())
@@ -170,6 +175,10 @@ export const FEATS = {
   calm: ['rest', 'Calm Before the Bell', 1, 'time', 'Take the day before a race or a competition off.', restedBefore],
   tide: ['rest', 'Low Tide', 3, 'lighter week', 'Three lighter weeks after steady ones. That’s when the work sinks in.', lighterWeeks],
   back: ['rest', 'The Return', 1, 'time', 'Come back after two weeks or more away.', returns],
+  ease: ['rest', 'Ease Back In', 1, 'week', 'Three training days or fewer in your first week back, after time away or once something has healed.', easedBack],
+  gentle: ['rest', 'Soft Day', 10, 'gentle day', 'Ten days with only yoga, mobility or recovery on them.', gentleDays],
+  down: ['rest', 'Two Days Down', 5, 'time', 'Take two days off in a row, five times.', twoOff],
+  regrown: ['rest', 'Fully Regrown', 40, 'week', 'Forty weeks you trained in and still took a real day off.', () => powerWeeks().filter(w => w.rested).map(w => w.to)],
 
   pages: ['technique', 'Ten Pages', 10, 'move', 'Drill or land ten different moves.', () => every(firstTimes(), past)],
   library: ['technique', 'Fifty Pages', 50, 'move', 'Drill or land fifty different moves.', () => every(firstTimes(), past)],

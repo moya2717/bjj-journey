@@ -15,15 +15,16 @@ const day = d => parseD(d).toLocaleDateString(undefined, { month: 'short', day: 
 // ---------- The badges: a shape for each arc and a drawing of its own for each achievement ----------
 
 const SHAPES = {
-  training: 'M32 3l25 14.500v29L32 61 7 46.500v-29z', rest: 'M32 4a28 28 0 1 0 0 56 28 28 0 0 0 0-56z', technique: 'M32 2l30 30-30 30L2 32z',
+  training: 'M32 3l25 14.500v29L32 61 7 46.500v-29z', rest: 'M32 61C12 46 2 34 2 20 2 10 10 3 19 3c6 0 10 3 13 8 3-5 7-8 13-8 9 0 17 7 17 17 0 14-10 26-30 41z', technique: 'M32 2l30 30-30 30L2 32z',
   spirit: 'M32 2c5 10 25 17 25 36a25 25 0 0 1-50 0C7 27 15 22 18 13c4 3 6 6 7 10 5-5 8-12 7-21z', arena: 'M8 5h48v32c0 12-12 20-24 25C20 57 8 49 8 37z',
   study: 'M32 1l8.5 10.5L54 10l-1.5 13.5L63 32l-10.5 8.5L54 54l-13.5-1.5L32 63l-8.5-10.5L10 54l1.5-13.5L1 32l10.5-8.5L10 10l13.5 1.5z', iron: 'M19 1h26l4 15c8 5 13 12 13 21 0 8-4 14-9 18v7H11v-7C6 51 2 45 2 37c0-9 5-16 13-21zM25 7l-2 7h18l-2-7z',
 }
-const LOW = { spirit: 22, iron: 22 } // where a shape is widest below its middle, the drawing sits lower
+const TOP = { spirit: 22, iron: 22, rest: 12 } // how far down the drawing sits, in a shape that isn't widest in the middle
 const ART = {
   first: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5 10l2 2M19 10l-2 2', hundred: '100', road: 'M4 9c2 2 4 1 5 0l5 4c3 1 6 1 6 4H4zM11 10.500l-1.500 2M13.500 12.500l-1.500 2', far: 'M6 20c7 0 0-8 6-8s0-8 6-8M4.500 20h3M16.500 4h3',
   heavy: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10', rounds: 'M12 21a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15zM12 10v4l2.500 1.500M10 3h4', three: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', gauge: 'M4 17a8 8 0 0 1 16 0M12 17l8-9M17 5l3 3 1-4',
   recharge: 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z', calm: 'M6 16c2-2 1-9 6-9s4 7 6 9zM10 19a2 2 0 0 0 4 0M12 4v3', tide: 'M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0', back: 'M5 13a7 7 0 1 0 2-5.500M5 4v5h5',
+  ease: 'M12 21v-9M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 15c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z', gentle: 'M12 19.5c-5 0-8.5-3-9.5-7.5 3 0 5 .8 6.2 2.2C7.8 10.5 9.5 7 12 5c2.5 2 4.2 5.5 3.3 9.2 1.2-1.4 3.2-2.2 6.2-2.2-1 4.5-4.5 7.5-9.5 7.5z', down: 'M8.5 5v14M15.5 5v14', regrown: 'M20 12a8 8 0 1 1-3-6.2M17.5 2v4.2h-4.2M12 8.5v7M8.5 12h7',
   pages: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13', library: 'M5 4v16M5 4h4v16H5M9 7h4v13H9M13.500 8l4-1 3 12.500-4 1z', sides: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 3v18M4 7.500l16 9M20 7.500l-16 9', combo: 'M5 5l3 6-3 1 4 7M12 4l3 6-3 1 3 6M18 7l2 5-2 1 2 5',
   signature: 'M3 18c4-9 6-13 8-13s-2 11 1 11 3-6 5-6 1 5 4 4M4 21h15', secret: 'M12 4c5 0 7 3 7 7 0 5-4 9-7 9s-7-4-7-9c0-4 2-7 7-7zM8 11h3M13 11h3M10 16h4', finish: 'M12 2.500l2 6 6-1.500-4 5 4 5-6-1.500-2 6-2-6L4 17l4-5-4-5 6 1.500z',
   miss: 'M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4M14 4h6v6', last: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM8.500 12l2.500 2.500 4.500-5', eight: '8', slip: 'M11 4H5v16h6M10 12h10M16 8l4 4-4 4',
@@ -35,7 +36,7 @@ const ART = {
 }
 const badge = f => {
   const art = ART[f.id], shape = SHAPES[f.arc], theme = ARC_THEME[f.arc]
-  return `<svg class="badge ${f.got ? 'got' : ''}" ${theme ? `data-palette="${theme}" ${S.settings.finish === 'matte' ? 'data-finish="matte"' : ''}` : ''} viewBox="0 0 64 64" fill-rule="evenodd" aria-hidden="true"><path d="${shape}"/><path class="rim" d="${shape}" transform="translate(4.500 4.500) scale(.86)"/>${/^\d+$/.test(art) ? `<text x="32" y="${art.length > 1 ? 39 : 43}" font-size="${art.length > 1 ? 19 : 30}">${art}</text>` : `<g transform="translate(17 ${LOW[f.arc] || 17}) scale(1.25)"><path class="art" d="${art}"/></g>`}</svg>`
+  return `<svg class="badge ${f.got ? 'got' : ''}" ${theme ? `data-palette="${theme}" ${S.settings.finish === 'matte' ? 'data-finish="matte"' : ''}` : ''} viewBox="0 0 64 64" fill-rule="evenodd" aria-hidden="true"><path d="${shape}"/><path class="rim" d="${shape}" transform="translate(4.500 4.500) scale(.86)"/>${/^\d+$/.test(art) ? `<text x="32" y="${art.length > 1 ? 39 : 43}" font-size="${art.length > 1 ? 19 : 30}">${art}</text>` : `<g transform="translate(17 ${TOP[f.arc] || 17}) scale(1.25)"><path class="art" d="${art}"/></g>`}</svg>`
 }
 
 // ---------- On your fighter's card ----------
