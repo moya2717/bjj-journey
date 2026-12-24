@@ -1,7 +1,5 @@
 import { S } from './store.js'
-import { BELT_LOOK } from './vocab.js'
 import { esc, fmtDateLong, isoDate, pct, today, weekStart } from './util.js'
-import { rankName } from './model.js'
 
 // Every value in a chart can be read: tap or click its mark, or Tab to it and press Enter. A mark
 // carries its text in data-tip and the handler at the end of this file shows it in a callout.

@@ -87,6 +87,8 @@ function stamp(rec) {
 
 export const save = rec => saveMany([rec])
 export const saveMany = recs => write(recs.map(stamp))
+export const saveSettings = patch => save({ ...S.settings, ...patch })
+export const saveProfile = patch => save({ ...S.profile, ...patch, id: 'profile_main', kind: 'profile', example: false })
 // Writes records as they are, keeping their own dates: for restores and for details filled in
 // from Garmin, so neither one ever looks newer than something you typed.
 export const keepMany = recs => write(recs)

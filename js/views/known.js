@@ -1,6 +1,6 @@
 // My game from what you already know: a few taps once, then your go-to from each main spot, in order.
 // The questions and where the answers live are in ../known.js; what counts as a go-to is in ../gameplan.js.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { $, esc, toast } from '../util.js'
 import { techById } from '../model.js'
 import { findMove } from '../picker.js'
@@ -73,7 +73,7 @@ async function keep(fd, spots) {
   const old = S.settings.goTos || {}, which = fd.get('which'), guard = which ? which.replace('none', '') : old.guard || '', picks = { ...old.picks }
   if (guard !== (old.guard || '')) delete picks.guard
   spots.forEach(({ id }) => { const pick = id === 'guard' && which === 'none' ? 'none' : fd.get(id); if (pick) picks[id] = pick === 'none' ? '' : pick })
-  await save({ ...S.settings, goTos: { guard, picks } })
+  await saveSettings({ goTos: { guard, picks } })
   return Object.keys(picks).length
 }
 
@@ -87,5 +87,5 @@ function showStart() {
 
 export const actions = {
   'known-ask': () => { askKnown(); return false },
-  'known-later': () => { save({ ...S.settings, goTos: { picks: {} } }); toast('It stays in My game, under Your go-tos') },
+  'known-later': () => { saveSettings({ goTos: { picks: {} } }); toast('It stays in My game, under Your go-tos') },
 }

@@ -1,18 +1,17 @@
 // Weekly review: the week filled in from your log, open coach questions, and one focus for next week.
-import { S, save } from '../store.js'
+import { S, save, saveSettings } from '../store.js'
 import { loadPlan } from '../loadplan.js'
 import { nextRange } from './loadplan.js'
 import { $, esc, fmtDate, isoDate, parseD, hrs, pct, plural, toast, today, trunc } from '../util.js'
 import { field, openSheet } from '../sheet.js'
 import { fmtDist } from '../load.js'
 import { logMode } from '../model.js'
-import { fold } from './hub.js'
+import { figure, fold } from './hub.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { focusBlock, weekLine } from '../focus.js'
 import { spotOf } from '../classnotes.js'
 import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
 
-const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
 const moveList = list => list.length ? `<ul class="list">${list.map(m => `<li class="move-line"><span>${esc(m.tech.name)}</span><span class="muted">× ${m.n}</span></li>`).join('')}</ul>` : '<p class="small muted">None logged this week.</p>'
 
 // The week at a glance and the one job (pick next week's focus) up top; the detail folds away.
@@ -93,17 +92,17 @@ export const actions = {
     const own = $('#wf-own').value.trim(), pick = ideas[+document.querySelector('[name=wf]:checked')?.value]
     const f = own ? { text: own, techId: '', seqId: '' } : pick
     if (!f) { toast('Pick a focus or write your own.'); return false }
-    save({ ...S.settings, weekFocus: { text: f.text, goalId: f.goalId || '', techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
+    saveSettings({ weekFocus: { text: f.text, goalId: f.goalId || '', techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
     toast('Focus saved. Home shows it all week.')
   },
   // Pick something from Today's focus as the plan for your next session log.
   'plan-focus': el => {
     const f = todaysFocus()[+el.dataset.i]
     if (!f) return
-    save({ ...S.settings, nextPlan: { text: f.text, techId: f.techId || '', seqId: f.seqId || '', k: f.k || spotOf(f.at), cause: f.cause || '' } })
+    saveSettings({ nextPlan: { text: f.text, techId: f.techId || '', seqId: f.seqId || '', k: f.k || spotOf(f.at), cause: f.cause || '' } })
     toast('Planned. It’s filled in when you log your next session.')
   },
-  'clear-plan': () => { save({ ...S.settings, nextPlan: null }) },
+  'clear-plan': () => { saveSettings({ nextPlan: null }) },
   'coach-answer': el => {
     const s = S.session.find(x => x.id === el.dataset.id)
     if (!s) return

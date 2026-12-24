@@ -4,7 +4,7 @@
 // a class you logged keeps your words and gains its heart rate, anything you didn't log becomes an entry.
 // An activity is known by the second it started, so the same file can come in as often as you like. The two
 // files can round that second differently, so a near miss with the same length is the same activity too.
-import { S, cached, keepMany, removeMany, save, saveMany } from './store.js'
+import { cached, keepMany, removeMany, S, saveMany, saveSettings } from './store.js'
 import { parseCSV, parseDate, parseTime, parseType } from './importer.js'
 import { byDateDesc } from './util.js'
 
@@ -159,7 +159,7 @@ export async function importGarmin(plan, { unit: fileUnit = 'mi', classType = us
   const batch = Date.now(), unit = plan.fresh.concat(plan.fills.map(p => p.g)).find(g => g.unit)?.unit || fileUnit
   await keepMany(plan.fills.map(({ x, g }) => fill(x, g, detailsOf(g, batch), g.unit || fileUnit)))
   await saveMany(plan.fresh.map(g => entry(g, { ...detailsOf(g, batch), ...(apart.has(g.key) ? { apart: true } : {}) }, g.unit || fileUnit, classType)))
-  await save({ ...S.settings, distUnit: S.settings.distUnit || unit, ...(answers ? { garminTypes: { ...S.settings.garminTypes, ...answers } } : {}) })
+  await saveSettings({ distUnit: S.settings.distUnit || unit, ...(answers ? { garminTypes: { ...S.settings.garminTypes, ...answers } } : {}) })
   return { fresh: plan.fresh.length, fills: plan.fills.length }
 }
 
@@ -193,7 +193,7 @@ export async function tidyGarmin() {
 }
 
 // A deleted activity stays deleted, even though next week's file lists it again.
-export const forgetGarmin = rec => rec.garmin && save({ ...S.settings, garminSkip: [...(S.settings.garminSkip || []), rec.garmin.key] })
+export const forgetGarmin = rec => rec.garmin && saveSettings({ garminSkip: [...(S.settings.garminSkip || []), rec.garmin.key] })
 
 const newestBatch = () => Math.max(0, ...everything().map(x => x.garmin?.batch || 0))
 export const lastGarmin = () => { const batch = newestBatch(); return batch ? { batch, n: everything().filter(x => x.garmin?.batch === batch).length } : null }

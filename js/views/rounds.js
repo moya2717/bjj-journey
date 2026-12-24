@@ -4,7 +4,7 @@
 import { S, saveMany, remove } from '../store.js'
 import { BELTS, POSITIONS, SIZES } from '../vocab.js'
 import { $, byDateDesc, cap, esc, fmtDateLong, newId, pct, plural, toast, today } from '../util.js'
-import { field, selectEl, openSheet } from '../sheet.js'
+import { classSelect, field, openSheet, selectEl } from '../sheet.js'
 import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
 import { describeBox } from '../describe.js'
 import { logMode, partnerProfile } from '../model.js'
@@ -123,10 +123,9 @@ function roundForm(id, preset = {}) {
   if (!g) return
   // A game of your own needs its goals, so it always opens in full.
   const mode = logMode() === 'simple' && GAMES[g.game] ? 'simple' : 'detailed'
-  const sessions = [{ value: '', label: 'Not linked' }, ...[...S.session].sort(byDateDesc).slice(0, 60).map(s => ({ value: s.id, label: fmtDateLong(s.date) + ', ' + s.type }))]
   openSheet(id ? 'Edit positional round' : 'Positional round', `<div class="log-form" data-mode="${mode}">
     <p class="hint">A sparring game: both start in one spot, each with a goal. Reset whenever someone scores, and tap who did.</p>
-    <div class="grid2">${field('Date', `<input type="date" name="date" value="${esc(g.date)}" required>`)}<span data-detail-only>${field('Session', selectEl('sessionId', sessions, g.sessionId, 'data-session'))}</span></div>
+    <div class="grid2">${field('Date', `<input type="date" name="date" value="${esc(g.date)}" required>`)}<span data-detail-only>${field('Session', classSelect(g.sessionId))}</span></div>
     ${roundFields('', g)}
     ${partnerDatalist()}</div>
     <p class="form-error" id="form-error"></p>`, {
@@ -134,7 +133,6 @@ function roundForm(id, preset = {}) {
     onDelete: id ? () => remove(g) : null,
     onMount: form => {
       wireRounds(form)
-      $('[data-session]', form).addEventListener('change', e => { const s = S.session.find(x => x.id === e.target.value); if (s) form.elements.date.value = s.date })
     },
     onSubmit: (fd, form) => {
       const date = fd.get('date'), r = readRound(fd, $('[data-round]', form))

@@ -1,4 +1,4 @@
-import { KINDS, S, allPhotos, allRecords, keepMany, putPhotos, save } from './store.js'
+import { allPhotos, allRecords, keepMany, KINDS, putPhotos, saveSettings } from './store.js'
 import { tidyGarmin } from './garmin.js'
 import { today } from './util.js'
 import { isZip, makeZip, readZip } from './zip.js'
@@ -24,7 +24,7 @@ export async function exportBackup() {
   ])
   const file = new File([zip], `ElMoyaFitnessApp-backup-${today()}.zip`, { type: 'application/zip' })
   if (!await shareFile(file, 'ElMoyaFitnessApp backup')) return false
-  await save({ ...S.settings, lastBackup: today() })
+  await saveSettings({ lastBackup: today() })
   return true
 }
 

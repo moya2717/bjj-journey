@@ -1,5 +1,5 @@
 // Compete: prepare for the next tournament, then log every match afterward.
-import { S, save } from '../store.js'
+import { S, saveProfile } from '../store.js'
 import { UI } from '../ui.js'
 import { PLACES } from '../vocab.js'
 import { $, $$, byDateAsc, daysAgo, daysBetween, esc, fmtDate, fmtDateLong, newId, pct, plural, posRole, today } from '../util.js'
@@ -25,7 +25,6 @@ const PREP = [
 
 const METHODS = ['Submission', 'Points', 'Advantages', 'Penalties', 'Referee decision', 'Disqualification']
 
-const saveProfile = patch => save({ ...S.profile, ...patch, id: 'profile_main', kind: 'profile', example: false })
 const saveTournament = t => saveProfile({ tournaments: S.profile.tournaments.some(x => x.id === t.id) ? S.profile.tournaments.map(x => x.id === t.id ? t : x) : [...S.profile.tournaments, t] })
 const tournamentById = id => S.profile.tournaments.find(t => t.id === id)
 

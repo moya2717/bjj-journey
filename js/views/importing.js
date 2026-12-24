@@ -2,7 +2,7 @@
 // Re-importing fills in what an earlier import missed without duplicating anything
 // or overwriting changes you've made since.
 
-import { S, save, saveMany } from '../store.js'
+import { S, save, saveMany, saveProfile } from '../store.js'
 import { esc, fmtDate, hrs, newId, plural, slug, sum, toast, today } from '../util.js'
 import { openSheet } from '../sheet.js'
 import { allTechs, rankName, techById } from '../model.js'
@@ -112,27 +112,23 @@ export async function previewImport(files) {
     onSubmit: async () => {
       if (!anything) return
       toast('Importing…')
-      if (profilePlan) await save({ ...S.profile, ...profilePlan.patch, promotions: [...S.profile.promotions, ...profilePlan.promotions], id: 'profile_main', kind: 'profile', example: false })
+      if (profilePlan) await saveProfile({ ...profilePlan.patch, promotions: [...S.profile.promotions, ...profilePlan.promotions] })
       const records = new Map([...updates, ...fresh, ...techRecords].map(r => [r.id, r]))
-      const recordFor = (id, fallback) => records.get(id) || { ...fallback() }
+      // Adds the photos a record doesn't have yet, and says how many that was.
+      const attach = async (rec, list) => {
+        const todo = list.filter(m => !alreadyIn(rec)(m))
+        if (!todo.length) return 0
+        const ids = await addPhotos(await Promise.all(todo.map(m => m.blob())))
+        records.set(rec.id, { ...rec, photos: [...(rec.photos || []), ...ids], mediaNames: [...(rec.mediaNames || []), ...todo.map(m => m.name)] })
+        return ids.length
+      }
 
       let done = 0
       for (const [id, list] of plan.sessions) {
-        const rec = recordFor(id, () => sessionsAfter.find(s => s.id === id))
-        const todo = list.filter(m => !alreadyIn(rec)(m))
-        if (!todo.length) continue
-        const ids = await addPhotos(await Promise.all(todo.map(m => m.blob())))
-        records.set(id, { ...rec, photos: [...(rec.photos || []), ...ids], mediaNames: [...(rec.mediaNames || []), ...todo.map(m => m.name)] })
-        done += ids.length
-        toast(`Importing photos… ${done} of ${newPhotos}`)
+        const added = await attach(records.get(id) || sessionsAfter.find(s => s.id === id), list)
+        if (added) toast(`Importing photos… ${done += added} of ${newPhotos}`)
       }
-      for (const [id, list] of plan.techs) {
-        const rec = recordFor(id, () => S.tech.find(t => t.id === id) || { id, kind: 'tech' })
-        const todo = list.filter(m => !alreadyIn(rec)(m))
-        if (!todo.length) continue
-        const ids = await addPhotos(await Promise.all(todo.map(m => m.blob())))
-        records.set(id, { ...rec, photos: [...(rec.photos || []), ...ids], mediaNames: [...(rec.mediaNames || []), ...todo.map(m => m.name)] })
-      }
+      for (const [id, list] of plan.techs) await attach(records.get(id) || S.tech.find(t => t.id === id) || { id, kind: 'tech' }, list)
       if (plan.profile && !(S.profile.mediaNames || []).includes(plan.profile.name)) {
         const [photo] = await addPhotos([await plan.profile.blob()])
         if (photo) await save({ ...S.profile, photo, mediaNames: [...(S.profile.mediaNames || []), plan.profile.name] })

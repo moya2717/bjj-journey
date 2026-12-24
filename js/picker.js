@@ -5,7 +5,7 @@
 // to where that move lands (the Live roll game's transitions), so the likely next moves are on screen.
 // One box holds everything you say about a roll's moves: the chain, plus the ones you only counted (loose).
 // The round board (board.js) shows and counts the two together, so nothing is ever entered twice.
-import { S, cached, save } from './store.js'
+import { cached, S, save, saveSettings } from './store.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from './vocab.js'
 import { $, byDateDesc, esc, fmtDate, today, toast, topKeys } from './util.js'
 import { MOVE_OUTCOMES, allTechs, looseMoves, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
@@ -281,7 +281,7 @@ function unsureHtml(state) {
 
 // The describer's words for your moves: a phrase you corrected → the move you meant. Kept with your settings, so backups carry it.
 export function learnWord(phrase, techId) {
-  if (phrase && techId && S.settings.moveWords?.[phrase] !== techId) save({ ...S.settings, moveWords: { ...S.settings.moveWords, [phrase]: techId } })
+  if (phrase && techId && S.settings.moveWords?.[phrase] !== techId) saveSettings({ moveWords: { ...S.settings.moveWords, [phrase]: techId } })
 }
 
 // prefix names the roll in a form with several ("r0_"); hint is the position to suggest first.

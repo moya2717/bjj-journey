@@ -1,7 +1,7 @@
 // Rolls → Opponents: everyone you've named, your nemesis first. Each one's page opens on a scouting
 // brief from your own rolls, then your record and form, the story roll by roll, and your notes.
 // A profile adds belt, size, style, a photo, a rival flag and notes; names without one still work.
-import { S, remove, save, saveMany } from '../store.js'
+import { remove, S, save, saveMany, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { BELTS, RANKS, RESULTS, SIZES, STYLES } from '../vocab.js'
 import { lower, $, byDateDesc, esc, fmtDate, fmtDateLong, newId, plural, toast, today } from '../util.js'
@@ -212,7 +212,7 @@ export const actions = {
   'pin-nemesis': el => {
     const o = opponent(el.dataset.key)
     if (!o) return
-    save({ ...S.settings, nemesis: o.nemesis ? '-' : o.key })
+    saveSettings({ nemesis: o.nemesis ? '-' : o.key })
     toast(o.nemesis ? `${o.name} is off the hook` : `${o.name} is your nemesis now`)
   },
   'partner-filter': el => { UI.partnerFilter = el.dataset.k },

@@ -1,5 +1,5 @@
 // Learn → Focus: the position you're staying with, what to do there today, and ways to practice it.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { $, esc, fmtDate, pct, plural, toast, today } from '../util.js'
 import { field, openSheet, radioChips, selectEl } from '../sheet.js'
@@ -8,7 +8,7 @@ import { PHASES } from '../gameplan.js'
 import { GAME_MAPS } from '../maps.js'
 import { OBJECTIVES } from '../objectives.js'
 import { thisWeek } from '../scenarios.js'
-import { tile } from './hub.js'
+import { figure, tile } from './hub.js'
 import { posMap } from './posmap.js'
 import { nextPlan, todaysFocus } from '../loop.js'
 import { coachTip } from './classnotes.js'
@@ -48,10 +48,10 @@ const practice = title => `<h2 class="section-title">${title}</h2>
 function progress(b) {
   const p = focusProgress(b)
   return `<section class="panel"><h2>Since ${fmtDate(b.from)}</h2><div class="figures tight">
-    <div class="figure"><div class="big">${p.solid}<small>/${b.goals.length}</small></div><div class="lbl">objectives you can do against a resisting partner</div></div>
-    <div class="figure"><div class="big">${p.classes}</div><div class="lbl">${p.classes === 1 ? 'class' : 'classes'}</div></div>
-    ${p.rolls ? `<div class="figure"><div class="big">${pct(p.now)}</div><div class="lbl">of ${plural(p.rolls, 'roll')} from here went your way${p.was == null ? '' : `, ${pct(p.was)} before`}</div></div>` : ''}
-    ${p.tries ? `<div class="figure"><div class="big">${p.wins}<small>/${p.tries}</small></div><div class="lbl">goes you scored in rounds</div></div>` : ''}
+    ${figure(`${p.solid}<small>/${b.goals.length}</small>`, 'objectives you can do against a resisting partner')}
+    ${figure(p.classes, p.classes === 1 ? 'class' : 'classes')}
+    ${p.rolls ? figure(pct(p.now), `of ${plural(p.rolls, 'roll')} from here went your way${p.was == null ? '' : `, ${pct(p.was)} before`}`) : ''}
+    ${p.tries ? figure(`${p.wins}<small>/${p.tries}</small>`, 'goes you scored in rounds') : ''}
   </div></section>`
 }
 
@@ -78,7 +78,7 @@ function focusForm(k) {
     submitLabel: 'Start',
     onSubmit: fd => {
       const pick = fd.get('k'), weeks = +fd.get('weeks') || 3, same = pick === now?.k && !focusBlock()?.over
-      save({ ...S.settings, focus: { k: pick, from: same ? now.from : today(), weeks }, ...(same ? {} : ended(now)) })
+      saveSettings({ focus: { k: pick, from: same ? now.from : today(), weeks }, ...(same ? {} : ended(now)) })
       toast(same ? 'Focus updated' : `${focusName(pick)} for ${plural(weeks, 'week')}`)
       UI.view = 'focus'
       scrollTo(0, 0)
@@ -91,8 +91,8 @@ const ended = f => ({ weekFocus: null, gameFocus: null, ...(f ? { focusLog: [...
 
 export const actions = {
   'focus-edit': el => { focusForm(el.dataset.k); return false },
-  'focus-extend': () => { save({ ...S.settings, focus: { ...S.settings.focus, weeks: Math.round(focusBlock().days / 7) + 1 } }); toast('One more week') },
-  'focus-clear': () => { $('#sheet [data-close]').click(); save({ ...S.settings, focus: null, ...ended(S.settings.focus) }) },
+  'focus-extend': () => { saveSettings({ focus: { ...S.settings.focus, weeks: Math.round(focusBlock().days / 7) + 1 } }); toast('One more week') },
+  'focus-clear': () => { $('#sheet [data-close]').click(); saveSettings({ focus: null, ...ended(S.settings.focus) }) },
   // Live roll starts from your focus, unless you're in the middle of one.
   'focus-roll': () => { const k = S.settings.focus?.k; if (k && !UI.sim) UI.simSetup = { start: k, partner: 'even' }; UI.view = 'sim'; scrollTo(0, 0) },
   // Quiz on your own sequence from here, else a ready-made map from here, else everything.

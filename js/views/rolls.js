@@ -2,7 +2,7 @@ import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { POSITIONS, RESULTS } from '../vocab.js'
 import { $, byDateDesc, esc, fmtDate, fmtDateLong, newId, posRole, toast, today } from '../util.js'
-import { ask, askOneByOne, field, selectEl, techSelect, openSheet, wireUntoggle } from '../sheet.js'
+import { ask, askOneByOne, classSelect, field, openSheet, selectEl, techSelect, wireUntoggle } from '../sheet.js'
 import { more, subOf } from './hub.js'
 import { opponentList, opponentStory } from './opponents.js'
 import { movesPanel } from './coach.js'
@@ -107,7 +107,6 @@ function rollForm(id, preset = {}) {
   // From a class whose rounds you tapped, it starts with which one. The ones you've told about are done.
   const told = session ? S.roll.filter(x => x.sessionId === session.id).map(x => x.round) : []
   const rounds = !id && session ? roundResults(session).map((result, i) => ({ n: i + 1, result })).filter(x => x.result && !told.includes(x.n)) : []
-  const sessionOptions = [{ value: '', label: 'Not linked' }, ...[...S.session].sort(byDateDesc).slice(0, 60).map(s => ({ value: s.id, label: fmtDateLong(s.date) + ', ' + s.type }))]
   // Simple mode folds the position, moves and what to try away, and opens them when a roll already has some.
   const simple = logMode() === 'simple', detailed = id && (r.position || r.tryNext || r.seqId || r.techId || r.styles?.length)
   const tell = tellFields('', r, { hint: last?.position, note: id ? noteFor(r) : '', went: resultChips('result', r.result) })
@@ -119,7 +118,7 @@ function rollForm(id, preset = {}) {
     ${rounds.length ? ask('round', `<fieldset><legend>Which round was it?</legend><div class="chips">${rounds.map(x => `<label class="chip"><input type="radio" name="round" value="${x.n}" data-result="${x.result}"><span>Round ${x.n} <span class="chip-hint">${TAPS[x.result].toLowerCase()}</span></span></label>`).join('')}</div></fieldset>`) : ''}
     ${tell.moves}${tell.went}${tell.rest}${simple ? tell.who + tell.why : tell.who + tell.where + tell.why + tell.next}
     ${simple ? `<details class="more" ${detailed ? 'open' : ''}><summary>Add more detail <span class="hint">position, moves, what to try next</span></summary><div>${tell.where}${tell.next}${tell.more}</div></details>` : tell.more}
-    ${ask('when', `<div class="grid2">${field('Date', `<input type="date" name="date" id="r-date" value="${esc(r.date)}" required>`)}${field('Class', selectEl('sessionId', sessionOptions, r.sessionId, 'id="r-session"'))}</div>`)}
+    ${ask('when', `<div class="grid2">${field('Date', `<input type="date" name="date" id="r-date" value="${esc(r.date)}" required>`)}${field('Class', classSelect(r.sessionId))}</div>`)}
     ${partnerDatalist()}
     <p class="form-error" id="form-error"></p>`, {
     submitLabel: id ? 'Save changes' : 'Save roll',
@@ -127,7 +126,6 @@ function rollForm(id, preset = {}) {
     onMount: form => {
       wireTell(form)
       wireUntoggle(form)
-      $('#r-session', form).addEventListener('change', e => { const s = S.session.find(x => x.id === e.target.value); if (s) form.elements.date.value = s.date })
       form.addEventListener('change', e => {
         const result = e.target.name === 'round' && $(`input[name="result"][value="${e.target.dataset.result}"]`, form)
         if (result) { result.checked = true; result.dispatchEvent(new Event('change', { bubbles: true })) }

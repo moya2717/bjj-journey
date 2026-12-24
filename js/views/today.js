@@ -1,5 +1,5 @@
 // The BJJ card on Home: the one thing to bring to your next class, and how hard to go. Plus your races.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { $, byDateAsc, daysBetween, esc, fmtDate, newId, plural, toast, today } from '../util.js'
 import { field, openSheet, radioChips } from '../sheet.js'
 import { nextPlan, todaysFocus } from '../loop.js'
@@ -45,7 +45,7 @@ export function racesList() {
 function raceForm(id) {
   const r = id ? races().find(x => x.id === id) : { distance: '10K', date: '', name: '' }
   if (!r) return
-  const keep = list => save({ ...S.settings, races: list })
+  const keep = list => saveSettings({ races: list })
   openSheet(id ? 'Edit race' : 'Add a race', `
     <fieldset><legend>Distance</legend>${radioChips('distance', RACES, r.distance)}</fieldset>
     ${field('Date', `<input type="date" name="date" value="${esc(r.date)}" required>`)}
@@ -67,6 +67,6 @@ export const actions = {
   // How you slept and your energy, from Home's question. Saved for today only.
   'checkin': el => {
     const c = S.settings.checkin?.date === today() ? S.settings.checkin : { date: today() }, k = el.dataset.k
-    save({ ...S.settings, checkin: { ...c, [k]: c[k] === el.dataset.v ? '' : el.dataset.v } })
+    saveSettings({ checkin: { ...c, [k]: c[k] === el.dataset.v ? '' : el.dataset.v } })
   },
 }

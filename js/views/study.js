@@ -11,7 +11,7 @@ import { toSeconds } from '../videos.js'
 import { ANSWERS, PER_WEEK, scenarioLog, thisWeek } from '../scenarios.js'
 import { hydratePhotos } from '../photos.js'
 import { masteryButton } from './library.js'
-import { fold, more } from './hub.js'
+import { figure, fold, more } from './hub.js'
 import { cuesOn } from '../classnotes.js'
 import { coachCues } from './classnotes.js'
 
@@ -36,8 +36,8 @@ function scenarioIntro() {
   const head = `<h2>Scenario review</h2><p class="small muted" style="margin:-6px 0 12px;max-width:70ch">Up to ${PER_WEEK} situations a week, your focus position first. Picture what you’d do, then check it against your notes and fixes.</p>`
   if (!left.length && !done && !S.roll.length) return head + '<p class="muted">Pick a focus position, or log a few rolls that went wrong. Your situations are built from them.</p>'
   return head + `<div class="figures">
-      <div class="figure"><div class="big">${left.length}</div><div class="lbl">left this week</div></div>
-      <div class="figure"><div class="big">${done}</div><div class="lbl">done this week</div></div>
+      ${figure(left.length, 'left this week')}
+      ${figure(done, 'done this week')}
     </div>
     ${left.length ? `<button class="btn" data-act="scenario-start">Start scenarios</button>`
       : `<p>${done ? 'That’s this week done. New scenarios come on Monday.' : 'Nothing to review right now. Rolls that break down and experiments you plan turn into scenarios.'}</p>`}`

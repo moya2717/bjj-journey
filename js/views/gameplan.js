@@ -1,6 +1,6 @@
 // Game plan: your whole game as one outline, by phase, with the gaps first. Each gap gets one-tap
 // ways to close it: a focus for your next class, a sequence to map, or a video to watch.
-import { S, save } from '../store.js'
+import { S, save, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { cap, esc, fmtDate, newId, plural, toast, today } from '../util.js'
 import { techById } from '../model.js'
@@ -112,7 +112,7 @@ function afterForm(k, id) {
   openSheet('Where did it lead?', `<p class="hint">${esc(t.name)}, from ${esc(place(k))}. Nothing you logged says where it went next.</p>
     ${field('Position after', selectEl('after', opts, S.settings.gpAfter?.[k + '|' + id] || ''))}`, {
     submitLabel: 'Save',
-    onSubmit: fd => { save({ ...S.settings, gpAfter: { ...S.settings.gpAfter, [k + '|' + id]: fd.get('after') } }) },
+    onSubmit: fd => { saveSettings({ gpAfter: { ...S.settings.gpAfter, [k + '|' + id]: fd.get('after') } }) },
   })
 }
 
@@ -127,7 +127,7 @@ export const actions = {
   'gp-focus': el => {
     const g = gapOf(el), t = g && techById(pickOf(g))
     if (!t) return false
-    save({ ...S.settings, gameFocus: { text: `Drill ${t.name} (${place(g.k)})`, techId: t.id, set: today() } })
+    saveSettings({ gameFocus: { text: `Drill ${t.name} (${place(g.k)})`, techId: t.id, set: today() } })
     toast('Added for your next class')
   },
   // A new sequence from that spot, starting with the move, ready for their reactions.

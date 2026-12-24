@@ -1,6 +1,6 @@
 import { POSITIONS } from './vocab.js'
-import { $, $$, esc, toast } from './util.js'
-import { written } from './store.js'
+import { $, $$, byDateDesc, esc, fmtDateLong, toast } from './util.js'
+import { S, written } from './store.js'
 import { allTechs, myTechs, techById } from './model.js'
 import { findMove, wireChains, wireTechFields } from './picker.js'
 import { wireDescribe } from './describe.js'
@@ -12,6 +12,10 @@ export const field = (label, control) => `<label class="field"><span class="fiel
 
 const optValue = o => typeof o === 'object' ? o.value : o
 const optLabel = o => typeof o === 'object' ? o.label : o
+
+// The class something belongs to, and its date along with it.
+export const classSelect = value => selectEl('sessionId', [{ value: '', label: 'Not linked' }, ...[...S.session].sort(byDateDesc).slice(0, 60).map(s => ({ value: s.id, label: fmtDateLong(s.date) + ', ' + s.type }))], value, 'data-class')
+const wireClassSelect = form => $('[data-class]', form)?.addEventListener('change', e => { const s = S.session.find(x => x.id === e.target.value); if (s) form.elements.date.value = s.date })
 
 export function selectEl(name, options, value, extra = '') {
   return `<select ${name ? `name="${name}"` : ''} ${extra}>${options.map(o =>
@@ -300,6 +304,7 @@ export function openSheet(title, body, { submitLabel = 'Save', onSubmit, onMount
   wireTechFields(form)
   wireFindAdd(form)
   wireFocusPickers(form)
+  wireClassSelect(form)
   wireChains(form)
   wireSteppers(form)
   wireDescribe(form)

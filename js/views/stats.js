@@ -10,7 +10,7 @@ import { loadPlan } from '../loadplan.js'
 import { THRESHOLDS, skillTree } from '../skills.js'
 import { takeItEasy } from '../today.js'
 import { gear } from '../gear.js'
-import { more, subHead, subOf, tile } from './hub.js'
+import { figure, more, subHead, subOf, tile } from './hub.js'
 import { planLine } from './loadplan.js'
 import { loadPanel, runsPanel } from './athlete.js'
 import { QUESTIONS, gameTiles, reviewRow } from './questions.js'
@@ -43,9 +43,9 @@ function weeksPanel() {
     <p class="key" aria-hidden="true">${used.map(u => `<span><i class="l${u.t}"></i>${u.name}</span>`).join('')}</p>
     ${weekDetail(weeks[at], at === WEEKS - 1, weeks.slice(Math.max(0, at - 4), at))}
     <div class="figures tight totals">
-      <div class="figure"><div class="big">${S.session.length}</div><div class="lbl">${S.session.length === 1 ? 'class' : 'classes'}</div></div>
-      <div class="figure"><div class="big">${hrs(total)}</div><div class="lbl">mat hours</div></div>
-      <div class="figure"><div class="big">${full}</div><div class="lbl">full weeks${row > 1 ? `, ${row} in a row` : ''}</div></div>
+      ${figure(S.session.length, S.session.length === 1 ? 'class' : 'classes')}
+      ${figure(hrs(total), 'mat hours')}
+      ${figure(full, `full weeks${row > 1 ? `, ${row} in a row` : ''}`)}
     </div></section>`
 }
 
@@ -243,8 +243,8 @@ function otherTrainingPanel() {
   const mat = sum(S.session.filter(s => s.date >= daysAgo(29)), 'minutes'), other = sum(recent, 'minutes')
   return `<section class="panel"><h2>Other training, last 30 days</h2>
     <div class="figures">
-      <div class="figure"><div class="big">${hrs(other)}</div><div class="lbl">hours outside BJJ</div></div>
-      <div class="figure"><div class="big">${hrs(mat)}</div><div class="lbl">mat hours</div></div>
+      ${figure(hrs(other), 'hours outside BJJ')}
+      ${figure(hrs(mat), 'mat hours')}
     </div>
     ${byType.length ? `<div class="bars" style="margin-top:12px">${byType.map(x => `<div class="bar-row"><span>${esc(x.type)}</span><div class="meter mat"><span style="width:${x.minutes / max * 100}%"></span></div><span class="n">${hrs(x.minutes)}h</span></div>`).join('')}</div>` : '<p class="muted">Nothing logged in the last 30 days.</p>'}
   </section>`

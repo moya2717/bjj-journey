@@ -1,7 +1,7 @@
 // Home, in three parts: one question that leads into your log, your week, and what to bring to your next class.
 // In Ashigaru Mode the class card carries your week and goes first; six weeks before a competition the
 // one for Shogun, Hex, Titan or Regen Mode takes its place. Around New Year's, your year in the dojo waits above it all.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { esc, hrs, isoDate, plural, today, weekStart } from '../util.js'
 import { fmtDist, output } from '../load.js'
 import { loadPlan } from '../loadplan.js'
@@ -54,5 +54,5 @@ export const mount = wireGarmin
 
 export const actions = {
   // A backup you put off comes back in a week; everything else can come back tomorrow.
-  'ask-skip': ({ dataset: d }) => { save({ ...S.settings, askSkip: skipped(d.key, d.date), ...(d.key === 'backup' ? { backupSnooze: today() } : {}) }) },
+  'ask-skip': ({ dataset: d }) => { saveSettings({ askSkip: skipped(d.key, d.date), ...(d.key === 'backup' ? { backupSnooze: today() } : {}) }) },
 }

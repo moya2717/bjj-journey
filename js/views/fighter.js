@@ -1,7 +1,7 @@
 // Your fighter in their room. The room is an SVG that follows the theme, with every piece you've earned
 // (gear.js) in its place and tappable. The fighter is drawn over it on a canvas, by the same code as in
 // Live roll (fighter.js), so it's the same person in both.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { BELT_LOOK } from '../vocab.js'
 import { $, esc, plural, toast } from '../util.js'
@@ -233,7 +233,7 @@ function lookSheet() {
       form.addEventListener('change', show)
       requestAnimationFrame(show)
     },
-    onSubmit: fd => { save({ ...S.settings, fighter: { ...f, ...Object.fromEntries(fd) } }); toast('Look saved') },
+    onSubmit: fd => { saveSettings({ fighter: { ...f, ...Object.fromEntries(fd) } }); toast('Look saved') },
   })
 }
 

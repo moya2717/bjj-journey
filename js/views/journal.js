@@ -1,4 +1,4 @@
-import { S, save, saveMany, remove } from '../store.js'
+import { S, save, saveMany, saveSettings, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { ACTIVITY_TYPES, AREAS, ENERGY, FEELS, PLAN_HIT, PROMPTS, RESULTS, SESSION_TYPES, SLEEP, promptFor } from '../vocab.js'
 import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, weekStart, ym } from '../util.js'
@@ -137,7 +137,7 @@ function entryCard(s) {
     ${photos.length ? `<button class="log-hero" data-act="view-photo" data-session="${s.id}" data-i="0" aria-label="Open photos"><img data-photo="${photos[0]}" alt="Training photo">${photos.length > 1 ? `<span class="photo-count">${photos.length} photos</span>` : ''}</button>
       ${photos.length > 1 ? `<div class="log-strip">${photos.slice(1).map((id, i) => `<button data-act="view-photo" data-session="${s.id}" data-i="${i + 1}" aria-label="Open photo ${i + 2}"><img data-photo="${id}" alt=""></button>`).join('')}</div>` : ''}` : ''}
     <div class="log-body">
-      <div class="log-head"><div class="date-block"><span class="d">${d.getDate()}</span><span class="m">${d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}</span></div>
+      <div class="log-head">${dateBlock(d)}
         <div style="min-width:0"><h3>${esc(s.type)}${s.time ? ` <span class="entry-time">${fmtTime(s.time)}</span>` : ''}</h3><p class="entry-meta">${esc(cap(facts.join(' · ')))}</p>${garminLine(s)}</div></div>
       ${body.length || injuriesOf(s).length ? `<div class="tags">${body.map(b => `<span class="tag">${esc(b)}</span>`).join('')}${injuriesOf(s).map(i => `<span class="tag bad">Around ${esc(injuryName(i).toLowerCase())}</span>`).join('')}</div>` : ''}
       ${s.plan ? `<p class="log-plan"><span class="tag pos">Plan</span> ${esc(s.plan)}${s.planHit ? ` <span class="tag ${PLAN_LOOK[s.planHit] || ''}">${esc(s.planHit)}</span>` : ''}${techById(s.planTechId) && PLAN_RESULT[s.planResult] ? ` <span class="tag ${s.planResult === 'landed' ? 'good' : ''}">${esc(techById(s.planTechId).name)}: ${PLAN_RESULT[s.planResult].toLowerCase()}</span>` : ''}</p>` : ''}
@@ -385,7 +385,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         $$('.seg [data-log-mode]', form).forEach(b => b.setAttribute('aria-pressed', b.dataset.logMode === m))
         $('[data-first-run]', form)?.remove()
         $('.log-mode-row', form).hidden = false
-        saveMany([{ ...S.settings, logMode: m }])
+        saveSettings({ logMode: m })
       })
 
       $('#s-add-rep', form).addEventListener('click', () => repBox.insertAdjacentHTML('beforeend', repRow(reps++)))
@@ -482,10 +482,12 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
 
 // ---------- Other activities: running, lifting, yoga, recovery ----------
 
+const dateBlock = d => `<div class="date-block"><span class="d">${d.getDate()}</span><span class="m">${d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}</span></div>`
+
 function activityCard(a) {
   const d = parseD(a.date)
   return `<article class="entry activity">
-    <div class="date-block"><span class="d">${d.getDate()}</span><span class="m">${d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}</span></div>
+    ${dateBlock(d)}
     <div style="min-width:0">
       <div class="entry-top"><h3>${esc(a.type)}${a.time ? ` <span class="entry-time">${fmtTime(a.time)}</span>` : ''}</h3>
         <span class="entry-meta">${[a.minutes && (isRun(a) ? fmtClock(+a.minutes) : a.minutes + ' min'), a.distance && `${a.distance} ${a.unit || 'mi'}`, isRun(a) && paceOf(+a.minutes, +a.distance) && fmtClock(paceOf(+a.minutes, +a.distance)) + ' /' + (a.unit || 'mi'), a.rpe ? 'RPE ' + a.rpe : a.intensity].filter(Boolean).map(esc).join(', ')}</span></div>

@@ -1,13 +1,13 @@
 // Your profile, the first screen under You: your fighter, how they grow, and your records. Training load
 // and running are drawn here too, and open from Stats.
-import { S, allRecords, eraseEverything, removeMany, save, saveMany } from '../store.js'
+import { allRecords, eraseEverything, removeMany, S, save, saveMany, saveProfile, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { BELT_LOOK, PALETTES, RANKS } from '../vocab.js'
 import { $, byDateAsc, esc, fmtDate, fmtMonthY, hrs, isoDate, newId, plural, span, sum, toast, today, weekStart } from '../util.js'
 import { field, selectEl, armDelete, openSheet, radioChips } from '../sheet.js'
 import { ageDivision, currentRank, logMode, rankName } from '../model.js'
 import { stackedBars } from '../charts.js'
-import { subHead, subOf } from './hub.js'
+import { figure, subHead, subOf } from './hub.js'
 import { explain } from './skills.js'
 import { bjjLevel, skillTree } from '../skills.js'
 import { fighterCard, mountFighter } from './fighter.js'
@@ -67,7 +67,6 @@ const SUBS = {
 // Up is good unless lower is better (pace).
 const delta = (now, before, lowerIsBetter) => now == null || before == null || now === before ? ''
   : `<span class="${(lowerIsBetter ? now < before : now > before) ? 'delta-up' : 'delta-down'}" aria-hidden="true">${now > before ? '▲' : '▼'}</span>`
-const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
 const signedPct = x => x == null ? '—' : (x > 0 ? '+' : '') + Math.round(x * 100) + '%'
 
 // ---------- Training load ----------
@@ -128,22 +127,22 @@ export function mount(root) {
   mountFighter(root)
   mountPower(root)
   hydratePhotos(root)
-  $('#dist-unit')?.addEventListener('change', e => save({ ...S.settings, distUnit: e.target.value }))
-  $('#theme')?.addEventListener('change', e => save({ ...S.settings, theme: e.target.value }))
+  $('#dist-unit')?.addEventListener('change', e => saveSettings({ distUnit: e.target.value }))
+  $('#theme')?.addEventListener('change', e => saveSettings({ theme: e.target.value }))
   // A new color or finish cross-fades in, unless you'd rather skip motion. Quick taps all save the last one picked.
   let look = {}
   $('#look-picker')?.addEventListener('click', e => {
     const b = e.target.closest('[data-palette],[data-pick-finish]')
     if (!b) return
     look = { ...look, ...(b.dataset.pickFinish ? { finish: b.dataset.pickFinish } : pickTheme(b.dataset.palette)) }
-    const pick = () => save({ ...S.settings, ...look })
+    const pick = () => saveSettings({ ...look })
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(pick).ready.catch(() => {}) // skipped if you tap again mid-fade
     else pick()
   })
-  $('#ashigaru')?.addEventListener('change', e => save({ ...S.settings, ashigaru: !!e.target.value, ...(e.target.value ? { palette: 'ashigaru' } : {}) }))
-  $('#one-by-one')?.addEventListener('change', e => save({ ...S.settings, askOneByOne: !!e.target.value }))
-  $('#log-mode')?.addEventListener('change', e => save({ ...S.settings, logMode: e.target.value }))
-  $('#weekly-target')?.addEventListener('change', e => save({ ...S.settings, weeklyTarget: Math.max(1, Math.min(14, parseInt(e.target.value, 10) || 3)) }))
+  $('#ashigaru')?.addEventListener('change', e => saveSettings({ ashigaru: !!e.target.value, ...(e.target.value ? { palette: 'ashigaru' } : {}) }))
+  $('#one-by-one')?.addEventListener('change', e => saveSettings({ askOneByOne: !!e.target.value }))
+  $('#log-mode')?.addEventListener('change', e => saveSettings({ logMode: e.target.value }))
+  $('#weekly-target')?.addEventListener('change', e => saveSettings({ weeklyTarget: Math.max(1, Math.min(14, parseInt(e.target.value, 10) || 3)) }))
   $('#import-file')?.addEventListener('change', async e => {
     const file = e.target.files[0]
     e.target.value = ''
@@ -209,7 +208,6 @@ function rankPanel(P) {
   </section>`
 }
 
-const saveProfile = patch => save({ ...S.profile, ...patch, id: 'profile_main', kind: 'profile', example: false })
 
 const GAMES = ['Gi', 'No-gi', 'Both']
 
@@ -326,7 +324,7 @@ function dataPanel() {
 export const actions = {
   'edit-profile': () => profileForm(),
   'load-by': el => { UI.loadBy = el.dataset.by },
-  'load-view': el => { save({ ...S.settings, loadView: el.dataset.k }) },
+  'load-view': el => { saveSettings({ loadView: el.dataset.k }) },
   'new-promo': () => promotionForm(),
   'edit-promo': el => promotionForm(el.dataset.id),
   'export': async () => { try { if (await exportBackup()) toast('Backup ready') } catch { toast('Couldn’t make the backup. Try again.') } },

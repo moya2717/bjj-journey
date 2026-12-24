@@ -1,5 +1,5 @@
 // Live roll: pick a partner, then play twelve turns on the mat.
-import { S, save } from '../store.js'
+import { S, save, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { $, $$, cap, esc, newId, plural, posRole, toast, today } from '../util.js'
 import { currentRank, masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
@@ -380,7 +380,7 @@ export function saveChain(c, intoId, note = `From live roll on ${today()}`, name
 function record(g) {
   const { result, how } = g.over, first = result === 'win' && LADDER.some(p => p.id === g.partner) && !beaten().includes(g.partner)
   g.firstWin = first
-  return save({ ...S.settings, ...(first ? { simBeaten: [...beaten(), g.partner] } : {}),
+  return saveSettings({ ...(first ? { simBeaten: [...beaten(), g.partner] } : {}),
     simLog: [...(S.settings.simLog || []), { date: today(), result, how, me: g.me, them: g.them, who: g.partner }].slice(-500) })
 }
 
@@ -390,7 +390,7 @@ const begin = () => {
   UI.sim = newRoll(start, foeOf(c.partner), { personal: !!c.personal, rehearse: !!c.rehearse, line })
   UI.simSaved = {}
   UI.simLine = null
-  if (line) save({ ...S.settings, simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
+  if (line) saveSettings({ simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
   scrollTo(0, 0)
 }
 
@@ -400,16 +400,16 @@ export const actions = {
   'sim-save-chain': el => { (UI.simSaved ||= {})[el.dataset.i] = saveChain(UI.sim.chains[+el.dataset.i], el.dataset.into) },
   'sim-another': () => { // skipped counts as seen, so it doesn't come straight back
     const { line } = UI.simLine
-    save({ ...S.settings, simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
+    saveSettings({ simSeen: [...(S.settings.simSeen || []).filter(id => id !== line.id), line.id].slice(-200) })
     UI.simLine = null
   },
   'sim-hint': () => { UI.simHint = UI.sim.turn },
   'sim-flag': el => {
     const l = UI.sim.line, step = techById(l.steps[+el.dataset.i].id).name
-    save({ ...S.settings, simFlags: [...flags().filter(f => f.id !== l.id), { id: l.id, step, date: today() }] })
+    saveSettings({ simFlags: [...flags().filter(f => f.id !== l.id), { id: l.id, step, date: today() }] })
     toast('Taken out. Ask your coach how they’d do it.')
   },
-  'sim-unflag': el => { save({ ...S.settings, simFlags: flags().filter(f => f.id !== el.dataset.id) }) },
+  'sim-unflag': el => { saveSettings({ simFlags: flags().filter(f => f.id !== el.dataset.id) }) },
   'sim-keep': () => {
     const l = UI.sim.line
     UI.simSaved.line = saveChain({ from: l.steps.find(x => x.at).at, steps: l.steps.map(x => x.who === 'me' ? { who: 'me', techId: x.id, note: x.why } : { who: 'them', label: x.label }) }, null, 'From live roll', l.name)
@@ -417,7 +417,7 @@ export const actions = {
   'sim-more': () => { UI.simMore = !UI.simMore },
   'sim-start': el => { UI.simSetup.start = el.dataset.k; if (el.dataset.k === 'last') UI.simSetup.partner = realLast() || lastRoll()?.partner || UI.simSetup.partner },
   'sim-toggle': el => { UI.simSetup[el.dataset.k] = !UI.simSetup[el.dataset.k] },
-  'sim-timing': () => { save({ ...S.settings, simTap: !timed() }) },
+  'sim-timing': () => { saveSettings({ simTap: !timed() }) },
   'sim-partner': el => choose(el.dataset.k),
   'sim-look': () => { lookSheet(foeOf(setupNow().partner)); return false },
   'sim-go': begin,

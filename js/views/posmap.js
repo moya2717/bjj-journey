@@ -1,7 +1,7 @@
 // A position's page as a mental map: what to work on there (objectives you tick while drilling and rate
 // over time), how it goes for you there from your own logs, the chains out of it, and videos.
 // Each part after the objectives is a fold, so the page opens on about one screen.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { esc, fmtDate, pct, plural, rate, sum, today } from '../util.js'
 import { techById, sparred } from '../model.js'
@@ -125,11 +125,11 @@ export const actions = {
   'pm-open': el => { UI.view = 'library'; UI.sub.library = [{ pos: el.dataset.k, from: el.dataset.from || '' }]; scrollTo(0, 0) },
   'obj-tick': el => {
     const id = el.dataset.k + '#' + el.dataset.id, ids = ticked()
-    save({ ...S.settings, objDone: { date: today(), ids: ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id] } })
+    saveSettings({ objDone: { date: today(), ids: ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id] } })
   },
   // One rating a day per objective; tapping today's rating again clears it.
   'obj-rate': el => {
     const { k, id } = el.dataset, v = +el.dataset.v, same = ratingsOf(k, id).at(-1)?.join() === [today(), v].join()
-    save({ ...S.settings, ...rated(k, id, same ? 0 : v) })
+    saveSettings({ ...rated(k, id, same ? 0 : v) })
   },
 }

@@ -2,7 +2,7 @@ import { S } from '../store.js'
 import { cap, daysAgo, esc, pct, plural, rate } from '../util.js'
 import { opponents } from '../rivals.js'
 import { breakSummary, hardestMatchup, matchupGroups } from '../analysis.js'
-import { fold } from './hub.js'
+import { figure, fold } from './hub.js'
 
 function table(rows, firstColumn) {
   return `<div class="table-scroll"><table><thead><tr><th scope="col" class="l">${esc(firstColumn)}</th><th scope="col">Rolls</th><th scope="col">Success</th><th scope="col">vs everyone else</th><th scope="col" class="l">Usually goes wrong at</th><th scope="col" class="l">Main cause</th></tr></thead>
@@ -29,7 +29,7 @@ export function view() {
   return head + `<div class="stat-grid">
     <section class="panel wide"><h2>Toughest matchup</h2>
       <div class="figures">
-        <div class="figure"><div class="big">${pct(rate(rolls))}</div><div class="lbl">success across ${plural(rolls.length, 'roll')}</div></div>
+        ${figure(pct(rate(rolls)), `success across ${plural(rolls.length, 'roll')}`)}
         ${hard ? `<div class="figure"><div class="big" style="color:var(--broke)">${pct(hard.rate)}</div><div class="lbl">against ${esc(hard.label)} partners</div></div>` : ''}
       </div>
       ${hard

@@ -21,6 +21,9 @@ export const moreButton = (key, total, n) => {
 }
 export const more = (key, items, n, render) => items.slice(0, UI.more[key] || n).map(render).join('') + moreButton(key, items.length, n)
 
+// One big number with what it counts under it.
+export const figure = (big, lbl) => `<div class="figure"><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`
+
 // Folds stay open or closed the way you left them, on this device.
 const KEY = 'bjj-folds'
 let folds = {}

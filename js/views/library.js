@@ -63,20 +63,23 @@ function list(scope) {
     ${shown.filter(t => t.position === g).map(card).join('')}</div></section>`).join('') + moreButton('moves', ordered.length, 6)
 }
 
+const myLink = t => /^https?:\/\//i.test(t.link || '') ? `<a class="btn sm ghost" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">My link</a>` : ''
+const star = t => `<button class="star" data-act="star" data-id="${esc(t.id)}" aria-pressed="${!!t.starred}" aria-label="${t.starred ? 'Unstar' : 'Star'} ${esc(t.name)}">★</button>`
+const photoStrip = t => (t.photos || []).length ? `<div class="photos">${t.photos.slice(0, 4).map(id => `<button data-act="view-photo" data-id="${id}" aria-label="Open photo"><img data-photo="${id}" alt="${esc(t.name)}"></button>`).join('')}</div>` : ''
+
 function card(t) {
   const st = techStats(t.id), used = st.n || st.drilled || st.reps
   return `<article class="tech ${t.starred ? 'mine' : ''}">
-    <div class="tech-top"><h3><button class="tech-open" data-act="lib-open" data-move="${esc(t.id)}">${esc(t.name)}</button></h3><button class="star" data-act="star" data-id="${esc(t.id)}" aria-pressed="${!!t.starred}" aria-label="${t.starred ? 'Unstar' : 'Star'} ${esc(t.name)}">★</button></div>
+    <div class="tech-top"><h3><button class="tech-open" data-act="lib-open" data-move="${esc(t.id)}">${esc(t.name)}</button></h3>${star(t)}</div>
     <span class="tech-type">${esc(t.type)}${isCustom(t) ? ' · added by you' : ''}</span>
     ${masteryButton(t)}
-    ${(t.photos || []).length ? `<div class="photos">${t.photos.slice(0, 4).map(id => `<button data-act="view-photo" data-id="${id}" aria-label="Open photo"><img data-photo="${id}" alt="${esc(t.name)}"></button>`).join('')}</div>` : ''}
+    ${photoStrip(t)}
     ${used ? `<div class="tech-stats"><span>Drilled <b>${st.drilled}</b></span><span>Tried <b>${st.n}</b></span><span>Landed <b>${pct(st.rate)}</b></span>${st.reps ? `<span>Reps <b>${st.reps.toLocaleString()}</b></span>` : ''}</div>` : ''}
     ${st.n ? `<div class="meter good"><span style="width:${Math.max(4, (st.rate || 0) * 100)}%"></span></div>` : ''}
     ${t.notes ? `<p class="small">${esc(trunc(t.notes, 160))}</p>` : ''}
     <div class="row-actions">
-      ${/^https?:\/\//i.test(t.link || '')
-        ? `<a class="btn sm ghost" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">My link</a>`
-        : `<a class="btn sm ghost" href="${esc(videoSearch(t.name))}" target="_blank" rel="noopener noreferrer">Find videos</a>`}
+      ${myLink(t)
+        || `<a class="btn sm ghost" href="${esc(videoSearch(t.name))}" target="_blank" rel="noopener noreferrer">Find videos</a>`}
       <button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">${t.notes || t.link ? 'Edit' : 'Add notes or link'}</button>
     </div>
   </article>`
@@ -146,7 +149,7 @@ function movePage(t) {
   const at = [...froms, t.flow?.from, POSITIONS.includes(t.position) && home(t.position)].find(k => OBJECTIVES[k])
   return `${pageHead(t.name)}
     <div class="mv-meta"><span class="tech-type">${esc(t.position)} · ${esc(t.type)}${isCustom(t) ? ' · added by you' : ''}</span>
-      <button class="star" data-act="star" data-id="${esc(t.id)}" aria-pressed="${!!t.starred}" aria-label="${t.starred ? 'Unstar' : 'Star'} ${esc(t.name)}">★</button></div>
+      ${star(t)}</div>
     <div class="mv-meta">${masteryButton(t)}<span class="tech-stats"><span>Landed <b>${n('landed')}</b></span><span>Tried <b>${n('tried')}</b></span><span>Caught you <b>${n('caughtBy')}</b></span>${stopped ? `<span>You stopped it <b>${stopped}</b></span>` : ''}</span></div>
     ${t.type === 'Movement' ? '<p class="hint">A solo drill: it isn’t done from a position.</p>' : `
     ${at ? `<p class="flow-line mv-pos"><span class="flow-tag">Position</span>${posChip(at)}<span class="small muted">objectives and map ›</span></p>` : ''}
@@ -159,10 +162,10 @@ function movePage(t) {
     </section>
     <section class="flow-card"><h2>Leads to</h2>${leadsTo(t, rows, mine)}</section>`}
     <section class="flow-card"><h2>From your rolls</h2>${mine.length ? `<ul class="flow-rolls">${mine.map(r => rollRow(r, rows.filter(x => x.lands))).join('')}</ul>` : '<p class="hint">Not in a roll yet. Log a roll move by move and it shows up here.</p>'}</section>
-    ${(t.photos || []).length ? `<div class="photos">${t.photos.slice(0, 4).map(id => `<button data-act="view-photo" data-id="${id}" aria-label="Open photo"><img data-photo="${id}" alt="${esc(t.name)}"></button>`).join('')}</div>` : ''}
+    ${photoStrip(t)}
     ${t.notes ? `<p class="small mv-notes">${esc(t.notes)}</p>` : ''}
     <div class="row-actions">
-      ${/^https?:\/\//i.test(t.link || '') ? `<a class="btn sm ghost" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">My link</a>` : ''}
+      ${myLink(t)}
       <button class="btn sm ghost" data-act="edit-tech" data-id="${esc(t.id)}">Edit</button>
     </div>
     ${moveLessons(t.id)}

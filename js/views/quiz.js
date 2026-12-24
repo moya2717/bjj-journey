@@ -1,9 +1,10 @@
 // The quiz lives inside the Sequences tab: setup, one question at a time, then results.
-import { S, save } from '../store.js'
+import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { esc, fmtDate, plural, today } from '../util.js'
 import { selectEl } from '../sheet.js'
 import { buildQuiz, quizTopics } from '../quiz.js'
+import { figure } from './hub.js'
 
 const LENGTHS = [5, 10, 20]
 
@@ -46,7 +47,7 @@ function results() {
   const q = UI.quiz, ratio = q.score / q.questions.length
   const verdict = ratio === 1 ? 'Perfect round.' : ratio >= 0.8 ? 'Sharp. You know these.' : ratio >= 0.5 ? 'Solid base. Drill the ones you missed.' : 'Worth another pass. Study the missed branches below.'
   return `<div class="quiz-head"><h2>Results</h2></div>
-    <div class="figures"><div class="figure"><div class="big">${q.score}/${q.questions.length}</div><div class="lbl">${Math.round(ratio * 100)}% correct</div></div></div>
+    <div class="figures">${figure(`${q.score}/${q.questions.length}`, `${Math.round(ratio * 100)}% correct`)}</div>
     <p class="verdict ${ratio >= 0.8 ? 'up' : ratio >= 0.5 ? 'flat' : 'down'}">${verdict}</p>
     ${q.missed.length ? `<h3 style="margin-top:16px">Review</h3><ul class="list">${q.missed.map(m => `<li><p>${esc(m.prompt)}</p><p class="small"><strong>Answer:</strong> ${esc(m.options[m.answer].text)}</p><p class="small muted">${esc(m.explain)}</p></li>`).join('')}</ul>` : ''}
     <div class="row-actions" style="margin-top:14px"><button class="btn" data-act="quiz-start">Play again</button><button class="btn ghost" data-act="quiz-open">Change topic</button><button class="btn ghost" data-act="quiz-exit">Back to sequences</button></div>`
@@ -73,14 +74,14 @@ export const quizActions = {
     const misses = { ...(S.settings.quizMisses || {}) }
     if (q.picked === item.answer) { q.score++; if (misses[item.key]) misses[item.key]-- }
     else { q.missed.push(item); misses[item.key] = (misses[item.key] || 0) + 1 }
-    save({ ...S.settings, quizMisses: misses })
+    saveSettings({ quizMisses: misses })
   },
   'quiz-next': () => {
     const q = UI.quiz
     if (q.i < q.questions.length - 1) { q.i++; q.picked = null; return }
     q.phase = 'done'
     const log = [...(S.settings.quizLog || []), { date: today(), topic: q.topic, score: q.score, total: q.questions.length }].slice(-200)
-    save({ ...S.settings, quizLog: log })
+    saveSettings({ quizLog: log })
     scrollTo(0, 0)
   },
 }

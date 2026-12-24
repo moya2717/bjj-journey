@@ -1,5 +1,5 @@
 // The week's load range: a bar on Home, and the whole plan, by activity, in Profile → Training load.
-import { S, save } from '../store.js'
+import { saveSettings } from '../store.js'
 import { pct, toast } from '../util.js'
 import { loadPlan } from '../loadplan.js'
 
@@ -45,5 +45,5 @@ export function planPanel() {
 export const nextRange = p => p.known ? `<p class="small muted">${p.mode === 'light' || p.mode === 'taper' ? 'A lighter week comes next' : 'Next week'}: ${n(p.low)} to ${n(p.high)}, against your usual ${n(p.usual)}.</p>` : ''
 
 export const actions = {
-  'skip-light': () => { save({ ...S.settings, lightSkip: loadPlan().from }); toast('Back to your usual range this week') },
+  'skip-light': () => { saveSettings({ lightSkip: loadPlan().from }); toast('Back to your usual range this week') },
 }

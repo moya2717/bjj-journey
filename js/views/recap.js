@@ -1,7 +1,7 @@
 // Year in the dojo on screen: a full page at a time, a tap to turn it, with your fighter in your theme's arena
 // underneath. The last page is a picture you can save, and it shows exactly what you'd be sharing.
 // The numbers come from js/recap.js.
-import { S, save } from '../store.js'
+import { save, saveSettings } from '../store.js'
 import { $, esc, fmtDate, hrs, listed, parseD, plural, times, toast, today } from '../util.js'
 import { bigTotals, long, onHome, recap, years } from '../recap.js'
 import { ARENAS } from '../arenas.js'
@@ -189,5 +189,5 @@ async function picture(r) {
 
 export const actions = {
   'recap': el => { openRecap(el.dataset.year); return false },
-  'recap-away': () => { save({ ...S.settings, recapAway: today().slice(0, 7) }); toast('Put away. It’s under You, in Records.') },
+  'recap-away': () => { saveSettings({ recapAway: today().slice(0, 7) }); toast('Put away. It’s under You, in Records.') },
 }
