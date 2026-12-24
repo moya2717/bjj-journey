@@ -24,10 +24,9 @@ export function knownCard() {
     <div class="ask-answers"><button class="btn" data-act="known-ask">Start</button><button class="btn ghost" data-act="known-later">Not now</button></div></section>`
 }
 
-const from = g => !g.move ? '' : g.move.landed ? `${g.rolled ? 'From your rolls' : 'You said so'}, landed ${g.move.landed}×` : 'You said so'
+const from = ({ move, rolled }) => !move ? '' : ' · ' + [!rolled && 'you said so', move.landed && `landed ${move.landed}×`].filter(Boolean).join(', ')
 const goToList = () => `<ol class="gp-gotos">${goTos().map(g => `<li class="gp-move ${g.move?.landed ? 'proven' : ''}"><span class="gp-dot"></span><span class="gp-name">
-  <span class="small muted">${esc(g.id === 'guard' && (g.move || myGuard()) ? at(g.k).pos : g.label)}</span><b>${g.move ? esc(g.move.t.name) : g.none ? 'None yet' : 'Not answered'}</b>
-  ${g.move ? `<span class="small muted">${from(g)}</span>` : ''}</span></li>`).join('')}</ol>`
+  <span class="small muted">${esc(g.id === 'guard' && (g.move || myGuard()) ? at(g.k).pos : g.label)}${from(g)}</span><b>${g.move ? esc(g.move.t.name) : g.none ? 'None yet' : 'Not answered'}</b></span></li>`).join('')}</ol>`
 
 const radio = (name, value, label, on) => `<label class="chip"><input type="radio" name="${esc(name)}" value="${esc(value)}" ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`
 
