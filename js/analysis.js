@@ -2,8 +2,9 @@ import { S, cached } from './store.js'
 import { BELTS, ENERGY, REASONS, SIZES, SLEEP, STYLES } from './vocab.js'
 import { byDateDesc, daysAgo, isoDate, parseD, posRole, rate, score, sum, topKeys, weekStart, ym } from './util.js'
 import { MOVE_GROUPS, groupOf } from './catalog.js'
-import { allTechs, masteryOf, rollMoves, seqById, sizeLabel, sparred, techById } from './model.js'
+import { allTechs, givesTop, masteryOf, rollMoves, seqById, sizeLabel, sparred, techById } from './model.js'
 import { activeOn } from './body.js'
+import { CHECKLISTS } from './resources.js'
 
 const notWorked = r => r.result !== 'worked'
 
@@ -262,7 +263,7 @@ function mapAt(before) {
   sparred().filter(r => !before || r.date < before).forEach(r => rollMoves(r).forEach(m => {
     if (m.outcome === 'landed') { add(landed, m.techId); if (before) raise(m.techId, 3) }
     else if (m.outcome === 'tried') add(tried, m.techId)
-    else add(caught, m.techId)
+    else if (!givesTop(techById(m.techId))) add(caught, m.techId)
   }))
   const techs = allTechs()
   return GAME_AXES.map(([label, types]) => {
@@ -284,10 +285,12 @@ export const gainsOn = day => cached('gainsOn ' + day, () => {
 })
 
 // What would push a side out most: moves you know but haven't landed come first, since the first time counts
-// double. With nothing logged there, drilling one is the way in. `to` is the score it would give you.
+// double. With nothing logged there, drilling one is the way in, and the first ones are the belt checklists' own.
+// `to` is the score it would give you.
+const FIRST = CHECKLISTS.flatMap(c => c.moves)
 export function pushes(axis) {
   const land = m => LANDED + Math.max(0, 3 - m.level), known = axis.moves.filter(m => m.level || m.landed)
-  if (!known.length) return axis.moves.slice(0, 3).map(m => ({ tech: m.tech, how: 'Drill', to: growth(axis.points + 2) }))
+  if (!known.length) return FIRST.map(name => axis.moves.find(m => m.tech.name === name)).filter(Boolean).slice(0, 3).map(m => ({ tech: m.tech, how: 'Drill', to: growth(axis.points + 2) }))
   return known.sort((a, b) => land(b) - land(a) || b.points - a.points).slice(0, 3)
     .map(m => ({ tech: m.tech, how: m.landed ? 'Land again' : 'Land for the first time', to: growth(axis.points + land(m)) }))
 }

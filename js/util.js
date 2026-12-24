@@ -27,7 +27,6 @@ export const parseD = s => { const [y, m, d] = String(s).split('-').map(Number);
 export const ym = d => isoDate(d).slice(0, 7)
 export function daysAgo(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return isoDate(d) }
 // A day n days later (or earlier), and how many days one is after another.
-export const uniq = list => [...new Set(list)]
 export const addDays = (date, n) => { const d = parseD(date); d.setDate(d.getDate() + n); return isoDate(d) }
 export const daysBetween = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
 export function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
@@ -52,7 +51,8 @@ export function span(from, to = today()) {
   return [years ? plural(years, 'yr') : '', rest ? rest + ' mo' : ''].filter(Boolean).join(' ')
 }
 
-// Text and numbers
+// Text, lists and numbers
+export const uniq = list => [...new Set(list)]
 export const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s }
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'))
 // How a name reads inside a sentence: "the knee cut pass", but "the De La Riva sweep".

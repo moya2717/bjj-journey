@@ -2,7 +2,7 @@
 // Each check is a mistake it once made. How hard to go is in run-today.js, moves you count in run-moves.js.
 import { check, done, newPhone } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
-import { badSpots, techStats } from '../js/analysis.js'
+import { badSpots, gameMap, pushes, techStats } from '../js/analysis.js'
 import { coaching } from '../js/coach.js'
 import { FIXES, fixAt } from '../js/fixes.js'
 import { allTechs, givesTop } from '../js/model.js'
@@ -13,7 +13,7 @@ import { buildQuiz } from '../js/quiz.js'
 import { focusIdeas } from '../js/loop.js'
 import { candidates } from '../js/scenarios.js'
 import { spotRecord, studyFor } from '../js/studynext.js'
-import { daysAgo, lower } from '../js/util.js'
+import { daysAgo, lower, today } from '../js/util.js'
 
 globalThis.document = { addEventListener() {}, querySelector: () => null, createElement: () => ({ setAttribute() {} }), body: { append() {} } }
 globalThis.addEventListener = () => {}
@@ -90,6 +90,13 @@ for (const text of ['He was too fast for me', 'He was too slow', 'He hesitated a
   'I won the grip fight', 'I broke the grips', 'I broke his grips', 'My grips were strong', 'My frames were good', 'I was too heavy for him', 'He got lost']) check(`about them, or good news, isn’t what went wrong: ${text}`, why(text) === '')
 for (const [text, reason] of [['He was too heavy', 'Size / strength'], ['He broke my grips', 'Grips'], ['He won the grip fight', 'Grips'], ['I lost my grips', 'Grips'], ['I was too slow', 'Timing'], ['I hesitated', 'Timing'], ['I had no base', 'Base'], ['I never saw it', 'Didn’t read the reaction'],
   ['I didn’t know what to do', 'Didn’t know the next step'], ['I was off balance', 'Base'], ['He was gassed but so was I, I was gassed', 'Cardio'], ['My frames were weak and my frames collapsed', 'Frames'], ['I rushed it', 'Rushed it']]) check(`about you still is: ${text}`, why(text) === reason)
+
+// ---------- Game map ----------
+await fresh([])
+const starts = gameMap().axes.map(a => pushes(a).map(p => p.tech.name))
+check('a new side starts with the basics, not a flying armbar or jumping guard', starts.every(list => list.length === 3) && starts.flat().includes('Armbar from guard') && !/flying|jumping/i.test(starts.join()))
+await fresh([{ id: 'g', kind: 'roll', date: today(), position: 'Standing', role: 'Neutral', result: 'partial', reasons: [], moves: [{ techId: 'c:guard-pull', outcome: 'caughtBy' }, { techId: DOUBLE, outcome: 'caughtBy' }] }])
+check('someone pulling guard hasn’t caught you with it', gameMap().axes.flatMap(a => a.traps).map(m => m.tech.name).join() === 'Double leg')
 
 // ---------- Quiz ----------
 await fresh([])
