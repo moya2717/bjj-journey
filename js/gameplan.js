@@ -149,7 +149,7 @@ export const gamePlan = () => cached('gamePlan', () => {
     x.caught = Object.values(x.theirs).map(done).sort((a, b) => b.caught - a.caught)
     x.caughtN = x.caught.reduce((n, m) => n + m.caught, 0)
   })
-  return { nodes, unplaced, gaps: gaps(nodes), moves: Object.values(nodes).reduce((n, x) => n + x.moves.length, 0) }
+  return { nodes, unplaced, gaps: gaps(nodes, unplaced), moves: Object.values(nodes).reduce((n, x) => n + x.moves.length, 0) }
 })
 
 // What counts as each kind of answer, from where it leads. A move whose landing isn't known yet counts
@@ -181,15 +181,17 @@ const SEVERITY = { missing: 0, thin: 1, untested: 2 }
 
 // Missing: no move of that kind. Thin: fewer than it needs. Untested: none has landed in a roll.
 // Once you've said what you know, a spot you never logged and weren't asked about waits at the end: the app
-// can't tell yet. The guard you play is checked too, whichever it is.
-function gaps(nodes) {
+// can't tell yet. The guard you play is checked too, whichever it is. A move you counted without saying where, and
+// could have landed right here, isn't a gap: only you know.
+function gaps(nodes, unplaced) {
   const guard = spotKey(SPOTS[1]), checks = CHECKS.some(([k]) => k === guard) ? CHECKS : [...CHECKS, [guard, 'sweep', 1, 'sweep']]
   const rank = g => SEVERITY[g.level] + (g.level === 'missing' && answered() && !g.none && !nodes[g.k].been ? 3 : 0)
+  const somewhere = new Set(unplaced.filter(m => m.outcome === 'landed').map(m => m.techId))
   return checks.map(([k, what, need, label]) => {
     const node = nodes[k], pl = place(k), none = saidNone(k, what)
     const have = node.moves.filter(m => answers(m, what, k))
     const level = !have.length ? 'missing' : have.length < need ? 'thin' : !have.some(m => tier(m) === 'proven') ? 'untested' : ''
-    if (!level) return null
+    if (!level || tableMoves(k, what).some(id => somewhere.has(id))) return null
     const title = level === 'missing' ? (what === 'escape' ? `No escape logged from ${pl}` : what === 'sub' ? `No submission from ${pl} yet` : `No ${label} from ${pl}`)
       : level === 'thin' ? `Only one ${label} from ${pl}` : `No ${label} from ${pl} has landed in a roll yet`
     const fresh = tableMoves(k, what).filter(id => !have.some(h => h.id === id))

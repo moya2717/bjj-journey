@@ -7,6 +7,7 @@ import { coaching } from '../js/coach.js'
 import { FIXES, fixAt } from '../js/fixes.js'
 import { allTechs, givesTop } from '../js/model.js'
 import { FLOW } from '../js/flow.js'
+import { gamePlan } from '../js/gameplan.js'
 import { lessonsIn } from '../js/lessons.js'
 import { buildQuiz } from '../js/quiz.js'
 import { focusIdeas } from '../js/loop.js'
@@ -75,6 +76,13 @@ check('you don’t need a way into standing', !/Ways into/.test(JSON.stringify(a
 check('names keep their capitals', /the John Wayne sweep/.test((await landing('c:john-wayne-sweep')).title) && lower('De La Riva sweep') === 'De La Riva sweep' && lower('Knee cut pass') === 'knee cut pass')
 check('a fix is only shown from the side it’s about', fixAt('Frames', 'Mount|Bottom') && !fixAt('Frames', 'Mount|Top') && !fixAt('Posture', 'Butterfly guard|Bottom') && fixAt('Timing', 'Mount|Top') && fixAt('Base'))
 check('no fix asks for more training on top of your week', !Object.values(FIXES).some(f => /sessions a week/.test(f.drill)))
+
+// ---------- My game ----------
+const gap = (k, what) => gamePlan().gaps.find(g => g.id === k + '|' + what)
+await fresh(times(3, i => ({ ...roll(i, '', 'worked'), moves: [{ techId: 'c:elbow-knee-escape', outcome: 'landed' }], chain: [] })))
+check('an escape you counted without a place could be from either, so neither is called a gap', !gap('Side control|Bottom', 'escape') && !gap('Mount|Bottom', 'escape') && gap('Back|Bottom', 'escape').level === 'missing')
+await fresh(times(3, i => ({ ...roll(i, '', 'broke'), moves: [{ techId: 'c:elbow-knee-escape', outcome: 'tried' }], chain: [] })))
+check('one that never landed leaves the gap', !!gap('Side control|Bottom', 'escape'))
 
 // ---------- Your words ----------
 const why = text => lessonsIn(text).reasons.join()
