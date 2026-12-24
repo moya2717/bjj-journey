@@ -6,6 +6,9 @@ import { badSpots, techStats } from '../js/analysis.js'
 import { coaching } from '../js/coach.js'
 import { FIXES, fixAt } from '../js/fixes.js'
 import { allTechs, givesTop } from '../js/model.js'
+import { FLOW } from '../js/flow.js'
+import { lessonsIn } from '../js/lessons.js'
+import { buildQuiz } from '../js/quiz.js'
 import { focusIdeas } from '../js/loop.js'
 import { candidates } from '../js/scenarios.js'
 import { spotRecord, studyFor } from '../js/studynext.js'
@@ -72,4 +75,17 @@ check('you don’t need a way into standing', !/Ways into/.test(JSON.stringify(a
 check('names keep their capitals', /the John Wayne sweep/.test((await landing('c:john-wayne-sweep')).title) && lower('De La Riva sweep') === 'De La Riva sweep' && lower('Knee cut pass') === 'knee cut pass')
 check('a fix is only shown from the side it’s about', fixAt('Frames', 'Mount|Bottom') && !fixAt('Frames', 'Mount|Top') && !fixAt('Posture', 'Butterfly guard|Bottom') && fixAt('Timing', 'Mount|Top') && fixAt('Base'))
 check('no fix asks for more training on top of your week', !Object.values(FIXES).some(f => /sessions a week/.test(f.drill)))
+
+// ---------- Your words ----------
+const why = text => lessonsIn(text).reasons.join()
+for (const text of ['He was too fast for me', 'He was too slow', 'He hesitated and I passed', 'He had no base', 'He lost his base', 'I got him off balance', 'He didn’t know what to do', 'She never saw it coming',
+  'I won the grip fight', 'I broke the grips', 'I broke his grips', 'My grips were strong', 'My frames were good', 'I was too heavy for him', 'He got lost']) check(`about them, or good news, isn’t what went wrong: ${text}`, why(text) === '')
+for (const [text, reason] of [['He was too heavy', 'Size / strength'], ['He broke my grips', 'Grips'], ['He won the grip fight', 'Grips'], ['I lost my grips', 'Grips'], ['I was too slow', 'Timing'], ['I hesitated', 'Timing'], ['I had no base', 'Base'], ['I never saw it', 'Didn’t read the reaction'],
+  ['I didn’t know what to do', 'Didn’t know the next step'], ['I was off balance', 'Base'], ['He was gassed but so was I, I was gassed', 'Cardio'], ['My frames were weak and my frames collapsed', 'Frames'], ['I rushed it', 'Rushed it']]) check(`about you still is: ${text}`, why(text) === reason)
+
+// ---------- Quiz ----------
+await fresh([])
+const asked = times(8, () => buildQuiz('all', 2000)).flat(), wrong = q => q.options.filter((_, i) => i !== q.answer).map(o => o.text)
+check('no wrong answer that’s also right', asked.filter(q => /^lib:.*:position$/.test(q.key)).every(q => { const from = (FLOW[q.key.slice(4, -9)] || []).map(r => r.from.split('|')[0]); return !wrong(q).some(p => from.includes(p)) }))
+check('a reaction reads as written', asked.some(q => /^You go for “.*They do this: “/.test(q.prompt)) && !asked.some(q => /Your partner/.test(q.prompt)))
 done()

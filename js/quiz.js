@@ -4,6 +4,7 @@
 import { S } from './store.js'
 import { CATALOG } from './catalog.js'
 import { GAME_MAPS } from './maps.js'
+import { FLOW } from './flow.js'
 import { techById } from './model.js'
 import { cap, lower } from './util.js'
 
@@ -81,7 +82,7 @@ function treeQuestions(trees) {
       const samePosition = pool.filter(o => o.position === tree.position)
       out.push(question({
         key: `${tree.ref}:${node.id}:answer`, context,
-        prompt: `${parent ? `You go for “${parent.label}”. ` : ''}Your partner ${lower(node.label)}. What’s your best answer?`,
+        prompt: `${parent ? `You go for “${parent.label}”. ` : ''}They do this: “${node.label}”. What’s your best answer?`,
         right: optionFor(right), wrongPool: samePosition.length >= 3 ? samePosition : pool,
         explain: pathOf(tree, right),
       }))
@@ -105,13 +106,15 @@ function treeQuestions(trees) {
 
 function libraryQuestions() {
   const moves = CATALOG.filter(t => t.position !== 'Solo drills')
-  const positions = [...new Set(moves.map(t => t.position))]
+  const positions = [...new Set(moves.map(t => t.position))], from = id => new Set((FLOW[id] || []).map(r => r.from.split('|')[0]))
   const out = []
+  // Many moves start from more than one place, so the others that are true are never a wrong answer.
   shuffle(moves).slice(0, 60).forEach(t => {
+    const also = from(t.id)
     out.push(question({
       key: `lib:${t.id}:position`, context: 'Moves and positions',
       prompt: `Where does the ${lower(t.name)} usually happen?`,
-      right: { text: t.position, sub: '' }, wrongPool: positions.filter(p => p !== t.position).map(text => ({ text, sub: '' })),
+      right: { text: t.position, sub: '' }, wrongPool: positions.filter(p => p !== t.position && !also.has(p)).map(text => ({ text, sub: '' })),
       explain: `${t.name}: ${t.type.toLowerCase()} from ${t.position.toLowerCase()}.`,
     }))
   })

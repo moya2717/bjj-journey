@@ -6,7 +6,7 @@
 
 const plain = s => ' ' + s.toLowerCase().replace(/[’‘'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '
 
-// Each cause you can tick, and how it's said. "He was gassed" isn't yours, so tiredness needs to be about you.
+// Each cause you can tick, and how it's said. NOT_WHY takes out what was theirs first.
 const CAUSES = {
   'Grips': /(lost|losing) (my|the) grips?|my grips? (were|was|are|is|kept|got|broke|slipp)|(couldnt|didnt|never) (get|got|hold|keep|have) (a |an |my |any |the |good )*grips?|(bad|weak|no|poor) grips|(won|broke|stripped|breaking|stripping) (the |my |all my )(grips?|grip fight)/,
   'Posture': /(no|bad|poor|lost|losing|terrible) (my )?posture|(broke|breaking|broken) (my posture|me down)|posture (was|got) (bad|broken|terrible)|my head (was )?(down|too low)/,
@@ -30,8 +30,18 @@ const WINS = {
   'Broke their balance': /(broke|took|got) (his|her|their) (balance|base)|(he|she|they) (was|were) off balance|off balanced (him|her|them)|kuzushi/,
   'Control first': /(settled|took my time|stayed patient|was patient|(got|had) (good )?control|locked (it )?(in|down)|controlled (him|her|them) first)/,
 }
-const THEIRS = / (he|she|they|hes|shes|theyre) (was |were |is |are |got |looked |seemed )?(so |too |really |pretty |completely |totally |getting )*(gassed|tired|exhausted|winded|spent|out of breath|out of gas) /g
-const FINE = / my (cardio|conditioning|gas tank) (was|felt|is|feels) (really |pretty )?(good|great|better|fine|solid) /g
+
+// Said about them, or about what went well: never why it went wrong for you. Their size is the exception, so
+// "he was too heavy" stays.
+const NOT_WHY = [
+  / (he|she|they|hes|shes|theyre) (was |were |is |are |got |looked |seemed )?(so |too |really |pretty |completely |totally |getting )*(gassed|tired|exhausted|winded|spent|out of breath|out of gas|fast|slow|late|early|off balance|impatient|sloppy|lost) /g,
+  / (he|she|they) (just |kind of |kinda )?(hesitated|froze|blanked|panicked|rushed|waited too long|fell for|(didnt|never|couldnt|wasnt) (really )?(see|saw|know|expect|expecting|read|notice|ready)) /g,
+  / (he|she|they) (had|lost|kept|has) (no|bad|poor|weak|his|her|their)( \w+)? (base|balance|posture|frames?|grips?|timing|cardio) /g,
+  / (got|had|knocked|pulled|took|kept|caught) (him|her|them) (off balance|off guard) /g,
+  / i (won|broke|stripped|kept|got|had) (the |his |her |their |all the |my )?(first )?(grips?|grip fight) /g,
+  / (im|i was|i am) (just |way |so |much )*too (big|strong|heavy|powerful) /g,
+  / my (cardio|conditioning|gas tank|grips?|frames?|base|posture|timing|hips) (was|were|felt|is|are|feels) (so |really |pretty )*(good|great|better|fine|solid|strong|perfect|tight|on point) /g,
+]
 
 // "Next time …", "I need to …", "should have …", up to where the story picks up again.
 const END = String.raw`(?=[.!?\n]|,? (?:but|and then|then|and|because|cause|so) (?:he|she|they|i|we|overall)\b|,? (?:anyway|after that|overall)\b|$)`
@@ -43,8 +53,8 @@ const LEAD = /^(?:(?:i|i['’]?ll|i['’]?m|im|we|really|just|still|probably|may
 
 export function lessonsIn(text) {
   const words = String(text || ''), hit = PLANS.map(re => re.exec(words)).find(Boolean)
-  const said = plain(words).replace(THEIRS, ' ').replace(FINE, ' ')
-  const reasons = Object.keys(CAUSES).filter(k => new RegExp(` (?:${CAUSES[k].source})`).test(said))
+  const said = plain(words), mine = NOT_WHY.reduce((s, re) => s.replace(re, ' '), said)
+  const reasons = Object.keys(CAUSES).filter(k => new RegExp(` (?:${CAUSES[k].source})`).test(mine))
   const wins = Object.keys(WINS).filter(k => new RegExp(` (?:${WINS[k].source})`).test(said))
   if (!hit) return { reasons, wins, tryNext: '', story: words }
   const plan = hit[1].replace(LEAD, '').replace(/^i\s+(?=should)/i, '').replace(/\s+/g, ' ').trim()

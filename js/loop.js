@@ -142,8 +142,9 @@ export function readiness() {
   const why = []
   let score = 0
   const add = (n, text) => { score += n; if (n < 0) why.push(text) }
-  if (tags.sleep === 'poor') add(-1, 'poor sleep'); else if (tags.sleep === 'good') add(1, 'good sleep')
-  if (tags.energy === 'low') add(-1, 'low energy'); else if (tags.energy === 'high') add(1, 'high energy')
+  const when = tags.from === 'check-in' ? '' : ' at your last class'
+  if (tags.sleep === 'poor') add(-1, `poor sleep${when}`); else if (tags.sleep === 'good') add(1)
+  if (tags.energy === 'low') add(-1, `low energy${when}`); else if (tags.energy === 'high') add(1)
   if (worst) add(-worst, hurt.length > 1 ? 'your injuries aren’t marked healed' : `your ${soreSpot(hurt[0])} isn’t marked healed`)
   if (bigRun) add(-1, `big run ${bigRun.date === today() ? 'today' : 'yesterday'}`)
   if (p.state === 'over') add(-2, `load ${Math.round(p.now / p.usual * 100)}% of your usual week`)

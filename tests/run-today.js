@@ -35,6 +35,7 @@ let s = await says([...usual, hurt(2)], feeling('good', 'high'))
 check('it says what’s wrong, not that you slept well', s.kind === 'light' && /right shoulder isn’t marked healed/.test(s.why) && !/good sleep|high energy/.test(s.why))
 s = await says([...usual, hurt(1)]); check('a mild one says to train around it', s.title === 'Train around your right shoulder')
 check('a spot with no name is your injury', /your injury/.test((await says([...usual, hurt(2, { bodyPart: 'Other', side: '' })])).why))
+s = await says([...usual.filter(x => x.id !== 's1'), { ...cls(1), sleep: 'poor', energy: 'low' }]); check('how you slept before your last class isn’t told as last night', /poor sleep at your last class/.test(s.why))
 check('once it’s marked healed, it’s over', hard(await says([...usual, hurt(3, { endDate: daysAgo(1) })])))
 
 // ---------- Days in a row ----------
