@@ -67,7 +67,7 @@ The last six weeks before a competition. Add one in **You → Fighter → Compet
 - **Easing off:** in the week of the competition the load range drops to 50 to 70% of your usual, and class goes light for the last seven days.
 - **The look:** the app wears the mode's theme (Grime, Hex, Titan or Regen) and your fighter its headgear, which comes off to roll. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear any of the four any time.
 
-Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
+Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. While an injury isn't marked healed, it says to leave the hard rounds instead. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
 
 ## Ashigaru Mode
 
