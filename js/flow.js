@@ -3,8 +3,8 @@
 // Positions are 'Position|Role' keys in the mover's terms; in a leg entanglement, Bottom attacks the legs.
 
 import { S } from './store.js'
-import { ALSO, AFTER, DEFENSES, MENU, OFF, UNSURE, flip, key } from './sim.js'
-import { rollMoves, sparred, techById } from './model.js'
+import { ALSO, AFTER, DEFENSES, MENU, OFF, UNSURE, flip, key, spotFor } from './sim.js'
+import { looseMoves, rollMoves, sparred, techById } from './model.js'
 import { slug } from './util.js'
 
 const idOf = name => 'c:' + slug(name)
@@ -59,7 +59,7 @@ export const setsUp = name => Object.keys(AFTER).filter(n => AFTER[n].includes(n
 export const needs = name => (AFTER[name] || []).map(idOf)
 
 // What you logged with a move: where you were, where the next step of the chain found you, and how
-// it went, in your own terms. A roll with no chain only knows where it started.
+// it went, in your own terms. A move logged without an order only knows where it can have started.
 export function fromRolls(id) {
   const rows = {}
   const bump = (from, to, outcome) => {
@@ -71,7 +71,7 @@ export function fromRolls(id) {
       const next = r.chain[i + 1]
       if (m.techId === id && m.position) bump(norm(m.position, m.role), m.outcome !== 'tried' && next?.position ? norm(next.position, next.role) : '', m.outcome)
     })
-    else if (r.position) rollMoves(r).filter(m => m.techId === id).forEach(m => bump(norm(r.position, r.role), '', m.outcome))
+    ;(r.chain?.length ? looseMoves(r) : rollMoves(r)).filter(m => m.techId === id && m.outcome !== 'stopped').forEach(m => { const from = spotFor(r, m); if (from) bump(from, '', m.outcome) })
   })
   const n = r => r.landed + r.tried + r.caughtBy
   return Object.values(rows).sort((a, b) => n(b) - n(a) || !!b.to - !!a.to)

@@ -7,7 +7,7 @@
 // The nemesis is the one you pick, or else the partner you've rolled with 3+ times and beat least.
 import { S, cached } from './store.js'
 import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, plural } from './util.js'
-import { partnerProfile, profileOf, rollMoves, techById } from './model.js'
+import { partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
 import { gameName } from './rounds.js'
 
 const nameKey = name => (name || '').trim().toLowerCase()
@@ -42,7 +42,7 @@ function tally(list, keysOf) {
 }
 
 // A positional round's moves are kept the same way a roll's are.
-const movesOf = x => x.isRound ? (x.moves || []) : rollMoves(x)
+const movesOf = x => x.isRound ? (x.moves || []) : [...rollMoves(x), ...stoppedMoves(x)]
 const techsOf = (x, outcome) => movesOf(x).filter(m => m.outcome === outcome).map(m => techById(m.techId)).filter(Boolean)
 const top = (entries, outcome) => {
   const [hit] = tally(entries, x => techsOf(x, outcome).map(t => t.id))
@@ -88,8 +88,8 @@ export function storyOf(o) {
   let streak = 0, wins = 0
   return o.entries.map((x, i) => {
     const n = i + 1, outcome = outcomeOf(x), moves = movesOf(x), beats = []
-    const landed = moves.filter(m => m.outcome === 'landed').map(m => m.techId), tried = moves.filter(m => m.outcome === 'tried').map(m => m.techId)
-    const caught = moves.filter(m => m.outcome === 'caughtBy').map(m => m.techId)
+    const did = o => [...new Set(moves.filter(m => m.outcome === o).map(m => m.techId))]
+    const landed = did('landed'), tried = did('tried').filter(id => !landed.includes(id)), caught = did('caughtBy'), stopped = did('stopped').filter(id => !caught.includes(id))
 
     if (outcome === 'worked') { wins++; streak = streak > 0 ? streak + 1 : 1 }
     else if (outcome === 'broke') streak = streak < 0 ? streak - 1 : -1
@@ -109,6 +109,7 @@ export function storyOf(o) {
     if (landed.length) bits.push(`you landed the ${and(names(landed))}`)
     if (tried.length) bits.push(`${landed.length ? '' : 'you '}went for the ${and(names(tried))}`)
     if (caught.length) bits.push(`${o.name} caught you with the ${and(names(caught))}`)
+    if (stopped.length) bits.push(`you stopped the ${and(names(stopped))}`)
     const where = x.position && (x.position + (x.role && x.role !== 'Neutral' ? `, ${x.role.toLowerCase()}` : '')).toLowerCase()
     const told = bits.length ? bits.join(', ') + '.' : ''
     let scene = cap(told)
@@ -151,6 +152,8 @@ export function scout(o) {
     const theirs = tally(rolls.filter(r => ids.includes(r.id)), r => techsOf(r, 'caughtBy').filter(t => typeOf(t) === type).map(t => t.id)).slice(0, 3)
     add('them', 'caught-' + type, `${name} ${DID[type] || 'caught you'} in ${ids.length} of ${plural(n, 'roll')}: ${withs(ids.length, theirs)}.`, ids)
   })
+  const stops = tally(rolls, r => techsOf(r, 'stopped').map(t => t.id)).slice(0, 3)
+  add('them', 'stopped', `You stopped: ${stops.map(([id, ids]) => `${lower(techById(id).name)} in ${plural(ids.length, 'roll')}`).join(', ')}.`, union(stops))
   const bad = rolls.filter(r => r.result !== 'worked')
   const causes = tally(bad, r => r.reasons || []).slice(0, 3), spots = tally(bad, r => [spotOf(r)]).slice(0, 3)
   add('them', 'causes', `When it went wrong you noted: ${counted(causes).join(', ').toLowerCase()}.`, union(causes))

@@ -6,9 +6,9 @@
 // until you say.
 import { S, cached } from './store.js'
 import { CATALOG_BY_ID } from './catalog.js'
-import { isCustom, masteryOf, rollMoves, sparred, techById } from './model.js'
+import { isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { liveRollSeqs } from './loop.js'
-import { GUARDS, TABLE, flip, key } from './sim.js'
+import { GUARDS, TABLE, flip, key, spotFor } from './sim.js'
 import { SPOTS, answered, pickAt, saidMoves, saidNone, spotKey } from './known.js'
 
 const CONTROL = ['Side control', 'Mount', 'Back', 'Knee on belly', 'North-south', 'Turtle']
@@ -78,6 +78,11 @@ export const gamePlan = () => cached('gamePlan', () => {
       const k = norm(m.position, m.role), next = r.chain[i + 1]
       const d = m.outcome === 'tried' || !k ? '' : isSub(m.techId) ? 'finish' : next ? norm(next.position, next.role) || '?' : tableDest(m.techId, k, m.outcome === 'caughtBy')
       log(k, m, d)
+    })
+    // Moves you logged without an order: each one on its own, and where it led is what the table says.
+    if (r.chain) (r.chain.length ? looseMoves(r).filter(m => m.outcome !== 'stopped') : rollMoves(r)).forEach(m => {
+      const k = spotFor(r, m)
+      log(k, m, m.outcome === 'tried' || !k ? '' : tableDest(m.techId, k, m.outcome === 'caughtBy'))
     })
     else {
       // Rolls from before chains: the moves in the order you listed them, from where the roll started.

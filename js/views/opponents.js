@@ -11,6 +11,7 @@ import { briefLine, opponent, opponents, scout, spotOf, storyOf, summaryOf } fro
 import { newProfile, partnerById, unprofiled } from '../partners.js'
 import { addPhotos, hydratePhotos, removePhotos } from '../photos.js'
 import { rollFlow } from '../picker.js'
+import { movesUsed } from './rolls.js'
 import { newRoll, rollLike } from '../sim.js'
 import { sparringWith } from '../sparring.js'
 import { roundMini } from './rounds.js'
@@ -129,7 +130,7 @@ function scene(s) {
 
 const rollItem = r => `<div class="log-roll ${esc(r.result)}"><div class="log-roll-head"><span><b>${esc(spotOf(r) || 'Roll')}</b> <span class="small muted">· ${esc(fmtDateLong(r.date))}</span></span>
     <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></div>
-  ${rollFlow(r)}
+  ${rollFlow(r)}${movesUsed(r)}
   ${(r.reasons || []).length ? `<p class="small muted">Why: ${esc(r.reasons.join(', ').toLowerCase())}</p>` : ''}
   ${r.what ? `<p class="small log-what">${esc(r.what)}</p>` : ''}</div>`
 

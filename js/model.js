@@ -110,11 +110,23 @@ export function rollMoves(roll) {
   return id && !moves.some(m => m.techId === id) ? [{ techId: id, outcome: roll.result === 'worked' ? 'landed' : 'tried' }, ...moves] : moves
 }
 
+// The other half of their side: what they tried and you stopped. It's in the roll's moves too, but it's neither
+// something you did nor something that beat you, so rollMoves leaves it out and this has it.
+export const stoppedMoves = roll => (roll.moves || []).filter(m => m.techId && m.outcome === 'stopped')
+
+// The moves you logged without saying when they happened: everything the chain doesn't have. A roll with an
+// empty chain is only such a list. One with no chain at all is from before chains, listed in the order it went.
+export function looseMoves(roll) {
+  const told = {}, k = m => m.outcome + ' ' + m.techId
+  ;(roll.chain || []).forEach(m => told[k(m)] = (told[k(m)] || 0) + 1)
+  return (roll.moves || []).filter(m => !(told[k(m)]-- > 0))
+}
+
 // Positional rounds with moves count like rolls wherever your moves are read (mastery, the game map,
 // the game plan, move pages). A move marked landed proves it only in a round where you scored.
 const asRoll = g => {
   const down = m => g.wins || m.outcome !== 'landed' ? m : { ...m, outcome: 'tried' }
-  return { ...g, result: g.wins > g.losses ? 'worked' : g.wins ? 'partial' : 'broke', chain: (g.chain || []).map(down), moves: (g.moves || []).map(down) }
+  return { ...g, result: g.wins > g.losses ? 'worked' : g.wins ? 'partial' : 'broke', ...(g.chain ? { chain: g.chain.map(down) } : {}), moves: (g.moves || []).map(down) }
 }
 export const sparred = () => cached('sparred', () => [...S.roll, ...S.round.filter(g => (g.moves || []).length).map(asRoll)])
 

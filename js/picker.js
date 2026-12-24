@@ -3,11 +3,13 @@
 // the rest grouped by position and type. Every single-move field in the app opens it.
 // The chain builder: tap where a roll started, then the moves as they happened. Each pick moves you
 // to where that move lands (the Live roll game's transitions), so the likely next moves are on screen.
+// One box holds everything you say about a roll's moves: the chain, plus the ones you only counted (loose).
+// The round board (board.js) shows and counts the two together, so nothing is ever entered twice.
 import { S, cached, save } from './store.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from './vocab.js'
 import { $, byDateDesc, esc, fmtDate, today, toast, topKeys } from './util.js'
-import { MOVE_OUTCOMES, allTechs, rollMoves, sparred, techById, techUsage } from './model.js'
-import { describe, fits, flip, key, landing, menuFor } from './sim.js'
+import { MOVE_OUTCOMES, allTechs, looseMoves, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
+import { describe, fits, flip, key, landing, menuFor, spotFor } from './sim.js'
 import { homeFor, saveChain } from './views/sim.js'
 
 // ---------- Search: every word a prefix, initials ("rnc"), squashed ("armbar"), or one typo ----------
@@ -137,7 +139,11 @@ const history = () => cached('chainHistory', () => {
   const at = {}, after = {}
   const bump = (table, k, id, n = 1) => { if (k && id) (table[k] ||= {})[id] = (table[k][id] || 0) + n }
   sparred().forEach(r => {
-    const chain = r.chain?.length ? r.chain : rollMoves(r).map(m => ({ position: r.position, role: r.role, techId: m.techId, who: m.outcome === 'caughtBy' ? 'them' : 'me', weak: true }))
+    const theirs = m => m.outcome === 'caughtBy' || m.outcome === 'stopped'
+    // Moves with no order say where they're from, never what they came after.
+    const loose = r.chain ? [...(r.chain.length ? looseMoves(r) : [...rollMoves(r), ...stoppedMoves(r)])] : []
+    loose.forEach(m => { const [pos, role] = spotFor(r, m)?.split('|') || []; if (pos) bump(at, key(pos, theirs(m) ? flip(role) : role), m.techId) })
+    const chain = r.chain || rollMoves(r).map(m => ({ position: r.position, role: r.role, techId: m.techId, who: theirs(m) ? 'them' : 'me', weak: true }))
     chain.forEach((m, i) => {
       bump(at, key(m.position, m.who === 'them' ? flip(m.role) : m.role), m.techId, m.weak ? 1 : 2)
       bump(after, chain[i - 1]?.techId, m.techId)
@@ -170,8 +176,9 @@ export function suggest(at, steps) {
 }
 
 // ---------- The chain builder ----------
-// State lives on the element as JSON: { pos, role, steps, ... }. A step is a move { techId, outcome }
-// or a position you moved to by hand { pos, role }. Positions after each move are worked out on replay,
+// State lives on the element as JSON: { pos, role, steps, loose, because, ... }. A step is a move { techId, outcome }
+// or a position you moved to by hand { pos, role }. `loose` holds the moves with no place in the order, and `because`
+// what made one land, by outcome and move. Positions after each move are worked out on replay,
 // so changing an outcome or removing a step re-routes the rest of the chain.
 
 export function replay({ pos, role, steps = [] }) {
@@ -188,9 +195,8 @@ export function replay({ pos, role, steps = [] }) {
 
 // A saved chain back into builder steps: a position you moved to by hand comes back as its own step.
 function chainSteps(r) {
-  if (!r.chain?.length) return (r.moves || []).map(m => ({ techId: m.techId, outcome: m.outcome }))
   const steps = []
-  r.chain.forEach(m => {
+  ;(r.chain || []).forEach(m => {
     const now = replay({ pos: r.position, role: r.role, steps }).now
     if (m.position !== now.pos || m.role !== now.role) steps.push({ pos: m.position, role: m.role })
     steps.push({ techId: m.techId, outcome: m.outcome })
@@ -245,13 +251,15 @@ function builderHtml(state) {
   if (state.brief) return `${flowHtml(state, true)}${unsureHtml(state)}
     <p class="hint">${state.steps.some(s => s.techId) ? 'Tap a move to switch landed, tried or caught by.' : 'No moves in that, only where it was.'}</p>
     <div><button type="button" class="btn sm ghost" data-ch="full">Add a move or change the start</button></div>`
-  const { now } = replay(state), them = theirs(now)
+  const { now } = replay(state), them = theirs(now), waiting = state.loose.map((m, i) => ({ ...m, i })).filter(m => m.outcome !== 'stopped' && techById(m.techId))
   const mine = suggest(now, state.steps).map(techById), theirsList = suggest(them, state.steps).slice(0, 6).map(techById)
   const shown = state.more ? 24 : 8, myMoves = state.steps.filter(s => s.techId).length
   return `${flowHtml(state, true)}${unsureHtml(state)}
     <div class="chain-now"><span>${esc(describe(now))}.</span>
       <span class="chain-tools"><button type="button" class="link small" data-ch="change">Change position</button>${state.steps.length ? '<button type="button" class="link small" data-ch="undo">Undo</button>' : ''}</span></div>
-    <p class="field-label">${state.steps.length ? 'What did you do next?' : 'What did you do?'} <span class="hint">${state.steps.length ? 'Tap a move above to switch landed, tried, caught by.' : 'Tap your moves in order, or skip.'}</span></p>
+    ${waiting.length ? `<p class="field-label">Your list, in the order it happened <span class="hint">Only if you remember. Leave out any you don’t.</span></p>
+    <div class="pick-chips">${waiting.map(m => `<button type="button" class="pick-chip ${m.outcome === 'caughtBy' ? 'them' : 'me'}" data-ch="place" data-i="${m.i}">${m.outcome === 'caughtBy' ? 'They: ' : ''}${esc(techById(m.techId).name)}${m.outcome === 'tried' ? ' <span class="o-lbl">tried</span>' : ''}</button>`).join('')}</div>` : ''}
+    <p class="field-label">${waiting.length ? 'Something else?' : state.steps.length ? 'What did you do next?' : 'What did you do?'} <span class="hint">${state.steps.length ? 'Tap a move above to switch landed, tried, caught by.' : 'Tap your moves in order, or skip.'}</span></p>
     <div class="pick-chips">${mine.slice(0, shown).map(t => chip(t, 'me')).join('')}${mine.length > shown ? `<button type="button" class="pick-chip more" data-ch="more">More</button>` : ''}</div>
     ${theirsList.length ? `<p class="field-label">What did they do?</p><div class="pick-chips">${theirsList.map(t => chip(t, 'them')).join('')}</div>` : ''}
     <div class="chain-search"><input type="search" data-chain-q placeholder="Search any move" autocomplete="off" enterkeyhint="done" aria-label="Search any move"><button type="button" class="btn sm ghost" data-ch="browse">Browse</button></div>
@@ -261,8 +269,11 @@ function builderHtml(state) {
 
 // Steps the describer guessed at ("trinagle", "underhook") ask once: the guess first, then up to three others.
 // Tapping one settles it and teaches the describer that word.
+const guesses = state => state.steps.map((s, i) => [s, i]).filter(([s]) => s.techId && s.conf < 0.75)
+// With a round board on the form they're asked there, where you're looking.
+export const unsureIn = box => { const html = unsureHtml({ ...stateOf(box), board: false }); return html && `<div data-chain-of="${esc(box.dataset.chain)}">${html}</div>` }
 function unsureHtml(state) {
-  const rows = state.steps.map((s, i) => [s, i]).filter(([s]) => s.techId && s.conf < 0.75)
+  const rows = state.board ? [] : guesses(state)
   return rows.length ? `<div class="unsure-list"><p class="field-label">Did you mean… <span class="hint">These were a guess. Tap the right move and it’s remembered.</span></p>
     ${rows.map(([s, i]) => `<div class="unsure-row"><span class="small muted">“${esc(s.phrase)}”</span><div class="pick-chips">${[s.techId, ...(s.alts || [])].slice(0, 4).map(techById).filter(Boolean).map((t, j) =>
       `<button type="button" class="pick-chip ${j ? '' : 'me'}" data-ch="swap" data-i="${i}" data-id="${esc(t.id)}">${esc(t.name)}${j ? '' : ' ✓'}</button>`).join('')}<button type="button" class="pick-chip more" data-ch="find" data-i="${i}">Find move</button></div></div>`).join('')}</div>` : ''
@@ -274,8 +285,10 @@ export function learnWord(phrase, techId) {
 }
 
 // prefix names the roll in a form with several ("r0_"); hint is the position to suggest first.
-export function chainBuilder(prefix, r = {}, hint = '') {
-  const state = { pos: r.position || '', role: r.role || '', steps: chainSteps(r), hint, date: r.date || '' }
+export function chainBuilder(prefix, r = {}, hint = '', board = false) {
+  const because = Object.fromEntries((r.because || []).map(({ techId, outcome, ...why }) => [`${outcome} ${techId}`, why]))
+  const loose = looseMoves(r).map(({ techId, outcome }) => ({ techId, outcome }))
+  const state = { pos: r.position || '', role: r.role || '', steps: chainSteps(r), loose, because, hint, board, date: r.date || '' }
   return `<div class="chain" data-chain="${esc(prefix)}" data-state="${esc(JSON.stringify(state))}">${builderHtml(state)}</div>`
 }
 
@@ -284,11 +297,37 @@ function update(box, state) {
   delete state.pickPos
   box.dataset.state = JSON.stringify(state)
   box.innerHTML = builderHtml(state)
+  box.dispatchEvent(new Event('moves', { bubbles: true }))
+}
+
+// ---------- Counting moves, with no order (the round board) ----------
+
+const isMove = (outcome, techId) => m => m.techId === techId && m.outcome === outcome
+export const movesIn = box => { const { steps, loose, because } = stateOf(box); return { moves: [...steps.filter(s => s.techId), ...loose], because } }
+export function countMove(box, techId, outcome) {
+  const state = stateOf(box)
+  state.loose.push({ techId, outcome })
+  update(box, state)
+}
+// Takes one back: a loose one first, then the last time it's in the chain.
+export function uncountMove(box, techId, outcome) {
+  const state = stateOf(box), is = isMove(outcome, techId), list = state.loose.some(is) ? state.loose : state.steps
+  const i = list.findLastIndex(is)
+  if (i >= 0) list.splice(i, 1)
+  if (![...state.steps, ...state.loose].some(is)) delete state.because[`${outcome} ${techId}`]
+  update(box, state)
+}
+export function setBecause(box, k, why, quiet = false) {
+  const state = stateOf(box)
+  if (why.tags.length || why.note) state.because[k] = why
+  else delete state.because[k]
+  if (quiet) box.dataset.state = JSON.stringify(state)
+  else update(box, state)
 }
 
 // A chain the describer built from your words replaces what the builder had.
-export function loadChain(box, { pos, role, steps, brief = false }) {
-  update(box, { ...stateOf(box), pos, role, steps, brief, picking: false, saved: false, more: false })
+export function loadChain(box, { pos, role, steps, loose = [], because = {}, brief = false }) {
+  update(box, { ...stateOf(box), pos, role, steps, loose, because, brief, picking: false, saved: false, more: false })
 }
 
 // A sequence picked elsewhere in the form sets where the chain starts, unless moves are already in.
@@ -300,9 +339,9 @@ export function setChainStart(box, pos, role) {
 export function readChain(box) {
   const state = stateOf(box)
   const chain = replay(state).items.filter(x => x.techId).map(x => ({ position: x.from.pos, role: x.from.role, techId: x.techId, outcome: x.outcome, who: x.outcome === 'caughtBy' ? 'them' : 'me' }))
-  const seen = new Set()
-  const moves = chain.filter(m => !seen.has(m.techId + m.outcome) && seen.add(m.techId + m.outcome)).map(({ techId, outcome }) => ({ techId, outcome }))
-  return { position: state.pos, role: state.role, chain, moves }
+  const moves = [...chain, ...state.loose].map(({ techId, outcome }) => ({ techId, outcome }))
+  const because = Object.entries(state.because).map(([k, why]) => { const [outcome, techId] = k.split(' '); return { techId, outcome, ...why } }).filter(b => moves.some(isMove(b.outcome, b.techId)))
+  return { position: state.pos, role: state.role, chain, moves, because }
 }
 
 function saveAsSequence(box, state) {
@@ -325,7 +364,7 @@ function addStep(box, state, techId, who) {
 
 export function wireChains(form) {
   form.addEventListener('click', e => {
-    const btn = e.target.closest('[data-ch]'), box = btn?.closest('[data-chain]')
+    const btn = e.target.closest('[data-ch]'), asked = btn?.closest('[data-chain-of]'), box = asked ? form.querySelector(`[data-chain="${asked.dataset.chainOf}"]`) : btn?.closest('[data-chain]')
     if (!box) return
     const state = stateOf(box), v = btn.dataset.v, i = +btn.dataset.i
     switch (btn.dataset.ch) {
@@ -340,11 +379,12 @@ export function wireChains(form) {
       case 'repick': return update(box, state)
       case 'cancel': return update(box, { ...state, picking: false })
       case 'change': return update(box, { ...state, picking: true })
-      case 'undo': state.steps.pop(); return update(box, { ...state, saved: false })
-      case 'drop': state.steps.splice(i, 1); return update(box, { ...state, saved: false })
+      case 'undo': putBack(state, state.steps.pop()); return update(box, { ...state, saved: false })
+      case 'drop': putBack(state, state.steps.splice(i, 1)[0]); return update(box, { ...state, saved: false })
       case 'cycle': state.steps[i].outcome = OUTCOME_NEXT[state.steps[i].outcome] || 'landed'; return update(box, { ...state, saved: false })
       case 'full': return update(box, { ...state, brief: false })
       case 'more': return update(box, { ...state, more: true })
+      case 'place': { const [m] = state.loose.splice(i, 1); state.steps.push({ ...m, placed: true }); return update(box, { ...state, saved: false }) }
       case 'add': return addStep(box, state, btn.dataset.id, btn.dataset.who)
       case 'browse': return findMove({ title: 'Add a move', near: replay(state).now, onPick: id => id && addStep(box, stateOf(box), id, 'me') })
       case 'save-seq': return saveAsSequence(box, state)
@@ -365,6 +405,11 @@ export function wireChains(form) {
     e.preventDefault()
     e.target.closest('[data-chain]').querySelector('[data-chain-hits] [data-ch]')?.click()
   })
+}
+
+// A move from your list that comes out of the order goes back on the list.
+function putBack(state, step) {
+  if (step?.placed) state.loose.push({ techId: step.techId, outcome: step.outcome })
 }
 
 // A different move, or a misspelling confirmed, is learned. Confirming a guess between moves ("triangle") isn't:

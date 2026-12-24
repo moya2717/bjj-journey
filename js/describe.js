@@ -7,7 +7,7 @@ import { $, $$, esc } from './util.js'
 import { allTechs, partnerNames, sizeLabel, techUsage } from './model.js'
 import { parseRoll } from './parse.js'
 import { lessonsIn } from './lessons.js'
-import { addChainStep, findMove, learnWord, loadChain } from './picker.js'
+import { addChainStep, countMove, findMove, learnWord, loadChain } from './picker.js'
 
 const EXAMPLE = 'Started in closed guard, hit a scissor sweep to mount, he bridged out to half guard, I passed with a knee cut and finished an arm triangle. Got caught in a triangle early on.'
 
@@ -20,8 +20,8 @@ export const describeBox = prefix => `<div class="describe" data-describe="${esc
 </div>`
 
 export function hear(text) {
-  const { reasons, tryNext, story } = lessonsIn(text)
-  return { ...parseRoll(story, { techs: allTechs(), personal: S.settings.moveWords || {}, partners: partnerNames(), usage: techUsage() }), reasons, tryNext }
+  const { reasons, wins, tryNext, story } = lessonsIn(text)
+  return { ...parseRoll(story, { techs: allTechs(), personal: S.settings.moveWords || {}, partners: partnerNames(), usage: techUsage() }), reasons, wins, tryNext }
 }
 
 export const chainSteps = got => ({ pos: got.position, role: got.role, steps: got.steps.map(({ span, ...s }) => s) })
@@ -40,7 +40,9 @@ export function wireDescribe(form) {
     if (e.target.closest('[data-desc-ignore]')) miss.remove()
     if (e.target.closest('[data-desc-find]')) findMove({ title: `“${u.text}” is…`, onPick: id => {
       if (!id) return
-      addChainStep($(`[data-chain="${wrap.dataset.describe}"]`, form), id, 'me')
+      const box = $(`[data-chain="${wrap.dataset.describe}"]`, form)
+      if ($(`[data-board="${wrap.dataset.describe}"]`, form)) countMove(box, id, 'landed')
+      else addChainStep(box, id, 'me')
       learnWord(u.phrase, id)
       miss.remove()
     } })

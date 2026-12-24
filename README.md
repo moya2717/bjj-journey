@@ -126,15 +126,41 @@ It counts each session once and says so when your log, or your classes or runs, 
 
 A new entry asks one question at a time: what it was, how hard, then what worked and what you want to fix. **Save** works at any point, and **Show the whole form** opens everything at once. It's the same form either way, and editing always shows all of it. To always start with the whole form, change **When you log something** in **You → Fighter → Settings**.
 
-**A round, by telling it.** Tap **+ → Round**, or a round's number in the class form, and say what happened: type it, or use the mic on your keyboard, run-on sentences and all. The next screen shows what it heard: how it went, the moves in order, who it was with, what went wrong and what you'll try next time. Tap a move to switch landed, tried or caught by, tap **Change** on a line to fix it, and save. It then asks only for what you left out, and you can skip that. Rather not write? **I'd rather tap through it** asks one question at a time.
+**A round, by its moves.** Tap **+ → Round**, or a round's number in the class form. One screen has two sides, your moves and theirs, and each move has two buttons: **Landed** and **Stopped**. A tap is one attempt, so nothing goes in two lists and what you tried is simply the two together. The moves on show are the ones you and that partner use most; **Another move** finds the rest. When a move lands, on either side, it asks what made it work, or what let it through: one tap, your own words, or nothing. How the round went follows the moves until you tap an answer yourself.
 
-Your words are kept as the note. The reading happens on the phone, by matching words, so it can mishear: a move it isn't sure of asks “Did you mean…” and remembers your answer. A move in “next time I'll try…” isn't logged as one you did. The rules live in `js/parse.js` (moves) and `js/lessons.js` (why and what's next), the screens in `js/tell.js`. `node tests/run-parse.js --talked` and `node tests/run-tell.js` check them on made-up rounds.
+That's all it needs. The next screen has the rest, folded: who it was, where it happened and in what order, what went wrong, what you'll try next time. A move counted without an order never gets one: the app doesn't say what followed what unless you did. If you remember it, **Where it happened** offers your own list to tap in order.
+
+**Rather say it?** Type what happened, or use the mic on your keyboard, run-on sentences and all, and it fills in the same lists, with why something landed and what you'll try next time when you say so. Your words are kept as the note. The reading happens on the phone, by matching words, so it can mishear: a move it isn't sure of asks “Did you mean…” and remembers your answer. A move in “next time I'll try…” isn't logged as one you did, and one they went for that you stopped is counted as stopped.
+
+The board is `js/board.js`, the form around it `js/tell.js`, the answers to why `js/why.js`, and the reading `js/parse.js` (moves) and `js/lessons.js` (why and what's next). `node tests/run-moves.js`, `node tests/run-parse.js --talked` and `node tests/run-tell.js` check them on made-up rounds. In a roll, `moves` holds every attempt (`landed`, `tried`, `caughtBy` or `stopped`), `chain` the ones you put in order, and `because` why one landed.
+
+## Your moves
+
+**Journal → Rolls** opens on what your logged moves say, for the last 60 days or all of them:
+
+| List | What's in it |
+|---|---|
+| **Using** | Moves you tried, landed or not |
+| **Working** | Moves you landed |
+| **Exposed to** | Moves partners tried on you, whether they landed or you stopped them |
+| **Beating you** | Moves partners landed on you |
+
+Above them is one thing to work on at a time, on arrows, each with its counts:
+
+- **Stop** the move that beats you most (3 times or more, in 2 rounds or more), with your instructor's cue for it, or the app's own answers. Home brings it to your next class and Study next opens where it comes from.
+- **What lets them through**, when one reason is behind much of it (5 reasons given or more).
+- **Check one detail** on a move you go for a lot that rarely lands (5 tries or more, a quarter or less).
+- **Build your game** around the one that lands most (3 or more, at least 6 in 10), with ways into it and where to go when they stop it.
+- **Try it yourself**: a move they keep using on you that you've never tried.
+- **Getting better**: what beat you no more than half as often a round this month as the month before, with 5 rounds or more in both.
+
+Below those numbers it only shows the counts. They're what you logged, so they depend on who you roll with and what you remember. The rules live in `js/coach.js`.
 
 ## One focus
 
 **Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
-**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, rolls move by move) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
+**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, where a roll happened) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
 
 ## Resources
 

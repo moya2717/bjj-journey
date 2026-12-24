@@ -11,7 +11,7 @@
 import { S } from './store.js'
 import { GAME_MAPS } from './maps.js'
 import { PARTNERS } from './ladder.js'
-import { allTechs, currentRank, isCustom, masteryOf, rollMoves, sparred, techById } from './model.js'
+import { allTechs, currentRank, isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { BELTS } from './vocab.js'
 import { slug } from './util.js'
 
@@ -372,14 +372,32 @@ export function myGame() {
 const spotKey = (pos, role) => { const k = key(pos, pos === 'Standing' ? 'Neutral' : role); return MENU[k] ? k : null }
 const bump = (o, k, id, n) => { if (k && techById(id)) (o[k] ||= {})[id] = (o[k][id] || 0) + n }
 
+// Every position a move starts from, for whoever does it.
+const starts = (() => { const by = {}; Object.entries(TABLE).forEach(([k, menu]) => menu.forEach(m => (by[m.id] ||= []).push(k))); return by })()
+export const startsOf = id => starts[id] || []
+export const otherSide = k => { const [pos, role] = k.split('|'); return key(pos, flip(role)) }
+const byThem = m => m.outcome === 'caughtBy' || m.outcome === 'stopped'
+
+// Where a move happened that you logged without its place in the order, from your side: the roll's own position
+// when the move is done from there, else the one place it can start, else nobody knows.
+export function spotFor(roll, m) {
+  const at = spotKey(roll.position, roll.role), spots = startsOf(m.techId).map(k => byThem(m) ? otherSide(k) : k)
+  if (at && (!roll.chain || !roll.moves?.length || spots.includes(at))) return at
+  return spots.length === 1 ? spots[0] : null
+}
+
+// A roll's moves with where each one happened: the chain's own positions first, then the loose ones.
+export const placed = r => r.chain?.length
+  ? [...r.chain.map(m => ({ ...m, k: spotKey(m.position, m.role) })), ...looseMoves(r).filter(m => m.outcome !== 'stopped').map(m => ({ ...m, k: spotFor(r, m) }))]
+  : rollMoves(r).map(m => ({ ...m, k: spotFor(r, m) }))
+
 // The same for any set of rolls, like the ones with one partner.
 export function gameOf(rolls) {
   const starts = {}, mine = {}, caught = {}
   rolls.forEach(r => {
     const k = spotKey(r.position, r.role)
     if (k) starts[k] = (starts[k] || 0) + 1
-    const steps = r.chain?.length ? r.chain.map(m => ({ ...m, k: spotKey(m.position, m.role) })) : rollMoves(r).map(m => ({ ...m, k }))
-    steps.forEach(m => m.outcome === 'caughtBy' ? bump(caught, m.k, m.techId, 1) : bump(mine, m.k, m.techId, m.outcome === 'landed' ? 2 : 1))
+    placed(r).forEach(m => m.outcome === 'caughtBy' ? bump(caught, m.k, m.techId, 1) : bump(mine, m.k, m.techId, m.outcome === 'landed' ? 2 : 1))
   })
   return { starts: Object.keys(starts).sort((a, b) => starts[b] - starts[a]).slice(0, 3), counts: starts, mine, caught }
 }
@@ -514,7 +532,7 @@ function partnerMove(state, say, extra = 0) {
   const menu = taught(menuFor({ ...state, role: flip(state.role) }, caught), caught), attacks = menu.filter(m => m.to || isFinish(m))
   const problems = menu.filter(m => caught[m.id])
   if (Math.random() >= foe.counter + extra + (problems.length ? 0.1 : 0)) return say('They hold their position.', false, 'hold')
-  const taste = x => { const t = techById(x.id); return 1 + (foe.likes?.test(`${t.name} ${t.type}`) ? 3 : 0) + 3 * (foe.goesFor?.[x.id] || 0) }
+  const taste = x => { const t = techById(x.id); return 1 + (foe.likes?.test(`${t.name} ${t.type}`) ? 3 : 0) + 3 * ((foe.goesFor?.[x.id] || 0) + (foe.stopped?.[x.id] || 0)) }
   const times = problems.reduce((n, x) => n + caught[x.id], 0), sure = foe.caught ? times / (times + 1) : 0.6
   const m = problems.length && Math.random() < sure ? weighted(problems, x => caught[x.id]) : weighted(attacks.length && Math.random() < 0.8 ? attacks : menu, taste), t = techById(m.id)
   state.setups.push(m.id)

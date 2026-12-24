@@ -1,6 +1,7 @@
 // Describe a roll in your own words and get a move chain back. It runs on the phone with no AI and
 // no network: the words are matched against the move library, your own moves, and words you taught it.
-// Pure: parseRoll(text, { techs, personal, partners, usage }) returns the chain and what it couldn't place.
+// Pure: parseRoll(text, { techs, personal, partners, usage }) returns the chain, what they tried and you stopped,
+// and what it couldn't place.
 import { POSITIONS } from './vocab.js'
 import { GUARDS, TABLE, attackerOf, fits, flip, key, landing } from './sim.js'
 
@@ -393,10 +394,11 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
         const mine = it.phrase.startsWith('took my') || prior.slice(-2).includes('me') && prior.includes('caught') || ['ate', 'eat', 'fell'].some(w => prior.slice(-3).includes(w)) ? 'them' : actor
         const ev = { t: 'move', ids: it.entry.ids, order: it.entry.order, exact: it.entry.exact, ci, conf: it.entry.conf, fuzzy: it.fuzzy, phrase: it.phrase, who: mine, outcome: mine === 'them' ? 'caughtBy' : mode, soft, span: [it.s, it.e] }
         // "I defended the choke": theirs, and it didn't land.
-        const stopped = mine === 'me' && prior.slice(-3).some(w => STOPPED.has(w)) && ['Submission', 'Sweep', 'Pass', 'Takedown'].includes(type(it))
-        if (stopped) { events.push({ ...ev, who: 'them', t: 'hint' }); return }
+        const listed = !subject && !ownVerb && c.sentence === clauses[ci - 1]?.sentence && ['and', 'or', ','].includes(c.conn) && groups.at(-1)?.at(-1)?.outcome === 'stopped'
+        const stopped = mine === 'me' && (listed || prior.slice(-3).some(w => STOPPED.has(w))) && ['Submission', 'Sweep', 'Pass', 'Takedown'].includes(type(it))
+        if (stopped) { events.push({ ...ev, who: 'them', outcome: 'stopped', t: 'hint' }); return }
         // What they tried and didn't get isn't in your chain, but it says where you were.
-        if (mine === 'them' && mode === 'tried') { notes.push(it.phrase); events.push({ ...ev, t: 'hint' }); return }
+        if (mine === 'them' && mode === 'tried') { notes.push(it.phrase); events.push({ ...ev, outcome: 'stopped', t: 'hint' }); return }
         events.push(ev)
       } else if (it.k === 'pos') {
         const prev = c.items[i - 1], last = events.filter(e => e.t !== 'pos').pop()
@@ -426,6 +428,14 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
       || defense?.who === 'them' && ['Escape', 'Retention'].includes(defTech?.type) && (c.conn === 'but' || defTech.position === prevTech?.position)
     // Unless you'd already gone somewhere from it: "snapped him down, got the front headlock, but he got out".
     if (undone && groups.flat().pop() === prevMove && prevMove?.who === 'me' && prevMove.outcome === 'landed') prevMove.outcome = 'tried'
+    // The same for theirs: "he shot a double, I sprawled", "she had a triangle but I popped out". You stopped it.
+    // "Caught me in a guillotine" had you, though, whatever came next.
+    const last = groups.flat().pop(), lastType = last && last.t !== 'pos' && last.ids && index.byId[last.ids[0]].type
+    if (last?.t === 'move' && last.outcome === 'caughtBy' && actor === 'me' && (lastType === 'Takedown' && (defTech?.name === 'Sprawl' || !moves.length && has(c, DEFEND)) || lastType === 'Submission' && !moves.length && has(c, DEFEND) && clauses[last.ci].sentence === c.sentence && !clauses.slice(last.ci, ci).some(x => ['caught', 'tapped', 'submitted', 'subbed'].some(w => wordsOf(x).includes(w)))))
+      Object.assign(last, { t: 'hint', outcome: 'stopped' })
+    // "He went for an armbar and got it", "...and I tapped": you didn't.
+    if (last?.outcome === 'stopped' && !moves.length && !has(c, UNDO) && (actor === 'them' && / (got it|hit it|it worked|(finished|caught|got|tapped|submitted) (it|me)) /.test(said) || actor === 'me' && ws.includes('tapped') && !ws.some(w => OBJECTS.has(w)) && lastType === 'Submission'))
+      Object.assign(last, { t: 'move', outcome: 'caughtBy' })
     // "Went for the hip bump and that got me to mount": it worked after all.
     if (!moves.length && actor === 'me' && prevMove?.who === 'me' && prevMove.outcome === 'tried' && !has(c, UNDO) && / (got it|hit it|it worked|that worked|(got|took) me to) /.test(said)) prevMove.outcome = 'landed'
     // "...and tapped": you tapped, so the submission before was theirs.
@@ -461,7 +471,7 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
 
   // Walk the story: each move goes from where you are to where it lands, as the chain builder replays it.
   let start = null, now = null
-  const steps = []
+  const steps = [], stops = []
   const goTo = (at, span) => {
     if (!at?.pos) return
     if (!now) { start = now = { pos: at.pos, role: at.role }; return }
@@ -494,7 +504,12 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
       if (mine !== theirs) { ev.who = mine ? 'me' : 'them'; ev.outcome = mine ? (ev.outcome === 'caughtBy' ? 'landed' : ev.outcome) : 'caughtBy' }
     }
     const pick = choose(ev, now, index, usage), t = index.byId[pick.techId], home = homeOf(t, ev.who)
-    if (ev.t === 'hint') { if (!now && home) goTo(home); return }
+    if (ev.t === 'hint') {
+      if (!now && home) goTo(home)
+      // "Defended the choke" names one only when they had your back.
+      if (ev.phrase !== 'choke' || now?.pos === 'Back') stops.push({ techId: t.id, phrase: ev.phrase })
+      return
+    }
     // "Took the back" right after a move that already got you there says the same thing twice.
     const ends = now && landing(t.id, home || now)
     if (ev.ids.some(id => RESTATED.has(index.byId[id]?.name)) && ends && ends.pos === now.pos && rel(ev.who, ends.role) === now.role) return ev.post && goTo(ev.post, ev.post.span)
@@ -519,7 +534,7 @@ export function parseRoll(text, { techs = [], personal = {}, partners = [], usag
   })
   const positions = events.flatMap(e => e.t === 'pos' ? [e.span] : e.post ? [e.post.span] : []).filter(Boolean)
   const places = [...new Set(events.flatMap(e => e.t === 'pos' ? [e.pos] : e.post ? [e.post.pos] : []))]
-  return { position: start?.pos || '', role: start?.role || '', steps, chain, partner, result: resultOf(chain, index, toks, taps, flips), unmatched, notes, positions, places }
+  return { position: start?.pos || '', role: start?.role || '', steps, chain, stops, partner, result: resultOf(chain, index, toks, taps, flips), unmatched, notes, positions, places }
 }
 
 // Class notes: every move you name that you did (drilled, tried or hit), and the positions class covered.

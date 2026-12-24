@@ -10,6 +10,7 @@ import { loadPlan } from './loadplan.js'
 import { suggestedGame } from './rounds.js'
 import { focusBlock, isHere, weekLine } from './focus.js'
 import { nextBlade } from './samurai.js'
+import { problemMove } from './coach.js'
 
 // ---------- Today's focus ----------
 
@@ -35,6 +36,9 @@ export const focusIdeas = () => cached('focusIdeas', () => {
 
 function logIdeas(position) {
   const list = []
+  // The move that's been beating you, with an answer to it: what your logged moves say comes first.
+  const fix = problemMove()
+  if (fix) { const [pos, role] = fix.at.split('|'); list.push({ at: { position: pos, role }, text: fix.title, caught: fix.id, techId: fix.answer, seqId: '', cause: fix.cause, why: fix.why }) }
   const live = liveRollSeqs()[0]
   if (live) list.push({ at: live.seq, text: `Drill ${live.seq.name}`, techId: firstMove(live.seq), seqId: live.seq.id, why: 'Saved from Live roll' })
   // A positional round for your weakest spot: the cleanest way to get reps where you lose.
@@ -51,8 +55,8 @@ function logIdeas(position) {
   const move = myTechs().filter(t => t.type !== 'Movement' && (!position || t.position === position)).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
   if (move) list.push({ text: `${NEXT_STEP[move.level]} ${move.t.name}${NEXT_WHERE[move.level + 1]}`, techId: move.t.id, seqId: '', why: `Next mastery level for a move you use` })
   // The newest "Something to fix" from the last two weeks, so even a simple log gets a focus.
-  const fix = recentNotes('struggled', 13)[0]
-  if (fix) list.push({ text: `Work on: ${trunc(fix.struggled, 70)}`, techId: '', seqId: '', why: `Something to fix, from ${fmtDate(fix.date)}` })
+  const note = recentNotes('struggled', 13)[0]
+  if (note) list.push({ text: `Work on: ${trunc(note.struggled, 70)}`, techId: '', seqId: '', why: `Something to fix, from ${fmtDate(note.date)}` })
   return list
 }
 

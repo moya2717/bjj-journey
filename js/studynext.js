@@ -1,5 +1,5 @@
-// What to study next, for the top of Resources: your focus first, then the positions where your rounds went wrong
-// most in the last 60 days. Each comes with what you have on it: a lesson, a map, a video and the usual fix.
+// What to study next, for the top of Resources: your focus first, then where the move that beats you most comes from,
+// then the positions where your rounds went wrong most in the last 60 days. Each comes with what you have on it: a lesson, a map, a video and the usual fix.
 // It says how many rounds it goes by, and with none at all it falls back on your belt checklist and says so.
 import { S, cached } from './store.js'
 import { daysAgo, slug, topKeys } from './util.js'
@@ -13,6 +13,7 @@ import { currentRank, masteryOf, rollMoves, techById } from './model.js'
 import { OBJECTIVES } from './objectives.js'
 import { CHECKLISTS } from './resources.js'
 import { VIDEOS } from './videos.js'
+import { problemMove } from './coach.js'
 
 const DAYS = 60, FEW = 3
 
@@ -34,15 +35,15 @@ export function recordLine({ n, bad, cause, times }) {
 }
 
 export const studyNext = () => cached('studyNext', () => {
-  const b = focusBlock(), focus = b && !b.over ? b.k : '', trouble = badSpots(daysAgo(DAYS - 1)).groups.map(spotOf).filter(k => OBJECTIVES[k])
+  const b = focusBlock(), focus = b && !b.over ? b.k : '', fix = problemMove(), trouble = [fix?.at, ...badSpots(daysAgo(DAYS - 1)).groups.map(spotOf)].filter(k => OBJECTIVES[k])
   const spots = [...new Set([focus, ...trouble])].filter(Boolean).slice(0, 3)
-  return spots.map(k => ({ k, title: focusName(k), why: (k === focus ? `Your focus, ${weekLine(b).toLowerCase()}. ` : '') + recordLine(spotRecord(k)), ...studyFor(k) }))
+  return spots.map(k => ({ k, title: focusName(k), why: (k === focus ? `Your focus, ${weekLine(b).toLowerCase()}. ` : '') + (k === fix?.at ? `${fix.t.name}: ${fix.why[0].toLowerCase()}${fix.why.slice(1)}` : recordLine(spotRecord(k))), ...studyFor(k, k === fix?.at ? fix : null) }))
 })
 
 // A lesson you haven't gone through goes before one you have. A video has to teach a move from right here, or one
 // you tried here: one that teaches the move they caught you with isn't the answer to it.
-export function studyFor(k) {
-  const { cause, tried, caught } = spotRecord(k), pos = k.split('|')[0], cues = cuesFor({ at: [k], why: [cause], tried, caught })
+export function studyFor(k, fix = null) {
+  const record = spotRecord(k), { tried } = record, caught = fix ? [fix.id, ...record.caught] : record.caught, cause = fix?.cause || record.cause, pos = k.split('|')[0], cues = cuesFor({ at: [k], why: [cause], tried, caught })
   const teaches = (ids, ...at) => VIDEOS.find(v => v.kind === 'video' && at.includes(v.position) && v.techIds.some(id => ids.includes(id)))
   return { cue: cues.find(c => !c.lesson.done) || cues[0], map: GAME_MAPS.find(isHere(k)), video: teaches(tried, pos, '') || teaches(movesFrom(k), pos), cause: FIXES[cause] ? cause : '' }
 }

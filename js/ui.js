@@ -29,6 +29,9 @@ export const UI = {
   feat: '', // the achievement that's open
   form: null, // the form you're looking back at on the power page
   axis: '', // the side of your game map that's open
+  moveList: 'used', // which list of your moves shows
+  movesAll: false, // since you started, not just lately
+  coachAt: 0, // which thing to work on shows
   week: null, // the week that's open in Stats, 0 for this one
   move: '', // the move that's open under Best moves
   sub: {}, // the sub-screen each screen shows, '' for its tiles

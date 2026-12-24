@@ -52,7 +52,7 @@ export const candidates = () => cached('scenarios', () => {
   }
 
   const caught = {}
-  recent.forEach(r => rollMoves(r).filter(m => m.outcome === 'caughtBy').forEach(m => (caught[m.techId] ||= []).push(r)))
+  recent.forEach(r => new Set(rollMoves(r).filter(m => m.outcome === 'caughtBy').map(m => m.techId)).forEach(id => (caught[id] ||= []).push(r)))
   topKeys(Object.fromEntries(Object.entries(caught).map(([id, rs]) => [id, rs.length])), 1).filter(id => caught[id].length >= 2 && techById(id)).forEach(id => {
     const t = techById(id), r = caught[id][0], defs = defensesFor(t, { pos: r.position, role: r.role, setups: [] }).map(techById).filter(Boolean).slice(0, 3)
     out.push({ at: r, id: `caught:${id}`, tag: `${where(r.position, r.role)} · caught ${caught[id].length} times`,

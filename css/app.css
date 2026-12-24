@@ -1655,20 +1655,79 @@ button.st-blind{background:none;border:0;padding:0;cursor:pointer;font:inherit;f
 .sheet-form:has([data-asking]) .sheet-progress{display:none}
 .ask-all{align-self:center;min-height:44px}
 .sheet-body[data-asking] .ql-roll{border:0;padding:0;background:none}
-/* Telling about a round: your words, what was heard in them, and each answer folded to one line. */
-.sheet-body[data-asking] .tell>.field>.field-label{font-size:1.25rem;font-weight:750;line-height:1.25;margin-bottom:10px;color:var(--ink)}
-.tell{display:flex;flex-direction:column;gap:12px}
-.tell textarea{min-height:150px}
-.tell>.link{align-self:center;min-height:44px}
-.sheet-body:not([data-asking]) [data-tap-through],[data-heard]:empty,.ask-part:has(>[data-heard]:empty),.ask-part:has(>details[hidden]){display:none}
+/* Logging a round: who, the two-sided board, how it went, and the rest folded to one line each. */
+.tell{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tell-title{font-size:1.25rem;font-weight:750;line-height:1.25}
+.tell-rest{display:flex;flex-direction:column;gap:4px}
+.sheet-body:not([data-asking]) .tell-rest,[data-heard]:empty{display:none}
 [data-heard]{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.board-with{display:flex;flex-direction:column;gap:8px}
+.board-with .partner-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}
+.board-with .pick-chip{flex:none;min-height:44px;max-width:none}
+.say>summary{min-height:44px;display:flex;align-items:center;color:var(--mat);font-weight:650;cursor:pointer;list-style:none}
+.say>summary::-webkit-details-marker{display:none}
+.say>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-bottom:4px}
+.say textarea{width:100%;min-height:104px}
+.board{display:flex;flex-direction:column;gap:14px;min-width:0}
+.board-side{border:1px solid var(--edge-strong,var(--line));border-radius:var(--r);background:var(--surface-2);padding:8px 10px 2px;min-width:0}
+.board-head,.board-row{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;align-items:center;gap:6px}
+.board-head{min-height:32px}
+.board-head h3{font-size:1rem;overflow-wrap:anywhere}
+.board-head span{font-size:.78rem;font-weight:650;color:var(--muted);text-align:center}
+.board-row{min-height:52px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:4px 0}
+.board-name{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;font-weight:550;line-height:1.2;font-size:.95rem}
+.board-name>span{overflow-wrap:anywhere}
+.board-row.on .board-name>span:first-child{font-weight:750}
+.board-name .link{padding:3px 0;text-align:left;line-height:1.2}
+.board-cell{display:flex;height:44px;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--surface);min-width:0}
+.board-cell button{border:0;background:none;color:var(--muted);cursor:pointer;font-weight:650;padding:0;min-width:0;-webkit-user-select:none;user-select:none}
+.board-cell .more{flex:1;font-size:1.15rem}
+.board-cell .less{flex:none;width:36px;font-size:1.25rem;opacity:.85}
+.board-cell.on .more{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.2rem}
+.board-cell.on.o-landed,.board-cell.on.o-stopped{border-color:var(--worked);background:var(--worked-soft)}
+.board-cell.on.o-landed button,.board-cell.on.o-stopped button{color:var(--worked)}
+.board-cell.on.o-caughtBy{border-color:var(--broke);background:var(--broke-soft)}
+.board-cell.on.o-caughtBy button{color:var(--broke)}
+.board-cell.on.o-tried{border-color:var(--partial);background:var(--partial-soft)}
+.board-cell.on.o-tried button{color:var(--partial)}
+@media (hover:none){.board-cell:active{transform:scale(.96)}}
+.board-why{display:flex;flex-direction:column;gap:8px;padding:8px 0 12px}
+.board-why p{margin:0}
+.board-why .pick-chip{padding-inline:12px}
+.board-why .pick-chip[aria-pressed="true"]{border-color:var(--neon,var(--mat));background:var(--mat-soft);color:var(--mat);font-weight:700}
+.board-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.board-foot .link{min-height:44px;font-weight:650}
+[data-guess]{margin:8px 0 0}
+/* Your moves: one thing to work on, and the four lists */
+.coach-card,.moves-panel{margin-bottom:12px}
+.coach-card{border-left:4px solid var(--mat)}
+.coach-card.k-fix,.coach-card.k-pattern{border-left-color:var(--broke)}
+.coach-card.k-build,.coach-card.k-cheer{border-left-color:var(--worked)}
+.coach-card.k-sharpen{border-left-color:var(--partial)}
+.coach-card .history-head{align-items:center;margin-bottom:4px;min-height:44px}
+.coach-tips{margin:12px 0 4px;display:flex;flex-direction:column;gap:2px}
+.coach-tips dt{color:var(--mat);font-size:.8rem;font-weight:700}
+.coach-tips dd{margin:0 0 8px}
+.coach-tips a{color:var(--mat);font-weight:600}
+.move-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.move-list{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);text-align:left;cursor:pointer;font-weight:600}
+.move-list b{font-size:1.35rem;font-variant-numeric:tabular-nums;min-width:1.2ch}
+.move-list[aria-pressed="true"]{border-color:var(--neon,var(--mat));background:var(--mat-soft);box-shadow:inset 0 0 0 1px var(--neon,var(--mat))}
+.move-list.l-landed b,.move-count.l-landed b{color:var(--worked)}
+.move-list.l-beat b,.move-count.l-beat b{color:var(--broke)}
+.move-count{display:grid;grid-template-columns:minmax(0,1fr) 72px 2.2ch;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.move-count-name{display:flex;flex-direction:column;overflow-wrap:anywhere;line-height:1.25}
+.move-count .meter{margin:0;display:block}
+.move-count .meter span{background:var(--mat)}
+.move-count.l-landed .meter span{background:var(--worked)}
+.move-count.l-beat .meter span{background:var(--broke)}
+.move-count b{text-align:right;font-variant-numeric:tabular-nums}
 .tell-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:650;cursor:pointer;list-style:none;overflow-wrap:anywhere}
 .tell-fold>summary::-webkit-details-marker{display:none}
 .tell-fold:not([open]){border-top:1px solid var(--line);padding-top:4px}
 .tell-fold:not([open])>summary::after{content:"Change";flex:none;color:var(--mat);font-size:.9rem}
+.tell-fold[data-empty]:not([open])>summary::after{content:"Add"}
 .tell-fold>div{display:flex;flex-direction:column;gap:14px}
-.sheet-body[data-asking] .tell-fold[open]>summary{font-size:1.25rem;font-weight:750;line-height:1.25}
-.sheet-body[data-asking] .ask-part legend:has(+.chain>.flow){display:none}
 .sheet-body:not([data-asking]) [data-again]{display:none}
 .ask-part>.link{align-self:center;min-height:44px}
 /* Your rounds, one tap each */

@@ -13,6 +13,7 @@ import { more, subHead, subOf, tile } from './hub.js'
 import { planLine } from './loadplan.js'
 import { loadPanel, runsPanel } from './athlete.js'
 import { QUESTIONS, gameTiles, reviewRow } from './questions.js'
+import { movesPanel as yourMoves } from './coach.js'
 import { roundMonths, roundSpots, rounds, spotName, spotTrend } from '../rounds.js'
 
 // Your output week by week, your totals, the moves you land and three questions about your game. A tap on a
@@ -184,10 +185,10 @@ function areasPanel() {
 
 function movesPanel() {
   const t = moveTrends(12)
-  if (!t.landed && !t.caught) return `<section class="panel wide"><h2>Moves in your rolls</h2><p class="muted">Add the moves you used when you log a roll, and mark each one landed, tried or caught by. Your offense, control and defense trends show up here.</p></section>`
+  if (!t.landed && !t.caught) return `<section class="panel wide"><h2>Moves in your rolls</h2><p class="muted">Add the moves you used when you log a roll, and mark each one landed or stopped. Your offense, control and defense trends show up here.</p></section>`
   const max = Math.max(1, ...[...t.topLanded, ...t.topCaught].map(x => x.n))
   const top = (list, cls, none) => list.length ? `<div class="bars">${list.map(x => `<div class="bar-row"><span>${esc(x.tech.name)}</span><div class="meter ${cls}"><span style="width:${x.n / max * 100}%"></span></div><span class="n">${x.n}</span></div>`).join('')}</div>` : `<p class="muted small">${none}</p>`
-  return `<section class="panel wide" id="moves"><h2>Moves in your rolls</h2>
+  return `${yourMoves()}<section class="panel wide" id="moves"><h2>Moves in your rolls</h2>
     <div class="trend-grid">
       <div><h3 style="margin-bottom:10px">Moves landed by month</h3>${t.months.some(m => m.counts.some(Boolean)) ? stackedBars(t.months, t.groups) : '<p class="muted small">Nothing landed in the last 12 months.</p>'}
         <p class="key" aria-hidden="true">${t.groups.map((g, i) => `<span><i class="g${i}"></i>${g}</span>`).join('')}</p></div>

@@ -5,7 +5,7 @@ import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthL
 import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet, wireUntoggle } from '../sheet.js'
 import { rollFlow } from '../picker.js'
 import { noteMovesBox, readNoteMoves, wireNoteMoves, withoutNote } from '../notemoves.js'
-import { hasDetail, logMode, rollMoves, roundResults, techById } from '../model.js'
+import { hasDetail, logMode, rollMoves, roundResults, stoppedMoves, techById } from '../model.js'
 import { heatLevel } from '../charts.js'
 import { addPhotos, removePhotos, hydratePhotos, openViewer, photoURL } from '../photos.js'
 import { movesUsed, partnerDatalist } from './rolls.js'
@@ -109,7 +109,7 @@ const clamp = (text, n = 200) => text.length <= n ? esc(text)
 const rollMini = r => `<div class="log-roll ${esc(r.result)}">
   <div class="log-roll-head"><span><b>${r.round ? `Round ${r.round}` : r.chain?.length ? 'Roll' : posRole(r.position, r.role)}</b>${r.round && r.position && !r.chain?.length ? ` <span class="small muted">${posRole(r.position, r.role)}</span>` : ''}${r.partner ? ` <span class="small muted">with ${esc(r.partner)}</span>` : ''}</span>
     <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span><button class="mini" data-act="edit-roll" data-id="${r.id}">Edit</button></div>
-  ${rollFlow(r) || movesUsed({ moves: rollMoves(r) })}
+  ${rollFlow(r)}${movesUsed({ ...r, moves: r.chain?.length ? r.moves : [...rollMoves(r), ...stoppedMoves(r)] })}
   ${r.what ? `<p class="small log-what">${clamp(r.what, 140)}</p>` : ''}
 </div>`
 
@@ -244,9 +244,9 @@ function repRow(i, rep = { techId: 'c:shrimp', count: '' }) {
 const roundTap = (i, result) => `<div class="tap-round" data-tap="${i}" role="group" aria-label="Round ${i + 1}"><span>Round ${i + 1}</span>${resultChips(`r${i}_result`, result)}</div>`
 
 function toldRound(i, hint, result) {
-  const t = tellFields(`r${i}_`, { result }, { it: `round ${i + 1}`, hint, went: resultChips(`r${i}_went`, result), rated: !!result })
+  const t = tellFields(`r${i}_`, { result }, { it: `round ${i + 1}`, hint, went: resultChips(`r${i}_went`, result) })
   return `<div class="ql-roll" data-row="${i}"><div class="ql-roll-head"><h3>Round ${i + 1}</h3><button type="button" class="mini" data-remove-row>Remove</button></div>
-    ${t.tell}${t.heard}${t.went}${t.where}${t.who}${t.why}${t.next}${ask(`r${i}_again`, '<button type="button" class="link small" data-again>Tell me about another round</button>')}${t.more}</div>`
+    ${t.moves}${t.went}${t.rest}${t.who}${t.where}${t.why}${t.next}${ask(`r${i}_again`, '<button type="button" class="link small" data-again>Tell me about another round</button>')}${t.more}</div>`
 }
 
 // The rows follow the number of rounds you set, the question about the best one follows your taps.
@@ -274,9 +274,10 @@ function wireYourRounds(form, { hint, usual, done, goTo }) {
     const i = +tell.dataset.tell
     if (!$(`[data-row="${i}"]`, told)) {
       told.insertAdjacentHTML('beforeend', toldRound(i, hint, form.elements[`r${i}_result`].value))
+      $(`[data-told="r${i}_"]`, told).dispatchEvent(new Event('told', { bubbles: true }))
       picks()
     }
-    goTo(`r${i}_tell`)
+    goTo(`r${i}_moves`)
   })
   rows(+number.value || usual)
   return { picks, left: () => rounds().some(i => !$(`[data-row="${i}"]`, told)) }
@@ -330,7 +331,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
     ${step(2, 'Your rounds', ask('rounds', `<fieldset><legend>How did your rounds go?</legend><p class="hint">Skip any you don’t remember.</p>
         <div class="tap-rounds" id="s-taps">${roundResults(s).map((x, i) => roundTap(i, x)).join('')}</div>
         <button type="button" class="link small" data-one-more>One more round</button></fieldset>
-      <fieldset data-pick hidden><legend>Want to tell me about one?</legend><p class="hint">Tap its number and say what happened. I’ll fill in the rest.</p><div class="round-picks" data-picks></div></fieldset>`) + `
+      <fieldset data-pick hidden><legend>Want to tell me about one?</legend><p class="hint">Tap its number, then the moves you each tried.</p><div class="round-picks" data-picks></div></fieldset>`) + `
       ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${r.round ? `Round ${r.round}: ` : ''}${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit what you told about a round from the journal.</p></div>` : ''}
       <div class="ql-rolls" id="s-rolls"></div>`)}
     ${step(3, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
@@ -419,11 +420,11 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       const went = i => fd.get(`r${i}_result`) || '', results = $$('[data-tap]', form).map(t => went(t.dataset.tap))
       while (results.length && !results.at(-1)) results.pop()
       // A round you picked but said nothing about is only its tap.
-      const said = t => t.position || t.what || t.tryNext || t.seqId || t.techId || t.reasons.length || t.styles.length
+      const said = t => t.moves.length || t.position || t.what || t.tryNext || t.seqId || t.techId || t.reasons.length || t.styles.length
       const told = $$('[data-row]', form).map(row => [+row.dataset.row, readTell(fd, form, `r${row.dataset.row}_`, went(row.dataset.row))]).filter(([i, t]) => said(t) || fd.get(`r${i}_partner`).trim())
       const missing = told.find(([, t]) => !t.result)
       const look = unchecked(form)
-      if (look) { guide.go(look); return false }
+      if (look) { $('#form-error').textContent = 'Check the moves I heard in your words, then save.'; guide?.go(look); return false }
       if (missing) { $('#form-error').textContent = `Tap how round ${missing[0] + 1} went, or remove it.`; guide?.go(`r${missing[0]}_went`); return false }
       // A game block nobody touched is left out; one with anything in it needs its goes counted.
       const games = $$('[data-game-row] [data-round]', form).map(box => [box.dataset.round, readRound(fd, box)]).filter(([, r]) => r.tries || r.moves.length || r.note || r.partner)
@@ -603,7 +604,7 @@ function logSheet(date = UI.view === 'journal' ? UI.calDay : '') {
   const item = (act, label, small, extra = '') => `<button type="button" class="dojo-row" data-act="${act}" data-date="${date}" ${extra}><span><b>${label}</b><span class="small muted">${small}</span></span><span aria-hidden="true">›</span></button>`
   openSheet(date && date !== today() ? `Log for ${fmtDateLong(date)}` : 'Log', `<div class="stack log-menu">
     ${item('new-session', 'Class', 'BJJ, with your notes and rolls')}
-    ${item('new-roll', 'Round', 'Say what happened, and it fills in the rest')}
+    ${item('new-roll', 'Round', 'Tap the moves you each tried, or just say it')}
     ${item('new-run', 'Run', 'Distance, time and effort')}
     ${item('new-lift', 'Lift', 'Sets, reps and weight')}
     ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}

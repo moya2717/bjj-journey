@@ -38,6 +38,7 @@ import * as loadplan from './views/loadplan.js'
 import * as samurai from './views/samurai.js'
 import * as recap from './views/recap.js'
 import * as power from './views/power.js'
+import * as coach from './views/coach.js'
 
 const VIEWS = {
   overview: ['Home', overview],
@@ -105,6 +106,7 @@ const actions = Object.assign(
   samurai.actions,
   recap.actions,
   power.actions,
+  coach.actions,
 )
 
 let shownView

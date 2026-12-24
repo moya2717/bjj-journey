@@ -112,7 +112,7 @@ const most = count => Object.entries(count).sort((a, b) => b[1] - a[1]).map(([id
 function whoIs(p) {
   const bits = [p.belt && `${p.belt} belt`, SIZED[p.size], ...p.styles.map(s => s.toLowerCase())].filter(Boolean).join(', ')
   const missed = Object.fromEntries(Object.entries(p.missed).filter(([id]) => !p.landed[id]))
-  const facts = [['Has caught you with', most(p.goesFor)], ['You’ve landed', most(p.landed)], ['Hasn’t worked yet', most(missed)]].filter(f => f[1])
+  const facts = [['Has caught you with', most(p.goesFor)], ['You’ve stopped', most(p.stopped)], ['You’ve landed', most(p.landed)], ['Hasn’t worked yet', most(missed)]].filter(f => f[1])
   return `${bits ? `<p>${esc(cap(bits))}.</p>` : ''}
     ${facts.length ? `<ul class="foe-facts">${facts.map(([label, moves]) => `<li><b>${label}:</b> ${moves}</li>`).join('')}</ul>` : ''}
     <p class="small muted">${esc(knownOf(p))}</p>`

@@ -3,7 +3,7 @@ import { UI } from '../ui.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from '../vocab.js'
 import { $, esc, newId, pct, toast, trunc } from '../util.js'
 import { field, selectEl, openSheet } from '../sheet.js'
-import { MASTERY, allTechs, isCustom, masteryOf, masteryPips, myTechs, rollMoves, sparred, techById } from '../model.js'
+import { MASTERY, allTechs, isCustom, masteryOf, masteryPips, myTechs, rollMoves, sparred, stoppedMoves, techById } from '../model.js'
 import { FLOW, fromRolls, movesFrom, movesInto, moverTerms, needs, posLabel, setsUp, theirsInto } from '../flow.js'
 import { attackerOf } from '../sim.js'
 import { videoSearch } from '../catalog.js'
@@ -141,13 +141,13 @@ const home = pos => pos === 'Standing' ? 'Standing|Neutral' : pos + '|' + attack
 function movePage(t) {
   if (!t) return pageHead('Move not found')
   const rows = FLOW[t.id] || [], mine = fromRolls(t.id), froms = [...new Set(rows.map(r => r.from))]
-  const used = sparred().flatMap(rollMoves).filter(m => m.techId === t.id), n = o => used.filter(m => m.outcome === o).length
+  const used = sparred().flatMap(rollMoves).filter(m => m.techId === t.id), n = o => used.filter(m => m.outcome === o).length, stopped = sparred().flatMap(stoppedMoves).filter(m => m.techId === t.id).length
   // The position it's done from, for its objectives: where the table starts it, else your map, else where it's filed.
   const at = [...froms, t.flow?.from, POSITIONS.includes(t.position) && home(t.position)].find(k => OBJECTIVES[k])
   return `${pageHead(t.name)}
     <div class="mv-meta"><span class="tech-type">${esc(t.position)} · ${esc(t.type)}${isCustom(t) ? ' · added by you' : ''}</span>
       <button class="star" data-act="star" data-id="${esc(t.id)}" aria-pressed="${!!t.starred}" aria-label="${t.starred ? 'Unstar' : 'Star'} ${esc(t.name)}">★</button></div>
-    <div class="mv-meta">${masteryButton(t)}<span class="tech-stats"><span>Landed <b>${n('landed')}</b></span><span>Tried <b>${n('tried')}</b></span><span>Caught you <b>${n('caughtBy')}</b></span></span></div>
+    <div class="mv-meta">${masteryButton(t)}<span class="tech-stats"><span>Landed <b>${n('landed')}</b></span><span>Tried <b>${n('tried')}</b></span><span>Caught you <b>${n('caughtBy')}</b></span>${stopped ? `<span>You stopped it <b>${stopped}</b></span>` : ''}</span></div>
     ${t.type === 'Movement' ? '<p class="hint">A solo drill: it isn’t done from a position.</p>' : `
     ${at ? `<p class="flow-line mv-pos"><span class="flow-tag">Position</span>${posChip(at)}<span class="small muted">objectives and map ›</span></p>` : ''}
     <section class="flow-card"><h2>Comes from</h2>

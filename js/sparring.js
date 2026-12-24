@@ -1,11 +1,11 @@
 // The people you really train with, as partners in Live roll. Everyone you've named on a roll or a round, or made
 // a profile for, is one, so a new name shows up here by itself. How they play comes from your log and
-// nothing else: what they've caught you with and from where, what you've landed on them, what hasn't worked yet,
+// nothing else: what they've caught you with and from where, what you've stopped, what you've landed on them, what hasn't worked yet,
 // and how your rolls together go. Until there are enough of those it leans on the belt and size you noted, and
 // the screen says so. The shape of a partner is in ladder.js; `caught`, `goesFor` and `edge` are only for these.
 import { cached } from './store.js'
 import { BELTS } from './vocab.js'
-import { currentRank, profileOf, rollMoves, sparred } from './model.js'
+import { currentRank, profileOf, rollMoves, sparred, stoppedMoves } from './model.js'
 import { opponents } from './rivals.js'
 import { LADDER } from './ladder.js'
 import { gameOf } from './sim.js'
@@ -24,13 +24,13 @@ export const sparringWith = id => sparring().find(p => p.ids.includes(id)) || nu
 
 function build(o) {
   const entries = o.entries.slice(-RECENT), ids = new Set(entries.map(x => x.id)), rolls = sparred().filter(r => ids.has(r.id))
-  const game = gameOf(rolls), count = { landed: {}, tried: {}, caughtBy: {} }
-  rolls.forEach(r => new Set(rollMoves(r).map(m => m.outcome + ' ' + m.techId)).forEach(x => { const [outcome, id] = x.split(' '); count[outcome][id] = (count[outcome][id] || 0) + 1 }))
+  const game = gameOf(rolls), count = { landed: {}, tried: {}, caughtBy: {}, stopped: {} }
+  rolls.forEach(r => new Set([...rollMoves(r), ...stoppedMoves(r)].map(m => m.outcome + ' ' + m.techId)).forEach(x => { const [outcome, id] = x.split(' '); count[outcome][id] = (count[outcome][id] || 0) + 1 }))
   const belt = o.level && o.level !== 'Unknown' ? o.level : ''
   return {
     id: 'real:' + o.key, ids: ['real:' + o.key, 'real:' + nameKey(o.name)], key: o.key, real: true, profile: o.profile,
     name: o.name, belt, size: o.size || '', styles: o.styles, n: entries.length, first: o.first, last: o.last,
-    spots: game.counts, caught: game.caught, goesFor: count.caughtBy, landed: count.landed, missed: count.tried,
+    spots: game.counts, caught: game.caught, goesFor: count.caughtBy, stopped: count.stopped, landed: count.landed, missed: count.tried,
     edge: edges(count), likes: tastes(o.styles), ...dials(toughness(entries, belt, o.size)),
   }
 }

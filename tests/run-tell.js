@@ -47,5 +47,26 @@ check('"bottom half guard" is one place, not two', r.position === 'Half guard' &
 check('"off guard" isn’t a guard', !hear('he caught me off guard').position)
 check('"defended the choke" isn’t your choke', !names(hear('he took my back and I defended the choke')).some(n => /choke/i.test(n)))
 check('a loose word in class notes isn’t a move you drilled', !parseClass('worked on finishing the choke', { techs: CATALOG }).moves.length)
+
+// ---------- What they tried and you stopped ----------
+const stops = text => hear(text).stops.map(m => CATALOG.find(t => t.id === m.techId).name).join()
+check('a double you sprawled on', stops('He shot a double, I sprawled and went to the front headlock') === 'Double leg')
+check('one they went for', stops('she went for a triangle but I postured up and passed with a knee cut') === 'Triangle choke' && names(hear('she went for a triangle but I postured up and passed with a knee cut')).join() === 'Knee cut pass')
+check('a finish you got out of', stops('he got a guillotine but I escaped') === 'Guillotine' && !names(hear('he got a guillotine but I escaped')).length)
+check('"caught me" had you', !stops('He caught me in a guillotine, I popped my head out and pulled guard'))
+check('two in one breath', stops('I defended the triangle and the armbar') === 'Triangle choke,Armbar from guard')
+check('went for it and got it', !stops('he went for an armbar and got it') && hear('he went for an armbar and got it').chain[0].outcome === 'caughtBy')
+check('went for it and you tapped', !stops('he went for a kimura and I tapped') && hear('he went for a kimura and I tapped').result === 'broke')
+check('a pass that landed before you got out isn’t stopped', !stops('he passed with a knee cut and I recovered guard'))
+check('nothing they tried, nothing stopped', !stops('I hit a scissor sweep to mount and got the armbar'))
+
+// ---------- What made it work ----------
+const wins = text => lessonsIn(text).wins.join()
+check('good timing', wins('hit the knee cut, my timing was perfect') === 'Timing')
+check('their mistake', wins('he left his arm out and I got the armbar') === 'Their mistake')
+check('set up', wins('I set it up with the collar drag') === 'Set up by another move')
+check('bad timing is no win', !wins('my timing was off'))
+check('nothing said, nothing made up', !wins('hit a scissor sweep and he passed me'))
+
 check('nothing to hear', hear('it was fun').chain.length === 0 && hear('').chain.length === 0)
 done()

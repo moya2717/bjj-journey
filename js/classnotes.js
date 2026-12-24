@@ -83,7 +83,7 @@ export function cuesForRoll(r) {
 }
 
 // One cue for something to work on. The ones that fit equally well take turns, a day each.
-export function cueToday({ k, at, seqId, techId, cause }, day = Math.floor(Date.now() / 864e5)) {
-  const found = cuesFor({ at: [k || spotOf(at || seqById(seqId))].filter(Boolean), tried: [techId].filter(Boolean), why: [cause].filter(Boolean) }), best = found.filter(c => c.score === found[0].score)
+export function cueToday({ k, at, seqId, techId, cause, caught }, day = Math.floor(Date.now() / 864e5)) {
+  const found = cuesFor({ at: [k || spotOf(at || seqById(seqId))].filter(Boolean), tried: [techId].filter(Boolean), caught: [caught].filter(Boolean), why: [cause].filter(Boolean) }), best = found.filter(c => c.score === found[0].score)
   return best[day % best.length]
 }
