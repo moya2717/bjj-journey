@@ -78,14 +78,14 @@ export function rollCard(r) {
   </article>`
 }
 
-// The moves you counted, by how they ended: "Landed: Kimura ×2 (good timing) · Caught by: Triangle". The ones already
+// The moves you counted, by how they ended: "Landed: Kimura ×2 (Good timing) · They landed: Triangle". The ones already
 // drawn in the chain aren't said again.
 export function movesUsed(r) {
   const moves = r.chain?.length && r.position ? looseMoves(r) : r.moves || [], why = Object.fromEntries((r.because || []).map(b => [`${b.outcome} ${b.techId}`, whyLine(b.outcome, b)]))
-  const parts = Object.entries({ ...MOVE_OUTCOMES, stopped: 'You stopped' }).map(([k, label]) => {
+  const parts = Object.entries({ ...MOVE_OUTCOMES, caughtBy: 'They landed', stopped: 'You stopped' }).map(([k, label]) => {
     const n = {}
     moves.filter(m => m.outcome === k && techById(m.techId)).forEach(m => n[m.techId] = (n[m.techId] || 0) + 1)
-    return [label, Object.entries(n).map(([id, times]) => `${esc(techById(id).name)}${times > 1 ? ` ×${times}` : ''}${why[`${k} ${id}`] ? ` <span class="muted">(${esc(why[`${k} ${id}`].toLowerCase())})</span>` : ''}`)]
+    return [label, Object.entries(n).map(([id, times]) => `${esc(techById(id).name)}${times > 1 ? ` ×${times}` : ''}${why[`${k} ${id}`] ? ` <span class="muted">(${esc(why[`${k} ${id}`])})</span>` : ''}`)]
   }).filter(([, list]) => list.length)
   return parts.length ? `<p class="moves-used">${parts.map(([label, list]) => `<span><strong>${label}:</strong> ${list.join(', ')}</span>`).join('')}</p>` : ''
 }

@@ -20,7 +20,7 @@ import { FIXES } from '../js/fixes.js'
 import { REASONS, TECH_TYPES } from '../js/vocab.js'
 import { daysAgo } from '../js/util.js'
 
-const KNEE = 'c:knee-cut-pass', TRI = 'c:triangle-choke', DOUBLE = 'c:double-leg', SCISSOR = 'c:scissor-sweep', GUILLOTINE = 'c:guillotine', RNC = 'c:rear-naked-choke'
+const PULL = 'c:guard-pull', KNEE = 'c:knee-cut-pass', TRI = 'c:triangle-choke', DOUBLE = 'c:double-leg', SCISSOR = 'c:scissor-sweep', GUILLOTINE = 'c:guillotine', RNC = 'c:rear-naked-choke'
 const KEY = { l: 'landed', t: 'tried', c: 'caughtBy', s: 'stopped' }
 // 'l knee, s double' in short: [outcome letter, move, how many]
 const moves = (...list) => list.flatMap(([o, techId, n = 1]) => Array(n).fill({ techId, outcome: KEY[o] }))
@@ -89,16 +89,19 @@ const why = (id, outcome, ...tags) => ({ techId: id, outcome: KEY[outcome], tags
 await fresh(...[9, 7, 5, 3].map(d => roll(d, moves(['c', KNEE], ['s', KNEE], ['t', TRI, 2], ['l', SCISSOR]), { because: [why(KNEE, 'c', 'Grips'), why(SCISSOR, 'l', 'Timing')] })), roll(1, moves(['c', DOUBLE], ['s', RNC, 4]), { because: [why(DOUBLE, 'c', 'Grips')] }))
 const by = Object.fromEntries(coaching().map(c => [c.kind, c]))
 check('one of each, the fix first', kinds() === 'fix,pattern,sharpen,build,steal')
-check('the fix has its counts', by.fix.title === 'Stop the knee cut pass' && /beat you 4 times out of 8 tries, over 4 rounds in the last 60 days\. You noted “lost my grips” 4 times/.test(by.fix.why))
+check('the fix has its counts', by.fix.title === 'Stop the knee cut pass' && /beat you 4 times out of 8 tries, over 4 rounds in the last 60 days\. You noted “Lost my grips” 4 times/.test(by.fix.why))
 check('and an answer that is yours to do from there', by.fix.tips.some(t => t.by === 'Answers to drill') && ['Escape', 'Retention'].includes(techById(by.fix.answer).type) && by.fix.at.endsWith('|Bottom'))
 check('a reason that repeats', by.pattern.cause === 'Grips' && /all 5 reasons/.test(by.pattern.why))
 check('one that isn’t landing', by.sharpen.id === TRI && by.sharpen.tips.some(t => t.by === 'Ask in class'))
-check('one that is', by.build.id === SCISSOR && /all 4 times/.test(by.build.why) && /good timing” 4 times/.test(by.build.why))
+check('one that is', by.build.id === SCISSOR && /all 4 times/.test(by.build.why) && /Good timing” 4 times/.test(by.build.why))
 check('one to try yourself', by.steal.id === KNEE)
 check('Home brings the fix to class', todaysFocus()[0].text === 'Stop the knee cut pass')
 check('Study next opens where it comes from', studyNext()[0].k === by.fix.at && /Knee cut pass: it beat you/.test(studyNext()[0].why))
 await fresh(...[50, 48, 46, 44, 42].map(d => roll(d, moves(['c', KNEE]))), ...[10, 9, 8, 7, 6].map(d => roll(d, moves(['s', KNEE]))))
 check('less often than before, said with both counts', coaching().some(c => c.kind === 'cheer' && /beat you 5 times in 5 rounds the month before, and not once in 5 rounds since/.test(c.why)))
+await fresh(...[50, 48, 46].map(d => roll(d, moves(['c', KNEE]))), roll(5, moves(['l', TRI])))
+await fresh(...[9, 7, 5, 3].map(d => roll(d, moves(['c', PULL]))))
+check('a partner pulling guard is a move you saw, not one that beat you', listOf('faced')[0].faced === 4 && !listOf('beat').length && !coaching().length)
 await fresh(...[50, 48, 46].map(d => roll(d, moves(['c', KNEE]))), roll(5, moves(['l', TRI])))
 check('no cheering on too few rounds', !coaching().some(c => c.kind === 'cheer'))
 await fresh(...[90, 80, 70].map(d => roll(d, moves(['c', KNEE]))))

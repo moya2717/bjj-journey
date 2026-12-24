@@ -112,6 +112,8 @@ export function rollMoves(roll) {
 
 // The other half of their side: what they tried and you stopped. It's in the roll's moves too, but it's neither
 // something you did nor something that beat you, so rollMoves leaves it out and this has it.
+// Pulling guard hands you the top, so a partner landing it is a move you saw and not one that beat you.
+export const givesTop = t => /guard pull|^jumping closed guard$|^butt scoot$/i.test(t?.name || '')
 export const stoppedMoves = roll => (roll.moves || []).filter(m => m.techId && m.outcome === 'stopped')
 
 // The moves you logged without saying when they happened: everything the chain doesn't have. A roll with an

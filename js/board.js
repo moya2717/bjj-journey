@@ -3,7 +3,7 @@
 // landed asks what made it work, one tap, skip it if you like. The counts live with the chain (picker.js), which
 // can put them in order when you remember it. Nothing here says anything about order.
 import { $, byDateDesc, esc, slug, topKeys } from './util.js'
-import { myTechs, profileByName, profileOf, rollMoves, sparred, stoppedMoves, techById } from './model.js'
+import { givesTop, myTechs, profileByName, profileOf, rollMoves, sparred, stoppedMoves, techById } from './model.js'
 import { countMove, findMove, movesIn, setBecause, uncountMove, unsureIn } from './picker.js'
 import { saidMoves } from './known.js'
 import { whyLine, whySaid, whysFor } from './why.js'
@@ -76,9 +76,9 @@ function sideHtml(side, ids, n, because, open, partner, fresh) {
   const { yes, no } = SIDES[side], total = o => ids.reduce((t, id) => t + n(o, id), 0), hit = total(yes), tried = hit + total(no)
   return `<section class="board-side ${side}"><div class="board-head"><h3>${side === 'me' ? 'Your moves' : partner ? `${esc(partner)}’s moves` : 'Their moves'}</h3><span aria-hidden="true">Landed</span><span aria-hidden="true">Stopped</span></div>
     ${ids.map(techById).filter(Boolean).map(t => {
-      const key = `${yes} ${t.id}`, on = n(yes, t.id) + n(no, t.id), why = whyLine(yes, because[key])
-      return `<div class="board-row ${on ? 'on' : ''}"><div class="board-name"><span>${esc(t.name)}</span>${n(yes, t.id) && open !== key ? `<button type="button" class="link small" data-bd="ask" data-k="${esc(key)}">${esc(why || ASK[side])}</button>`
-        : !on && fresh === t.id ? '<span class="small muted">Tap how it ended</span>' : ''}</div>${cell(yes, t, n(yes, t.id))}${cell(no, t, n(no, t.id))}</div>${n(yes, t.id) && open === key ? askWhy(side, t, key, because[key]) : ''}`
+      const key = `${yes} ${t.id}`, asks = side === 'me' || !givesTop(t), on = n(yes, t.id) + n(no, t.id), why = whyLine(yes, because[key])
+      return `<div class="board-row ${on ? 'on' : ''}"><div class="board-name"><span>${esc(t.name)}</span>${asks && n(yes, t.id) && open !== key ? `<button type="button" class="link small" data-bd="ask" data-k="${esc(key)}">${esc(why || ASK[side])}</button>`
+        : !on && fresh === t.id ? '<span class="small muted">Tap how it ended</span>' : ''}</div>${cell(yes, t, n(yes, t.id))}${cell(no, t, n(no, t.id))}</div>${asks && n(yes, t.id) && open === key ? askWhy(side, t, key, because[key]) : ''}`
     }).join('')}
     <div class="board-foot"><button type="button" class="link small" data-bd="find" data-side="${side}">+ Another move</button>${tried ? `<span class="small muted">${tried} tried, ${hit} landed</span>` : ''}</div></section>`
 }

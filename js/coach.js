@@ -7,7 +7,7 @@ import { daysAgo, plural, topKeys } from './util.js'
 import { cuesFor, cuesOn } from './classnotes.js'
 import { FIXES } from './fixes.js'
 import { movesFrom, movesInto, posLabel, theirSide } from './flow.js'
-import { myTechs, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
+import { givesTop, myTechs, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
 import { DEFENSES, attackerOf, defensesFor, key, startsOf } from './sim.js'
 import { VIDEOS } from './videos.js'
 import { whySaid } from './why.js'
@@ -20,14 +20,14 @@ export const DAYS = 60
 // the reasons you gave.
 export const moveTally = (from = '', to = '9') => cached(`moveTally ${from} ${to}`, () => {
   const by = {}, rounds = sparred().filter(r => r.date >= from && r.date <= to && (rollMoves(r).length || stoppedMoves(r).length))
-  const of = id => by[id] ||= { id, t: techById(id), used: 0, landed: 0, faced: 0, beat: 0, usedIn: new Set(), beatIn: new Set(), why: { landed: {}, caughtBy: {} } }
+  const of = id => by[id] ||= { id, t: techById(id), used: 0, landed: 0, faced: 0, stopped: 0, beat: 0, usedIn: new Set(), beatIn: new Set(), why: { landed: {}, caughtBy: {} } }
   rounds.forEach(r => {
     rollMoves(r).forEach(m => {
       const x = of(m.techId)
-      if (m.outcome === 'caughtBy') { x.faced++; x.beat++; x.beatIn.add(r.id) }
+      if (m.outcome === 'caughtBy') { x.faced++; if (!givesTop(x.t)) { x.beat++; x.beatIn.add(r.id) } }
       else { x.used++; x.usedIn.add(r.id); if (m.outcome === 'landed') x.landed++ }
     })
-    stoppedMoves(r).forEach(m => of(m.techId).faced++)
+    stoppedMoves(r).forEach(m => { const x = of(m.techId); x.faced++; x.stopped++ })
     ;(r.because || []).forEach(b => (b.tags || []).forEach(tag => { const c = of(b.techId).why[b.outcome]; if (c) c[tag] = (c[tag] || 0) + 1 }))
   })
   return { rounds: rounds.length, moves: Object.values(by).filter(x => x.t) }
@@ -36,7 +36,7 @@ export const moveTally = (from = '', to = '9') => cached(`moveTally ${from} ${to
 export const LISTS = [
   { k: 'used', label: 'Using', none: 'Moves you try in your rounds show up here.', line: x => x.landed ? `landed ${x.landed} of ${x.used}` : 'hasn’t landed yet' },
   { k: 'landed', label: 'Working', none: 'Moves you land show up here.', line: x => x.used > x.landed ? `of ${plural(x.used, 'try', 'tries')}` : 'every time you tried' },
-  { k: 'faced', label: 'Exposed to', none: 'Moves partners try on you show up here.', line: x => `${x.beat ? `beat you ${x.beat}` : 'never beat you'}${x.faced > x.beat ? `, you stopped ${x.faced - x.beat}` : ''}` },
+  { k: 'faced', label: 'Exposed to', none: 'Moves partners try on you show up here.', line: x => [x.beat ? `beat you ${x.beat}` : givesTop(x.t) ? '' : 'never beat you', x.stopped && `you stopped ${x.stopped}`].filter(Boolean).join(', ') },
   { k: 'beat', label: 'Beating you', none: 'Moves that get you show up here.', line: x => x.faced > x.beat ? `of ${plural(x.faced, 'try', 'tries')}` : '' },
 ]
 export const listOf = (k, from) => moveTally(from).moves.filter(x => x[k]).sort((a, b) => b[k] - a[k] || (b.landed + b.beat) - (a.landed + a.beat) || a.t.name.localeCompare(b.t.name))
@@ -76,7 +76,7 @@ function toFix({ moves }) {
   const cue = cuesFor({ caught: [x.id], at: [at], why: cause ? [cause] : [] }).find(c => c.vs.includes(x.id)), answers = names(answersTo(x.t)), fix = FIXES[n > 1 ? cause : USUAL[x.t.type]]
   return {
     kind: 'fix', label: 'Beating you', id: x.id, t: x.t, at, cause: n > 1 ? cause : '', answer: answersTo(x.t)[0] || '', title: `Stop the ${lower(x.t)}`,
-    why: `It beat you ${times(x.beat)}${x.faced > x.beat ? ` out of ${x.faced} tries` : ''}, over ${plural(x.beatIn.size, 'round')} ${since}.${n > 1 ? ` You noted “${whySaid('caughtBy', cause).toLowerCase()}” ${times(n)}.` : ''}`,
+    why: `It beat you ${times(x.beat)}${x.faced > x.beat ? ` out of ${x.faced} tries` : ''}, over ${plural(x.beatIn.size, 'round')} ${since}.${n > 1 ? ` You noted “${whySaid('caughtBy', cause)}” ${times(n)}.` : ''}`,
     tips: [coachTip(cue), answers.length && { by: 'Answers to drill', text: answers.join(' or ') }, !cue && fix && { by: n > 1 ? 'A fix for that' : 'Worth checking', text: fix.cues[0] }].filter(Boolean),
   }
 }
@@ -113,7 +113,7 @@ function toBuild({ moves }) {
   const at = homeOf(x.t), into = names(byYours(movesInto(at).filter(id => id !== x.id)).slice(0, 2)), instead = names(byYours(movesFrom(at).filter(id => id !== x.id && techById(id)?.type !== 'Control')).slice(0, 2))
   const [tag, n] = Object.entries(x.why.landed).sort((a, b) => b[1] - a[1])[0] || []
   return {
-    kind: 'build', label: 'Working', id: x.id, title: `Build your game around the ${lower(x.t)}`, why: `It landed ${x.used === x.landed ? `all ${x.used}` : `${x.landed} of the ${x.used}`} times you went for it ${since}.${n > 1 ? ` You said “${whySaid('landed', tag).toLowerCase()}” ${times(n)}.` : ''}`,
+    kind: 'build', label: 'Working', id: x.id, title: `Build your game around the ${lower(x.t)}`, why: `It landed ${x.used === x.landed ? `all ${x.used}` : `${x.landed} of the ${x.used}`} times you went for it ${since}.${n > 1 ? ` You said “${whySaid('landed', tag)}” ${times(n)}.` : ''}`,
     tips: [into.length && { by: `Ways into ${posLabel(at).toLowerCase()}`, text: into.join(' or ') }, instead.length && { by: 'When they stop it', text: instead.join(' or ') }].filter(Boolean),
   }
 }
