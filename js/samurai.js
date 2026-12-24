@@ -1,5 +1,6 @@
 // Shogun Mode: the last six weeks before a competition. It turns itself on for the next one in Compete and is
-// over the day after. Nothing is stored but your say in it, in settings.samurai: { id, off, plain }. id is the
+// over the day after. Hex Mode or Titan Mode can take its place: the same six weeks with another face and other
+// words. settings.fightMode says which. The rest of your say is in settings.samurai: { id, off, plain }. id is the
 // competition it's about (so you've been asked), off means you left the mode for that one, and plain keeps your
 // own theme on. Everything else is worked out from the date.
 // It was called Samurai Mode first, and still is in the code
@@ -13,18 +14,28 @@ import { paletteOf } from './vocab.js'
 
 export const DAYS = 42
 
+// The modes you can pick from, by the theme each one wears, and what it calls the four stretches.
+export const MODES = {
+  grime: { name: 'Shogun Mode', steps: ['Forge', 'Sharpen', 'Test', 'Sheathe'] },
+  hex: { name: 'Hex Mode', steps: ['Gather', 'Bind', 'Trial', 'Still'] },
+  titan: { name: 'Titan Mode', steps: ['Chalk', 'Load', 'Test', 'Rack'] },
+}
+export const modeKey = () => S.settings.fightMode in MODES ? S.settings.fightMode : 'grime'
+export const modeName = () => MODES[modeKey()].name
+
 // What each stretch is for. `bring` turns a sequence from your A-game into the thing to do in your next class.
 // General competition habits, not a coach's plan for you, and the app says so.
 export const PHASES = [
-  { id: 'forge', name: 'Forge', weeks: 2, line: 'Settle on your A-game and put the hard rounds in now.', bring: n => `${n}: drill it`,
+  { id: 'forge', weeks: 2, line: 'Settle on your A-game and put the hard rounds in now.', bring: n => `${n}: drill it`,
     todo: ['Pick one sequence each for standing, top and bottom. No collecting new moves until this is over.', 'Hard rounds belong here, while there’s time to recover from them.', 'Start at least one round a class standing.'] },
-  { id: 'sharpen', name: 'Sharpen', weeks: 2, line: 'Take your A-game live, starting where it goes wrong.', bring: n => `${n}: land it live`,
+  { id: 'sharpen', weeks: 2, line: 'Take your A-game live, starting where it goes wrong.', bring: n => `${n}: land it live`,
     todo: ['Start rounds from the first step of your A-game, and from the spots that give you trouble.', 'Find the partners who beat you.', 'When you score, hold it for three seconds before you move on.'] },
-  { id: 'test', name: 'Test', weeks: 1, line: 'Match-length rounds, from standing, with the score kept.', bring: n => `${n}: run it in a match-length round`,
+  { id: 'test', weeks: 1, line: 'Match-length rounds, from standing, with the score kept.', bring: n => `${n}: run it in a match-length round`,
     todo: ['Ask for rounds as long as your match, standing, with points.', 'Practice being two points ahead with a minute left, and two behind.', 'This is the last week for hard rounds.'] },
-  { id: 'sheathe', name: 'Sheathe', weeks: 1, line: 'The work is done. Shorter classes, clean moves, no hard rounds.', bring: n => `${n}: flow through it, light`,
+  { id: 'sheathe', weeks: 1, line: 'The work is done. Shorter classes, clean moves, no hard rounds.', bring: n => `${n}: flow through it, light`,
     todo: ['Keep your moves crisp and your classes short. Nothing new.', 'Finish the checklist early, so the last day is empty.', 'Sleep counts for more than one more round.'] },
 ]
+export const stretches = () => PHASES.map((p, i) => ({ ...p, name: MODES[modeKey()].steps[i] }))
 
 // How long a match lasts for adults by belt under IBJJF rules, in minutes. Events can differ, so the pages say so.
 export const MATCH_MINUTES = { White: 5, Blue: 6, Purple: 7, Brown: 8, Black: 10 }
@@ -39,22 +50,22 @@ export const runUp = (day = today()) => cached('runUp ' + day, () => {
   if (!t || days > DAYS) return null
   const week = Math.min(6, 7 - Math.ceil(days / 7)), say = S.settings.samurai?.id === t.id ? S.settings.samurai : null
   let left = week
-  return { t, days, week, phase: PHASES.find(p => (left -= p.weeks) <= 0), asked: !!say, off: !!say?.off, plain: !!say?.plain }
+  return { t, days, week, phase: stretches().find(p => (left -= p.weeks) <= 0), asked: !!say, off: !!say?.off, plain: !!say?.plain }
 })
 export const samurai = day => { const c = runUp(day); return c && !c.off ? c : null }
 export const ashigaru = () => !samurai() && !!S.settings.ashigaru
 
 // ---------- The theme ----------
 
-// The mode wears Grime without touching your own theme, so that's there when it ends. Picking another theme
-// during the mode keeps the mode and puts yours on; picking Grime goes back.
-export const LOOK = 'grime'
-export const wears = own => { const c = samurai(); return c && !c.plain ? LOOK : own }
+// The mode wears its theme without touching your own, so that's there when it ends. During the mode, picking a
+// theme that has a mode of its own switches to that mode; any other goes on and the mode stays as it is.
+export const wears = own => { const c = samurai(); return c && !c.plain ? modeKey() : own }
 export const wearing = () => wears(paletteOf(S.settings.palette))
 export function pickTheme(key) {
   const c = samurai()
-  return !c ? { palette: key } : { ...(key === LOOK ? {} : { palette: key }), samurai: { id: c.t.id, plain: key !== LOOK } }
+  return !c ? { palette: key } : { ...(key in MODES ? { fightMode: key } : { palette: key }), samurai: { id: c.t.id, plain: !(key in MODES) } }
 }
+export const pickMode = key => samurai() ? pickTheme(key) : { fightMode: key }
 
 // ---------- Your A-game ----------
 

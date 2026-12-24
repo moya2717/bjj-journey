@@ -3,7 +3,7 @@
 const VERSION = 'bjj-journey-v91'
 
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/saira-stencil.woff2', 'fonts/pixelify.woff2', 'fonts/new-rocker.woff2', 'fonts/bangers.woff2', 'fonts/dela-gothic.woff2', 'img/worn.png', 'img/grain.png', 'img/brush.png', 'img/drips.svg', 'img/torn.svg', 'img/surge.svg',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/saira-stencil.woff2', 'fonts/pixelify.woff2', 'fonts/new-rocker.woff2', 'fonts/bangers.woff2', 'fonts/dela-gothic.woff2', 'fonts/cinzel-decorative.woff2', 'fonts/alfa-slab.woff2', 'img/worn.png', 'img/grain.png', 'img/brush.png', 'img/drips.svg', 'img/torn.svg', 'img/surge.svg', 'img/rune.svg', 'img/mist.svg', 'img/tread.svg',
   'icons/samurai-180.png', 'icons/samurai-192.png', 'icons/samurai-512.png', 'icons/samurai-maskable-512.png',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/util.js', 'js/vocab.js', 'js/catalog.js', 'js/model.js',
   'js/analysis.js', 'js/goals.js', 'js/charts.js', 'js/sheet.js', 'js/photos.js', 'js/backup.js', 'js/examples.js',

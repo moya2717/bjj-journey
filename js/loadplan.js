@@ -5,7 +5,7 @@
 //   Every fourth  60–85%: after three steady weeks, a lighter one to absorb the work.
 //   Coming back   70–100%, after a week well under usual.
 //   Injured       60–90%, while a moderate or severe injury is active.
-//   Competing     50–70%, in Shogun Mode, when the competition is this week or in the first days of the next.
+//   Competing     50–70%, in Shogun, Hex or Titan Mode, when the competition is this week or in the first days of the next.
 // Past 130% is a jump worth resting for. These are coaching rules of thumb, not a prediction.
 import { S, cached } from './store.js'
 import { isoDate, parseD, sum, today, weekStart } from './util.js'

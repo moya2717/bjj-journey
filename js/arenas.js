@@ -118,4 +118,64 @@ export const ARENAS = {
       ;[[7, '#C01521'], [339, '#2456B8']].forEach(([x, color]) => { rect(c, '#090B14', x - 2, 76, 18, 90); rect(c, color, x, 80, 14, 80); rect(c, 'rgba(255,255,255,.25)', x + 2, 80, 3, 80) })
     },
   },
+  // A library after midnight: tall shelves, a round window with a spell turning in it, books that rise when you score
+  // and owls on the rail.
+  hex: {
+    mat: '#48655A', seam: '#33503F', edge: '#2FC777', font: '\'Cinzel Decorative\', \'Alfa Slab One\'',
+    wall(c, now, cheer) {
+      sky(c, '#030C08', '#08241A', '#0F4430')
+      const glow = c.createRadialGradient(180, 66, 8, 180, 66, 128)
+      glow.addColorStop(0, 'rgba(120,255,178,.75)'); glow.addColorStop(.5, 'rgba(40,200,120,.28)'); glow.addColorStop(1, 'rgba(20,120,80,0)')
+      rect(c, glow, 0, 0, W, 170)
+      disc(c, '#0A2F22', 180, 66, 55); disc(c, '#E4FFEF', 180, 66, 20); disc(c, '#0A2F22', 189, 61, 17) // the night outside
+      c.strokeStyle = '#7DFFB4'; c.lineWidth = 2; c.beginPath(); c.arc(180, 66, 55, 0, 7); c.stroke()
+      c.lineWidth = 1.2; c.globalAlpha = .75 + .25 * cheer
+      const at = (i, n, r, turn) => [180 + Math.cos(i / n * Math.PI * 2 + turn) * r, 66 + Math.sin(i / n * Math.PI * 2 + turn) * r], slow = now / 7000 + cheer
+      c.beginPath(); for (let i = 0; i <= 7; i++) c.lineTo(...at(i * 3, 7, 48, slow)); c.stroke()
+      c.strokeStyle = '#C3A2FF'; c.beginPath(); c.arc(180, 66, 48, 0, 7); c.stroke()
+      for (let i = 0; i < 28; i++) { c.beginPath(); c.moveTo(...at(i, 28, 49, -slow)); c.lineTo(...at(i, 28, i % 4 ? 51 : 54, -slow)); c.stroke() }
+      c.globalAlpha = 1
+      ;[0, 268].forEach((left, n) => { // the shelves
+        rect(c, '#1A120E', left, 0, 92, 170)
+        for (let row = 0; row < 5; row++) {
+          rect(c, '#0B0806', left + 5, 2 + row * 32, 82, 27)
+          for (let x = 7, i = row * 7 + n * 11; x < 82; i++) { const w = 5 + i * 7 % 4, h = 16 + i * 5 % 9; if (i % 6) rect(c, ['#1E6B4A', '#5A3E86', '#2B4A40', '#8A6B2E', '#33806A', '#46325F'][i * 5 % 6], left + x, 29 + row * 32 - h, w, h); if (i % 5 === 2) rect(c, 'rgba(255,230,160,.6)', left + x, 34 + row * 32 - h, w, 1.6); x += w + 1 }
+          rect(c, '#3A281C', left, 29 + row * 32, 92, 4)
+        }
+      })
+      ;[[116, 34, 0], [247, 46, 2], [108, 92, 4], [255, 100, 1]].forEach(([x, up, i]) => { // open books, reading themselves
+        const y = up - 12 * cheer + Math.sin(now / 900 + i) * 4, flap = 3 + Math.sin(now / 420 + i * 2) * 2.4
+        shape(c, '#5A3E86', [[x - 14, y - flap + 2], [x, y + 3], [x + 14, y - flap + 2], [x + 14, y + 5 - flap], [x, y + 7], [x - 14, y + 5 - flap]])
+        shape(c, '#E9FFF1', [[x, y + 3], [x - 12, y - flap], [x - 12, y - 7 - flap], [x, y - 4]]); shape(c, '#BFF5D3', [[x, y + 3], [x + 12, y - flap], [x + 12, y - 7 - flap], [x, y - 4]])
+      })
+      crowd(c, now, cheer, '#04100B', (x, y, i) => {
+        c.fillStyle = '#04100B'; c.beginPath(); c.ellipse(x, y, 10.5, 8.5, 0, 0, 7); c.fill(); shape(c, '#04100B', [[x - 10, y - 1], [x - 12, y - 10], [x - 3, y - 7], [x + 3, y - 7], [x + 12, y - 10], [x + 10, y - 1]])
+        if ((now / 1100 + i * 1.7) % 6 > .25) [-4.2, 4.2].forEach(dx => { disc(c, i % 3 ? '#7DFFB4' : '#C3A2FF', x + dx, y - 1, 3.4); disc(c, '#04100B', x + dx, y - 1, 1.5) })
+        shape(c, '#C9A24B', [[x - 1.8, y + 1.5], [x + 1.8, y + 1.5], [x, y + 6]])
+      })
+      for (let i = 0; i < 16; i++) { const y = 160 - (now / (28 + i % 5 * 6) + i * 47) % 160; c.globalAlpha = y / 160; disc(c, i % 3 ? '#8DFFBD' : '#C3A2FF', 96 + (i * 59 + Math.sin(now / 700 + i) * 8) % 168, y, 1.4) }
+      c.globalAlpha = 1
+    },
+  },
+  // An iron yard cut into red rock: a plate as big as the sun, a rack with a bar that bends, chalk in the air.
+  titan: {
+    mat: '#77706F', seam: '#5D5656', edge: '#C01E28', font: '\'Alfa Slab One\'',
+    wall(c, now, cheer) {
+      sky(c, '#14090A', '#4A1215', '#A32A24')
+      const ring = (color, r, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.arc(180, 70, r, 0, 7); c.stroke() }
+      disc(c, '#D9382F', 180, 70, 62); ring('#8E1B1C', 57, 6); ring('#F0705F', 43, 2); ring('#8E1B1C', 24, 3); disc(c, '#4A1215', 180, 70, 9)
+      ;[['#5E1A1B', [[-10, 20], [22, 34], [36, 66], [70, 78], [84, 120], [84, 170], [-10, 170]]], ['#5E1A1B', [[370, 10], [334, 30], [322, 70], [290, 84], [276, 124], [276, 170], [370, 170]]], ['#3A1012', [[-10, 70], [14, 78], [30, 108], [60, 118], [66, 170], [-10, 170]]], ['#3A1012', [[370, 62], [346, 80], [332, 112], [302, 122], [296, 170], [370, 170]]]].forEach(([color, points]) => shape(c, color, points))
+      const lift = cheer * 14, bend = 5 + Math.sin(now / 260) * 1.5 * (.3 + cheer), y = 62 - lift
+      ;[104, 250].forEach(x => { rect(c, '#1B1516', x, 30, 7, 140); for (let h = 40; h < 160; h += 13) disc(c, '#6B5A5B', x + 3.5, h, 1.3) })
+      c.strokeStyle = '#C8D0DB'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(30, y + bend); c.quadraticCurveTo(180, y - bend * 1.6, 330, y + bend); c.stroke()
+      ;[[36, '#1B1516', 30], [47, '#C01E28', 25], [57, '#8C95A3', 17]].forEach(([x, color, tall]) => [x, W - x - 9].forEach(left => { rect(c, color, left, y + bend - tall, 9, tall * 2); rect(c, 'rgba(255,255,255,.22)', left + 1, y + bend - tall, 2, tall * 2) }))
+      ;[0, 1, 2, 3].forEach(i => { c.fillStyle = 'rgba(255,240,235,.09)'; c.beginPath(); c.ellipse(40 + i * 95 + Math.sin(now / 2600 + i * 2) * 22, 112 - i % 2 * 12 - lift, 54, 12, 0, 0, 7); c.fill() })
+      crowd(c, now, cheer, '#120809', (x, y, i) => {
+        disc(c, '#120809', x, y, 7)
+        if (i % 3 === 1) { const up = y - 12 * cheer; rect(c, '#120809', x + 10, up - 2, 4, 20); rect(c, '#8C95A3', x + 4, up - 4, 16, 2.4); rect(c, '#C01E28', x + 3, up - 8, 4, 10); rect(c, '#C01E28', x + 17, up - 8, 4, 10) }
+      })
+      for (let i = 0; i < 14; i++) { const fall = (now / (22 + i % 4 * 7) + i * 37) % 165; c.globalAlpha = .55 * (1 - fall / 165); rect(c, '#FFF3F1', (i * 67 + Math.sin(now / 800 + i) * 9) % W, fall, 1.8, 1.8) }
+      c.globalAlpha = 1
+    },
+  },
 }

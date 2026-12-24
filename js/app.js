@@ -199,7 +199,7 @@ async function boot() {
   growth.watchGrowth()
   onChange(growth.watchGrowth)
   onChange(render)
-  // The way into Shogun Mode waits for a form to close first.
+  // The way into a mode waits for a form to close first.
   onChange(samurai.greet)
   $('#sheet').addEventListener('close', samurai.greet)
   // So does the moment you reach a new form.

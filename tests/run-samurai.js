@@ -2,7 +2,7 @@
 import { check, done, newPhone } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
-import { PHASES, aGame, ashigaru, nextBlade, pickTheme, runUp, samurai, startOf, wears } from '../js/samurai.js'
+import { MODES, PHASES, aGame, ashigaru, modeName, nextBlade, pickMode, pickTheme, runUp, samurai, startOf, wears } from '../js/samurai.js'
 import { exampleRecords } from '../js/examples.js'
 import { todaysFocus } from '../js/loop.js'
 import { loadPlan } from '../js/loadplan.js'
@@ -45,6 +45,18 @@ await save({ ...S.settings, samurai: { id: 'comp', off: true } }); check('leavin
 await compete(event(25, { id: 'next' })); check('leaving one doesn’t leave the next', samurai()?.t.id === 'next' && !samurai().asked)
 await compete(event(-1, { id: 'next' })); check('and it’s back when the day has passed', wears(S.settings.palette) === 'arcade')
 await save({ ...S.settings, ...pickTheme('grime') }); check('Grime is yours to wear any time', !samurai() && S.settings.palette === 'grime' && wears(S.settings.palette) === 'grime')
+
+// Hex Mode and Titan Mode in its place.
+check('every mode has a theme and a name for each stretch', Object.entries(MODES).every(([k, m]) => paletteOf(k) === k && m.steps.length === PHASES.length && new Set(m.steps).size === m.steps.length))
+check('it’s Shogun Mode until you say otherwise', modeName() === 'Shogun Mode')
+await save({ ...S.settings, palette: 'ki', samurai: null, ...pickMode('hex') }); check('picked ahead of time, it waits', modeName() === 'Hex Mode' && wears('ki') === 'ki')
+await compete(event(20)); check('six weeks out it wears its own theme and words', wears('ki') === 'hex' && samurai().phase.id === 'sharpen' && samurai().phase.name === 'Bind')
+await save({ ...S.settings, ...pickMode('titan') }); check('you can switch halfway, and your theme is still there', modeName() === 'Titan Mode' && wears('ki') === 'titan' && S.settings.palette === 'ki' && samurai().phase.name === 'Load')
+await save({ ...S.settings, ...pickTheme('hex') }); check('picking a mode’s theme picks the mode', modeName() === 'Hex Mode' && wears('ki') === 'hex' && S.settings.palette === 'ki')
+await save({ ...S.settings, ...pickTheme('arcade') }); check('any other theme leaves the mode alone', modeName() === 'Hex Mode' && wears(S.settings.palette) === 'arcade')
+await compete(event(-1)); check('the day after, it’s over too', !samurai() && wears(S.settings.palette) === 'arcade')
+await save({ ...S.settings, fightMode: 'gone' }); check('a mode nobody knows is Shogun', modeName() === 'Shogun Mode')
+await save({ ...S.settings, fightMode: undefined, palette: 'grime' })
 
 // Your A-game leads.
 await save({ ...S.settings, samurai: null }); await compete(event(20)); check('nothing to bring without sequences', samurai() && nextBlade() === null)

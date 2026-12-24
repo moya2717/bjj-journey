@@ -86,6 +86,8 @@ function outlined(text, x, y, font, fill, edge, drop) {
 }
 const metal = (y, size, ...stops) => { const g = ctx.createLinearGradient(0, y - size * .8, 0, y + size * .1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g }
 
+const bolts = (x, y, w, h, color = '#F6C9C4') => { for (const bx of [x + 7, x + w - 7]) for (const by of [y + 7, y + h - 7]) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, 7); ctx.fill() } }
+
 // What each theme does to a line of the title, to the band with your name, and to the paper.
 const worn = {
   title(text, y, size, font, w) { stamp('brush', look.paint, 180 - w / 2 - 26, y - size * .98, w + 58, size * 1.28); put(text, 180, y, font, look.onPaint) },
@@ -120,6 +122,18 @@ const STYLE = {
     band(y, h) { box('#B0141D', 0, y, 360, h); box('#F4EFE0', 0, y, 360, 3); box('#F4EFE0', 0, y + h - 3, 360, 3) },
     onBand: '#FFFFFF',
     paper() { [['#C81F26', 0], ['#F4EFE0', 5], ['#2A55C4', 10]].forEach(([c, y]) => { box(c, 0, y, CARD.w, 3); box(c, 0, CARD.h - 3 - y, CARD.w, 3) }) },
+  },
+  hex: {
+    title(text, y, size, font) { ctx.save(); ctx.shadowColor = '#35E07F'; ctx.shadowBlur = 16 * ctx.getTransform().a; outlined(text, 180, y, font, metal(y, size, '#F2FFF7', '#9CFFC4', '#35E07F'), '#04130C'); ctx.restore() },
+    band(y, h) { shape(metal(y + h, h, '#9CFFC4', '#24B868'), [[22, y], [338, y], [356, y + h / 2], [338, y + h], [22, y + h], [4, y + h / 2]]); ctx.strokeStyle = '#C3A2FF'; ctx.lineWidth = 2; ctx.beginPath(); [[24, y - 5], [336, y - 5]].forEach(([x, top]) => ctx.lineTo(x, top)); ctx.moveTo(24, y + h + 5); ctx.lineTo(336, y + h + 5); ctx.stroke() },
+    onBand: '#04170C',
+    paper() { for (let i = 0; i < 46; i++) { const x = i * 83 % 360, y = i * 131 % 540, r = 1 + i % 3; if (x > 70 && x < 290 && y > 40 && y < 480) continue; shape(i % 3 ? 'rgba(141,255,189,.7)' : 'rgba(195,162,255,.8)', [[x, y - r * 2], [x + r * .5, y - r * .5], [x + r * 2, y], [x + r * .5, y + r * .5], [x, y + r * 2], [x - r * .5, y + r * .5], [x - r * 2, y], [x - r * .5, y - r * .5]]) } },
+  },
+  titan: {
+    title(text, y, size, font, w) { const x = 180 - w / 2 - 20, top = y - size * .94, tall = size * 1.18; box('#2A0507', x + 3, top + 5, w + 40, tall); box(metal(y, size, '#D02630', '#96101C'), x, top, w + 40, tall); box('rgba(255,255,255,.3)', x, top, w + 40, 2); bolts(x, top, w + 40, tall); put(text, 180, y, font, '#FFFFFF') },
+    band(y, h) { box('#1B1516', 0, y - 3, 360, h + 6); box(metal(y + h, h, '#E4E9F0', '#8C95A3'), 0, y, 360, h); bolts(4, y, 352, h, '#4A525E') },
+    onBand: '#1D1516',
+    paper() { ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 3; ctx.beginPath(); for (let y = 8; y < CARD.h; y += 20) for (let x = 8; x < CARD.w; x += 20) { const t = (x + y) / 20 % 2 < 1 ? 1 : -1; ctx.moveTo(x - 4, y - 4 * t); ctx.lineTo(x + 4, y + 4 * t) } ctx.stroke() },
   },
 }
 

@@ -56,25 +56,26 @@ Home has three parts.
 
 There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
 
-## Shogun Mode
+## Shogun Mode, Hex Mode, Titan Mode
 
-The last six weeks before a competition. Add one in **You → Fighter → Competitions**, and the mode turns itself on 42 days out and off the day after. A race never starts it.
+The last six weeks before a competition. Add one in **You → Fighter → Competitions**, and the mode turns itself on 42 days out and off the day after. A race never starts it. Shogun Mode is the default. Pick Hex Mode or Titan Mode instead on the way in, in Compete, or in **Settings and backups**, and switch whenever you like: the six weeks are the same, with another theme, face and set of names.
 
 - **Four stretches:** Forge (two weeks: settle your A-game, hard rounds), Sharpen (two weeks: take it live), Test (one week: match-length rounds from standing) and Sheathe (the last week: short, clean and light).
 - **Home** opens on the countdown and one piece of your A-game to bring to class, whichever you've worked on least. It takes the place of the usual class card. What Compete already had (the checklist and the A-game plan) is still there, with what each week is for.
 - **Live roll** starts from your A-game.
+- **The names:** Hex Mode calls the four stretches Gather, Bind, Trial and Still. Titan Mode calls them Chalk, Load, Test and Rack.
 - **Easing off:** in the week of the competition the load range drops to 50 to 70% of your usual, and class goes light for the last seven days.
-- **The look:** the app wears the Grime theme and your fighter wears a helmet, which comes off to roll. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear Grime any time.
+- **The look:** the app wears the mode's theme (Grime, Hex or Titan) and your fighter its headgear, which comes off to roll. Your own theme isn't touched and comes back at the end. Pick another one during the mode to wear that instead, or wear any of the three any time.
 
 Leave it from Compete whenever you like; that counts for that competition only. The weeks are general competition habits, not checked by a coach. The rules live in `js/samurai.js`, and `node tests/run-samurai.js` checks them.
 
 ## Ashigaru Mode
 
-The rest of the year. Named for the foot soldiers who did the daily work: Home opens on your classes this week and what to bring to the next one, the app wears the Ashigaru theme, and your fighter wears the wide hat. It asks once whether you want it; change that under **You → Fighter → Settings and backups**, "Regular training". Shogun Mode takes over six weeks before a competition and hands back the day after. The theme and the mode are separate, so you can wear any theme in either one.
+The rest of the year. Named for the foot soldiers who did the daily work: Home opens on your classes this week and what to bring to the next one, the app wears the Ashigaru theme, and your fighter wears the wide hat. It asks once whether you want it; change that under **You → Fighter → Settings and backups**, "Regular training". The mode you picked for competitions takes over six weeks before one and hands back the day after. The theme and the mode are separate, so you can wear any theme in either one.
 
 ## Themes
 
-**You → Fighter → Settings and backups** has six themes, each in neon and matte, light and dark. A theme is more than colors: it has its own lettering, background, titles and buttons, its own arena in Live roll, and gear for your fighter, and a face of its own on Home and in the picker. Ashigaru is the default. Ki took the place of an earlier theme, Grand Prix, and a journal that wore it wears Ki now.
+**You → Fighter → Settings and backups** has eight themes, each in neon and matte, light and dark. A theme is more than colors: it has its own lettering, background, titles and buttons, its own arena in Live roll, and gear for your fighter, and a face of its own on Home and in the picker. Ashigaru is the default. Ki took the place of an earlier theme, Grand Prix, and a journal that wore it wears Ki now.
 
 | Theme | Feel |
 |---|---|
@@ -84,6 +85,8 @@ The rest of the year. Named for the foot soldiers who did the daily work: Home o
 | **Inferno** | A pit under the arena: embers, molten titles, cut corners |
 | **Ki** | Energy over open desert: orange and deep blue, focus lines, a header that burns off at the edge |
 | **Contender** | Fight night at a boxing gym: canvas, a blue corner, red gloves and four ropes |
+| **Hex** | A library after midnight: glowing green spells with a little violet, a turning circle, mist and owls |
+| **Titan** | An iron yard in red rock: bolted plates, raw steel, a bar that bends and chalk in the air |
 
 Colors and what each adds are in `css/app.css` under "Palettes" and "Themes"; the names are in `js/vocab.js`, a face for each in `js/views/masks.js`, the arenas in `js/arenas.js`, and the gear in `KIT` in `js/views/fighter.js`. Your fighter's skin, hair, beard and gi color are always yours, and **Change look → Theme gear** takes the gear off. The textures in `img/` are alpha masks made from noise, so they take the theme's colors. All the art is original, and the lettering is open fonts (licenses in `fonts/OFL.txt`).
 
@@ -99,7 +102,7 @@ The same drawing, `js/fighter.js`, is your fighter here and in Live roll.
 
 ## Power level
 
-The big number on your fighter's card, and the page behind it: ten forms from First Spark to Boundless, each with more energy around your fighter, and 32 achievements in five arcs. The names and the art are original. Everything comes from your log, so entries from before it was here count, a restored backup gives the same number, and there's nothing to fill in.
+The big number on your fighter's card, and the page behind it: ten forms from First Spark to Boundless, each with more energy around your fighter, and 45 achievements in seven arcs. Two of those wear a theme's colors: studying off the mat (Hex) and lifting (Titan). Lifting ones count turning up, variety, easy days and the day off after, never the weight on the bar. The names and the art are original. Everything comes from your log, so entries from before it was here count, a restored backup gives the same number, and there's nothing to fill in.
 
 | Where it comes from | What it pays |
 |---|---|
@@ -318,7 +321,7 @@ js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
 js/today.js           how hard to take class today, and your races
-js/samurai.js         Ashigaru Mode, and Shogun Mode for the six weeks before a competition
+js/samurai.js         Ashigaru Mode, and Shogun, Hex or Titan Mode for the six weeks before a competition
 js/focus.js           the position you're focusing on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats

@@ -5,7 +5,8 @@
 // Up close on your profile it can also carry your rank and what you've earned: bar (the belt's rank bar, a color),
 // tape (how many stripes are on it) and patches, six of { color, level 1 to 4 } or null, in the order of PATCH.
 // What a theme adds to it: head, { kind, bowl, trim } for one of HEADGEAR in two colors; wraps, the color of the
-// wrists; towel, the color of a towel around the neck; and gloves, the color of boxing gloves.
+// wrists; towel, the color of a towel around the neck; gloves, the color of boxing gloves; and spell, the color their
+// hands glow in.
 
 export const INK = '#160B1D', GOLD = '#F5B301' // the outline, and the best things you earn
 export const STANDING = '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194'.split(/[\s,]+/).map(Number)
@@ -68,6 +69,7 @@ const part = {
       dot(hand[0] - 3, hand[1] - 3, 2.6, 'rgba(255,255,255,.4)')
       return
     }
+    if (look.spell) [[12, '30'], [8.5, '55']].forEach(([r, see]) => dot(...hand, r, look.spell + see))
     dot(...hand, 5, shade(look.skin, k))
     if (look.wraps) line([[mix(elbow[0], hand[0], 0.72), mix(elbow[1], hand[1], 0.72)], [mix(elbow[0], hand[0], 0.84), mix(elbow[1], hand[1], 0.84)]], 6.5, shade(look.wraps, k))
   },
@@ -156,6 +158,20 @@ const HEADGEAR = {
     paint('M-4.6 20.5C-3 24-.5 26.5 3 28C1.5 25 .9 22.5 1 20Z', trim, 0)
     paint('M4 11.5C6 17 11 21 18.5 21C14.5 17 12.5 13 11.5 7.5Z', bowl)
     paint('M9.5 18.2C12 20 15 21 18.5 21C16.3 18.8 14.9 16.8 13.8 14.5Z', trim, 0)
+  },
+  // A ring that floats over their head, with three stars on it.
+  orbit(paint, stitch, bowl, trim) {
+    const star = (x, y, r, color) => paint(`M${x} ${y + r}L${x + r * .28} ${y + r * .28}L${x + r} ${y}L${x + r * .28} ${y - r * .28}L${x} ${y - r}L${x - r * .28} ${y - r * .28}L${x - r} ${y}L${x - r * .28} ${y + r * .28}Z`, color, 1)
+    const ring = 'M-17 21A17 5.5 0 1 0 17 21A17 5.5 0 1 0-17 21Z'
+    stitch(ring, 6, bowl + '40'); stitch(ring, 2.2, bowl)
+    star(-13, 24.5, 5, trim); star(1, 15.5, 7.5, '#F4FFF8'); star(14.5, 24, 4, trim)
+  },
+  // An iron cap with a handle, as if you could pick them up and swing them.
+  kettlebell(paint, stitch, bowl, trim) {
+    stitch('M-6.5 14C-10 24-8 29-2 29H3C9 29 11 24 7.5 14', 7.4, INK); stitch('M-6.5 14C-10 24-8 29-2 29H3C9 29 11 24 7.5 14', 4.2, bowl)
+    paint('M-14.5 3C-15 13-8 18 0 18C8 18 14 13 14 4C5 7-5 7-14.5 3Z', bowl)
+    paint('M-14.8 2C-5 6 5 6.5 14.3 3L14.5 7C5 10.5-5 10-15 6Z', trim, 1.4)
+    stitch('M-9 14Q-4 16.5 2 16', 1.4, 'rgba(255,255,255,.55)')
   },
 }
 

@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs'
 import { check, done, newPhone } from './phone.js'
 import { S, load, removeMany, save, saveMany } from '../js/store.js'
-import { ARCS, FEATS, FORMS, PAY, SOURCES, feats, power, powerOn } from '../js/power.js'
+import { ARCS, ARC_THEME, FEATS, FORMS, PAY, SOURCES, feats, power, powerOn } from '../js/power.js'
 import { daysAgo, isoDate, weekStart } from '../js/util.js'
+import { paletteOf } from '../js/vocab.js'
 
 const monday = back => { const d = weekStart(new Date()); d.setDate(d.getDate() - 7 * back); return n => { const x = new Date(d); x.setDate(x.getDate() + n); return isoDate(x) } }
 let id = 0
@@ -58,6 +59,23 @@ check('a move that lands after three misses is an achievement', feat('last').got
 await total(roll(w(0), 'broke', { partner: 'Sam', ...move('caughtBy') }), roll(w(1), 'worked', { partner: 'Sam', ...move('landed') }))
 check('landing on someone what they caught you with is one too', feat('payback').got)
 
+// Studying, and lifting. Neither pays for doing more in a day, or for a heavier bar.
+const lift = (date, exercises = [], more) => ({ id: 'l' + ++id, kind: 'activity', type: 'Strength training', date, minutes: 40, exercises, ...more }), squat = weight => ({ name: 'Squat', sets: 5, reps: 5, weight })
+await total(lift(w(0), [squat(100)]), lift(w(2), [squat(100)])); const easy = feats().map(f => f.n).join(), same = power().total
+await total(lift(w(0), [squat(500)]), lift(w(2), [squat(900)]))
+check('a heavier bar earns nothing extra', power().total === same && feats().map(f => f.n).join() === easy)
+check('reps, exercises and the day off after each count', feat('reps').n === 50 && feat('rack').n === 1 && feat('friend').n === 2 && feat('set').n === 2)
+await total(lift(w(0)), lift(w(1)), lift(w(2))); check('lifting day after day earns one day off, not three', feat('set').n === 1)
+await total(lift(w(0), [], { rpe: 3, intensity: 'Easy' }), lift(w(3), [], { rpe: 9, intensity: 'Hard' })); check('only the easy days are light', feat('light').n === 1 && feat('heavy').n === 2)
+const note = (date, ...ids) => ({ id: 'v' + ++id, kind: 'study', date, title: 'Made up', notes: ids.map(techId => ({ techId, text: 'Hips first' })) })
+await total(note(w(2), 'c:triangle-choke', 'c:kimura'), roll(w(1), 'worked', move('landed', 'c:kimura')), roll(w(4), 'worked', move('landed')))
+check('a move counts when it lands after you studied it, not before', feat('cast').n === 1 && feat('marginalia').n === 2 && feat('candle').date === w(2))
+await wipe(); await removeMany(S.study); await save({ ...S.settings, quizLog: [{ date: w(1), score: 4, total: 5 }, { date: w(1), score: 5, total: 5 }], scenarioLog: [{ date: w(1), id: 'x', answer: 'knew' }] })
+check('a quiz and a situation on one day are one study day', feat('nights').n === 1 && feat('sight').got && feat('foresight').n === 1)
+const lesson = { id: 'lesson_x', kind: 'lesson', from: 'Made up', n: 0, title: 'Made up', section: 'Made up', parts: [{ title: 'One', at: [], moves: [], vs: [], cues: [{ text: 'Hips first', moves: ['c:kimura'] }] }], done: w(2) }
+await saveMany([lesson, roll(w(3), 'worked', move('landed', 'c:kimura'))]); check('so do your instructor’s lessons', feat('apprentice').n === 1 && feat('cast').n === 1 && feat('nights').n === 2)
+await removeMany(S.lesson); await save({ ...S.settings, quizLog: [], scenarioLog: [] })
+
 await wipe(); await save({ ...S.profile, promotions: [{ id: 'p', date: w(0), belt: 'White', stripes: 0 }, { id: 'q', date: w(1), belt: 'White', stripes: 2 }, { id: 'r', date: w(2), belt: 'Blue', stripes: 0 }] })
 check('stripes and belts add up, and starting out isn’t a promotion', power().by.big === PAY.belt + 4 * PAY.stripe && feat('exam').date === w(1))
 
@@ -70,5 +88,6 @@ check('nothing about it is stored', !Object.keys(S.settings).some(k => /power|fe
 
 const drawn = readFileSync(new URL('../js/views/power.js', import.meta.url), 'utf8')
 check('every achievement has an arc, a goal, a way to earn it and a drawing', Object.entries(FEATS).every(([k, [arc, name, goal, one, how]]) => ARCS[arc] && name && goal > 0 && one && how && new RegExp(`\\b${k}: '`).test(drawn)))
+check('an arc that wears a theme wears one there is', Object.entries(ARC_THEME).every(([arc, theme]) => ARCS[arc] && paletteOf(theme) === theme))
 check('and every source is explained', Object.keys(power().by).every(k => SOURCES[k][1]))
 done()

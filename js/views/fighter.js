@@ -42,6 +42,8 @@ const KIT = {
   inferno: { trim: '#C2400F', wraps: '#8E1A0B', head: { kind: 'horns', bowl: '#34201A', trim: '#FF7A33' } },
   ki: { trim: '#2C62D6', wraps: '#F4F3EE', band: '#FFB23A', rash: { gi: '#24439A', trim: '#FFB23A' }, head: { kind: 'knot', bowl: '#C24A06', trim: '#FFB23A' } },
   contender: { trim: '#2A55C4', wraps: '#F4EFE0', room: { gloves: '#C81F26', towel: '#F4EFE0' } },
+  hex: { trim: '#7B4FC0', wraps: '#C3A2FF', band: '#7B4FC0', spell: '#5CF29A', rash: { gi: '#33265C', trim: '#5CF29A' }, room: { head: { kind: 'orbit', bowl: '#5CF29A', trim: '#C3A2FF' } } },
+  titan: { trim: '#C01E28', wraps: '#F4EFE9', band: '#C01E28', rash: { gi: '#414750', trim: '#E2424A' }, room: { head: { kind: 'kettlebell', bowl: '#8C95A3', trim: '#C01E28' } } },
 }
 const kitNow = f => f.kit === KITS[1] ? {} : KIT[wearing()]
 
@@ -103,6 +105,8 @@ const WALLS = {
   inferno: '<path d="M0 0h360v14l-18 20-14-22-20 34-16-34-22 18-18-20-24 40-18-38-20 20-22-22-20 32-18-30-22 44-16-44-20 22-20-24-14 14z" fill="var(--st-sky)"/><path d="M0 208v-26q14 6 18-22 10 16 16 26 10-24 8-44 20 22 20 46 14-8 14-24 14 14 16 44zM360 208v-34q-12 8-16-18-12 16-14 28-12-18-10-40-22 22-22 42-12-6-14-20-14 16-14 42z" fill="#E8501C" opacity=".55"/>',
   ki: '<path d="M0 0h360v208H0z" fill="#2F6FD6" opacity=".34"/><g stroke="#fff" stroke-opacity=".16" stroke-width="2">' + Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i + .5) / 17; return `<path d="M${Math.round(186 - Math.cos(a) * 96)} ${Math.round(190 - Math.sin(a) * 96)}L${Math.round(186 - Math.cos(a) * 300)} ${Math.round(190 - Math.sin(a) * 300)}"/>` }).join('') + '</g><path d="M0 150l26-6 12-24h44l10 22 40 22 54 6 62-10 20-32h40l12 26 40 6v48H0z" fill="#8A5A5E" opacity=".75"/><path d="M0 182l60-8 80 8 90-6 70 6 60-10v36H0z" fill="#6E3F2C" opacity=".9"/>',
   contender: '<path d="M150 0h72l84 208H66z" fill="#FFE0A0" opacity=".16"/><g opacity=".9"><path d="M0 136h360" stroke="#C81F26" stroke-width="5"/><path d="M0 154h360M0 172h360" stroke="#F4EFE0" stroke-width="5"/><path d="M0 190h360" stroke="#2A55C4" stroke-width="5"/><path d="M142 130h8v66h-8zM214 130h8v66h-8z" fill="#F4EFE0" opacity=".5"/></g>',
+  hex: '<g opacity=".85"><circle cx="186" cy="112" r="82" fill="#0F4430"/><circle cx="186" cy="112" r="82" fill="none" stroke="#5CF29A" stroke-width="3"/><circle cx="186" cy="112" r="72" fill="none" stroke="#C3A2FF" stroke-width="1.5"/><path d="' + Array.from({ length: 8 }, (_, i) => { const a = i * 3 * Math.PI * 2 / 7 - Math.PI / 2; return `${i ? 'L' : 'M'}${(186 + Math.cos(a) * 72).toFixed(1)} ${(112 + Math.sin(a) * 72).toFixed(1)}` }).join('') + '" fill="none" stroke="#5CF29A" stroke-width="1.5" opacity=".8"/></g><g opacity=".7"><path d="M0 0h10v208H0zM350 0h10v208h-10z" fill="#3A281C"/><path d="M0 104h70v5H0zM0 188h70v5H0zM300 104h60v5h-60z" fill="#3A281C"/></g>',
+  titan: '<g opacity=".8"><circle cx="186" cy="116" r="80" fill="#8E1B1C"/><circle cx="186" cy="116" r="72" fill="none" stroke="#D9382F" stroke-width="6"/><circle cx="186" cy="116" r="50" fill="none" stroke="#D9382F" stroke-width="2"/></g><path d="M0 208V96l26 22 18 44 30 12 8 34zM360 208V88l-24 20-14 46-32 16-8 38z" fill="#3A1012" opacity=".85"/><g opacity=".9"><path d="M20 100h332" stroke="#8C95A3" stroke-width="5"/><path d="M26 66h10v68H26zM336 66h10v68h-10z" fill="#1B1516"/><path d="M40 74h9v52h-9zM323 74h9v52h-9z" fill="#C01E28"/></g>',
 }
 
 const piece = (k, i, label, [x, y, w, h], art, ghost) => {
@@ -178,7 +182,7 @@ export function draw(canvas, p, look, [x, y, w] = [32, -20, W / 1.2], mood, glow
 const breathe = (p, t) => p.map((v, i) => i % 2 && (i < 4 || (i > 5 && i < 14)) ? v + Math.sin(t / 620) * 0.9 : v)
 
 // Your energy: the form you're in (power.js) in your theme's colors, which stay the same in light and dark.
-const SECOND = { ashigaru: '#F3CF62', grime: '#E9DFC0', arcade: '#4FE0FF', inferno: '#FFC552', ki: '#86B8FF', contender: '#FF4E48' }
+const SECOND = { ashigaru: '#F3CF62', grime: '#E9DFC0', arcade: '#4FE0FF', inferno: '#FFC552', ki: '#86B8FF', contender: '#FF4E48', hex: '#C3A2FF', titan: '#C8D0DB' }
 export const glow = (form = power().form.i) => ({ form, a: themed('--st-glow'), b: SECOND[wearing()], k: 1 })
 
 export function mountFighter(root) {

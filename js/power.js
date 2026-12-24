@@ -18,6 +18,7 @@ import { comps, firstTimes, practice } from './gear.js'
 import { opponents } from './rivals.js'
 import { GENTLE } from './today.js'
 import { LADDER } from './ladder.js'
+import { scenarioLog } from './scenarios.js'
 
 export const PAY = { day: 100, days: 5, rest: 100, move: 50, live: 100, tiers: { 3: 150, 10: 300, 25: 600, 50: 1000 }, first: 25, up: 50, escape: 30, note: 20, back: 150, comp: 500, match: 50, race: 300, long: 500, stripe: 250, belt: 1000 }
 export const TAPER = 7 // the days before a race or a competition that count in full
@@ -111,7 +112,8 @@ export const power = () => cached('power ' + today(), () => {
 
 // Each belongs to an arc and counts up to `goal`. `log` is what counts, as dates, or [date, amount] where one entry
 // can be worth more than one. `one` and `many` say what's counted.
-export const ARCS = { training: 'Training arc', rest: 'Rest arc', technique: 'Technique arc', spirit: 'Comeback arc', arena: 'Tournament arc' }
+export const ARCS = { training: 'Training arc', rest: 'Rest arc', technique: 'Technique arc', spirit: 'Comeback arc', arena: 'Tournament arc', study: 'Spellbook arc', iron: 'Iron arc' }
+export const ARC_THEME = { study: 'hex', iron: 'titan' } // these two wear a theme's colors and come first in it
 const days = is => () => uniq(everything().filter(is).map(x => x.date))
 const isClass = x => x.kind === 'session'
 const every = (list, f) => list.filter(f).map(x => x.date)
@@ -137,6 +139,22 @@ const paidBack = () => opponents().flatMap(o => { const by = new Set(), out = []
 const restedBefore = () => [...doneRaces(), ...S.profile.tournaments.filter(t => t.date && t.date < today())].filter(e => trainedDays()[0] < e.date && !trainedDays().includes(shift(e.date, -1))).map(e => e.date)
 const bothInAYear = () => comps().flatMap(t => { const r = doneRaces().filter(r => r.date.slice(0, 4) === t.date.slice(0, 4)).map(r => r.date).sort()[0]; return r ? [r > t.date ? r : t.date] : [] })
 const beaten = () => LADDER.flatMap(p => { const won = (S.settings.simLog || []).find(r => r.who === p.id && r.result === 'win'); return won ? [won.date] : (S.settings.simBeaten || []).includes(p.id) ? [''] : [] })
+// Studying off the mat: notes from a video, a quiz, a situation thought through or a lesson from your instructor.
+const quizzes = () => S.settings.quizLog || []
+const doneLessons = () => S.lesson.filter(l => l.done && l.done <= today())
+const studied = () => uniq([...S.study, ...quizzes(), ...scenarioLog()].filter(past).map(x => x.date).concat(doneLessons().map(l => l.done)))
+// A move that landed after you'd studied it.
+const castLive = () => {
+  const from = {}, add = (id, date) => { if (id && !(from[id] <= date)) from[id] = date }
+  S.study.filter(past).forEach(v => (v.notes || []).forEach(n => add(n.techId, v.date)))
+  doneLessons().forEach(l => l.parts.forEach(p => [p, ...p.cues].forEach(x => (x.moves || []).forEach(id => add(id, l.done)))))
+  return Object.entries(from).flatMap(([id, date]) => landings()[id]?.find(d => d > date) || [])
+}
+// Lifting pays for turning up, variety, easy days and rest. How much was on the bar never counts.
+const lifted = () => everything().filter(isLift)
+const firstLifts = () => { const seen = new Set(); return lifted().flatMap(a => (a.exercises || []).filter(x => !seen.has(x.name.toLowerCase()) && seen.add(x.name.toLowerCase())).map(() => a.date)) }
+const byLift = () => group(lifted().flatMap(a => uniq((a.exercises || []).map(x => x.name.toLowerCase())).map(name => ({ name, date: a.date }))), x => x.name)
+const restAfter = () => uniq(lifted().map(a => a.date)).map(d => shift(d, 1)).filter(d => d < today() && !trainedDays().includes(d))
 const pastGauge = () => { let t = 0; const g = gains().find(g => (t += g.n) > 9000); return g ? [g.date] : [] }
 
 export const FEATS = {
@@ -144,7 +162,6 @@ export const FEATS = {
   hundred: ['training', 'Hundred Days', 100, 'class day', 'A hundred days on the mat.', days(isClass)],
   road: ['training', 'Road Work', 50, 'run day', 'Fifty days you ran, whatever the distance.', days(isRun)],
   far: ['training', 'Across the Map', 500, 'mile', 'Five hundred miles on foot, all runs added up.', () => everything().filter(isRun).map(r => [r.date, distIn(r, 'mi')])],
-  heavy: ['training', 'Weights On', 25, 'lifting day', 'Twenty-five days in the weight room.', days(isLift)],
   rounds: ['training', 'Three Hundred Rounds', 300, 'round', 'Every round of every class counts.', () => S.session.filter(past).sort(byDateAsc).map(s => [s.date, Math.max(+s.rounds || 0, roundResults(s).length)])],
   three: ['training', 'Triple Threat', 10, 'week', 'Ten weeks with a class, a run and a lift in each.', allThree],
   gauge: ['training', 'Broke the Gauge', 1, 'time', 'Take your power level past 9,000.', pastGauge],
@@ -176,6 +193,22 @@ export const FEATS = {
   underdog: ['arena', 'Underdog', 1, 'time', 'A round against a higher belt that goes your way.', () => every(sparred(), r => past(r) && r.result === 'worked' && r.level !== 'Unknown' && BELTS.indexOf(r.level) > BELTS.indexOf(currentRank(r.date).belt))],
   rival: ['arena', 'Rivals', 10, 'round', 'Ten rounds with the same partner.', () => longest(Object.fromEntries(opponents().map(o => [o.key, every(o.entries, past)])))],
   bracket: ['arena', 'Cleared the Bracket', 6, 'win', 'Beat all six partners on the Live roll ladder.', beaten],
+
+  candle: ['study', 'By Candlelight', 1, 'study day', 'Study off the mat: a video note, a quiz, a situation or one of your instructor’s lessons.', studied],
+  nights: ['study', 'Night Library', 25, 'study day', 'Twenty-five days with some study in them. Five minutes counts.', studied],
+  marginalia: ['study', 'Notes in the Margin', 20, 'note', 'Twenty notes from videos you watched.', () => S.study.filter(past).map(v => [v.date, (v.notes || []).length])],
+  apprentice: ['study', 'Apprentice', 10, 'lesson', 'Go through ten of your instructor’s lessons.', () => doneLessons().map(l => l.done)],
+  sight: ['study', 'Clear Sight', 1, 'quiz', 'Get every question right in a quiz.', () => every(quizzes(), q => past(q) && q.total && q.score === q.total)],
+  foresight: ['study', 'Foresight', 30, 'situation', 'Think through thirty situations before they happen again.', () => every(scenarioLog(), past)],
+  cast: ['study', 'Off the Page', 3, 'move', 'Land three moves live after you studied them.', castLive],
+
+  chalk: ['iron', 'Chalk Up', 1, 'lifting day', 'Log your first lift.', days(isLift)],
+  heavy: ['iron', 'Weights On', 25, 'lifting day', 'Twenty-five days in the weight room.', days(isLift)],
+  set: ['iron', 'Let It Set', 10, 'rest day', 'Take the day after lifting off, ten times. Rest is when the work turns into strength.', restAfter],
+  reps: ['iron', 'A Thousand Turns', 1000, 'rep', 'A thousand reps, at any weight.', () => lifted().map(a => [a.date, (a.exercises || []).reduce((n, x) => n + (+x.sets || 0) * (+x.reps || 0), 0)])],
+  rack: ['iron', 'The Whole Rack', 10, 'exercise', 'Ten different exercises.', firstLifts],
+  friend: ['iron', 'Old Friend', 10, 'day', 'The same exercise on ten days, heavier or not.', () => longest(Object.fromEntries(Object.entries(byLift()).map(([k, list]) => [k, list.map(x => x.date)])))],
+  light: ['iron', 'Light Hands', 5, 'easy day', 'Five lifting days you called easy. Not every one has to be heavy.', days(x => isLift(x) && x.intensity === 'Easy')],
 }
 
 export const feats = () => cached('feats ' + today(), () => Object.entries(FEATS).map(([id, [arc, name, goal, one, how, log]]) => {
