@@ -65,7 +65,7 @@ export function readGarmin(text) {
 // false start and the run right after it stay two.
 const CLOSE = 2, LOOSE = 90
 const seconds = key => Date.parse(key + 'Z') / 1000
-export function seenBefore(list = []) {
+function seenBefore(list = []) {
   const slots = new Map(), slot = key => Math.floor(seconds(key) / LOOSE)
   const alike = (a, b) => { const apart = Math.abs(seconds(a.key) - seconds(b.key)); return apart <= CLOSE || (apart <= LOOSE && a.minutes > 0 && b.minutes > 0 && Math.abs(a.minutes - b.minutes) <= Math.max(1, a.minutes * .05)) }
   const seen = {

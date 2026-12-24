@@ -147,7 +147,7 @@ const parseMoment = raw => {
 }
 
 // Reads one duration value. `unit` comes from the column name when it says hours, minutes or seconds.
-export function parseMinutes(raw, unit = '') {
+function parseMinutes(raw, unit = '') {
   const s = String(raw ?? '').trim().toLowerCase()
   if (!s) return 0
   const iso = s.match(/^p(?:t)?(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/)

@@ -3,7 +3,7 @@
 // or overwriting changes you've made since.
 
 import { S, save, saveMany } from '../store.js'
-import { esc, fmtDate, hrs, newId, plural, slug, sum, toast, today, trunc } from '../util.js'
+import { esc, fmtDate, hrs, newId, plural, slug, sum, toast, today } from '../util.js'
 import { openSheet } from '../sheet.js'
 import { allTechs, rankName, techById } from '../model.js'
 import { matchMedia, readOtherApp } from '../importer.js'

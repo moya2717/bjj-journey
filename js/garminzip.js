@@ -1,6 +1,7 @@
 // Garmin's "export your data" zip. Of everything in it, only the activity lists are opened: the files with
 // "summarizedActivities" in their name, up to a thousand activities each. The rest is personal data the
 // journal has no use for, so it stays shut.
+import { median } from './util.js'
 import { norm, round2, sportOf } from './garmin.js'
 import { isZip, readZip } from './zip.js'
 
@@ -16,7 +17,6 @@ const typeName = t => TYPES[t] || String(t || 'Other').split('_').map(w => w.cha
 
 const first = (a, ...names) => names.map(n => a[n]).find(v => v != null && v !== '')
 const amount = (a, ...names) => { const n = +first(a, ...names); return n > 0 ? n : 0 }
-const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0
 
 // "2026-12-01T18:34:10" by the clock where you trained. The local time is stored as if it were UTC.
 // Without it, the phone's own time zone has to do.
@@ -42,7 +42,7 @@ function scales(list) {
 const typeKey = a => String(a.activityType?.typeKey ?? a.activityType ?? '')
 
 // The lists as text, in; the same shape readGarmin gives for a CSV, out.
-export function readLists(texts, unit = 'mi') {
+function readLists(texts, unit = 'mi') {
   const list = texts.flatMap(text => [JSON.parse(text)].flat()).flatMap(part => part?.summarizedActivitiesExport || (part?.activityId ? [part] : []))
   const { time, length, energy } = scales(list), items = [], unread = []
   const far = m => m ? round2(m / 1000 / (unit === 'mi' ? KM_PER_MILE : 1)) : '', high = m => m ? Math.round(m * (unit === 'mi' ? FEET : 1)) : '', whole = n => n ? Math.round(n) : ''

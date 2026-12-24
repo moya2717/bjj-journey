@@ -312,4 +312,3 @@ export function openSheet(title, body, { submitLabel = 'Save', onSubmit, onMount
   if (first && matchMedia('(pointer:fine)').matches) first.focus({ preventScroll: true })
 }
 
-export const closeSheet = dismiss

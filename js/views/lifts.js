@@ -23,7 +23,7 @@ function names() {
   return [...mine, ...COMMON.filter(c => !mine.some(m => same(m, c)))]
 }
 
-export const liftLine = (x, unit) => `${x.name} ${x.sets} × ${x.reps}${x.weight ? ` at ${x.weight} ${unit || 'lb'}` : ''}`
+const liftLine = (x, unit) => `${x.name} ${x.sets} × ${x.reps}${x.weight ? ` at ${x.weight} ${unit || 'lb'}` : ''}`
 export const liftLines = a => (a.exercises || []).map(x => liftLine(x, a.weightUnit))
 
 const row = (x, i, skip) => {

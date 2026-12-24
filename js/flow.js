@@ -2,7 +2,6 @@
 // (sim.js), so the game, the chain picker, the roll parser and these pages tell the same story.
 // Positions are 'Position|Role' keys in the mover's terms; in a leg entanglement, Bottom attacks the legs.
 
-import { S } from './store.js'
 import { ALSO, AFTER, DEFENSES, MENU, OFF, UNSURE, flip, key, spotFor } from './sim.js'
 import { looseMoves, rollMoves, sparred, techById } from './model.js'
 import { slug } from './util.js'

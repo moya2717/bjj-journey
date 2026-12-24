@@ -548,7 +548,7 @@ function activityForm(id, date, type) {
 
 const RPE = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
 
-export function runForm(id, date) {
+function runForm(id, date) {
   const a = id ? S.activity.find(x => x.id === id) : { date: date || today(), time: '', minutes: '', distance: '', unit: distUnit(), rpe: '', notes: '' }
   if (!a) return
   const secs = Math.round((+a.minutes || 0) * 60)

@@ -2,7 +2,7 @@
 // underneath. The last page is a picture you can save, and it shows exactly what you'd be sharing.
 // The numbers come from js/recap.js.
 import { S, save } from '../store.js'
-import { $, esc, fmtDate, hrs, parseD, plural, toast, today } from '../util.js'
+import { $, esc, fmtDate, hrs, listed, parseD, plural, times, toast, today } from '../util.js'
 import { bigTotals, long, onHome, recap, years } from '../recap.js'
 import { ARENAS } from '../arenas.js'
 import { wearing } from '../samurai.js'
@@ -13,8 +13,7 @@ import { myLook, themed } from './fighter.js'
 
 const fullDate = d => parseD(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
 const monthName = (i, month = 'long') => new Date(2026, i, 1).toLocaleDateString(undefined, { month })
-const and = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
-const spell = totals => and(totals.map(([n, what]) => `${n} ${what}`))
+const spell = totals => listed(totals.map(([n, what]) => `${n} ${what}`))
 const until = r => r.open ? `So far, through ${fullDate(r.to)}` : `${fullDate(`${r.year}-01-01`)} to ${fullDate(r.to)}`
 
 // ---------- The ways in ----------
@@ -53,7 +52,6 @@ const PAGES = [
   r => ({ last: true, html: `<h1 class="sr" tabindex="-1">Your ${r.year}</h1><img class="rc-picture" alt="${esc(`Your ${r.year}: ${facts(r).map(f => f.join(' ')).join(', ')}.`)}">
     <div class="rc-ends"><button class="btn" data-save disabled>Save the picture</button><button class="btn ghost" data-close>Done</button></div><p class="small">It has no names on it. Nobody sees it unless you share it.</p>` }),
 ]
-const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`
 
 function monthBars({ months, top }) {
   const said = months.map((n, i) => n == null ? '' : `${monthName(i)} ${n}`).filter(Boolean).join(', ')

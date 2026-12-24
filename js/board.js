@@ -61,7 +61,7 @@ export function seatBoard(form, k, partner = '') {
   drawBoard(form, k)
 }
 
-export function drawBoard(form, k) {
+function drawBoard(form, k) {
   const board = $(`[data-board="${k}"]`, form)
   if (!board) return
   const { moves, because } = movesIn(chainOf(form, k)), rows = rowsOf(board), open = board.dataset.open || ''

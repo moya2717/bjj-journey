@@ -2,7 +2,7 @@
 // and ski days all count toward the load, but the advice is only ever about BJJ. Everything is measured
 // against your own last four weeks, never a textbook number.
 import { S, cached } from './store.js'
-import { cap, isoDate, parseD, pct, plural, sum, today } from './util.js'
+import { addDays, cap, daysBetween, median, parseD, pct, plural, sum, today } from './util.js'
 import { activeInjuries, soreSpot } from './body.js'
 import { loadOf } from './load.js'
 import { loadPlan } from './loadplan.js'
@@ -16,25 +16,22 @@ export const races = () => S.settings.races || []
 export const nextRace = (day = today()) => soonest(races(), day)
 
 export const GENTLE = ['Recovery', 'Mobility / stretching', 'Yoga'] // these don't break a rest day
-const shift = (date, n) => { const d = parseD(date); d.setDate(d.getDate() + n); return isoDate(d) }
-const daysTo = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
 const dayName = date => parseD(date).toLocaleDateString(undefined, { weekday: 'long' })
-const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0
 const soonest = (list, day) => [...list].filter(e => e.date >= day).sort((a, b) => a.date.localeCompare(b.date))[0]
 const raceName = r => r.name || (r.distance === 'Other race' ? 'your race' : `your ${r.distance.toLowerCase()}`)
 
 // What the 28 days before `day` look like: which weekdays have class, what a usual day costs, days in a row.
 function habits(day) {
-  const from = shift(day, -28), days = {}
+  const from = addDays(day, -28), days = {}
   ;[...S.session, ...S.activity].filter(x => x.date >= from && x.date < day && !GENTLE.includes(x.type)).forEach(x => (days[x.date] ||= []).push(x))
-  const dates = Object.keys(days).sort(), span = dates.length ? daysTo(dates[0], day) : 0, usual = median(dates.map(d => sum(days[d], loadOf)))
+  const dates = Object.keys(days).sort(), span = dates.length ? daysBetween(dates[0], day) : 0, usual = median(dates.map(d => sum(days[d], loadOf)))
   const weeks = Math.min(4, Math.floor(span / 7)), hasClass = d => (days[d] || []).some(x => x.kind === 'session')
-  let streak = 0; while (days[shift(day, -1 - streak)]) streak++
-  let best = 0, row = 0; for (let i = 28; i > streak; i--) { row = days[shift(day, -i)] ? row + 1 : 0; best = Math.max(best, row) }
+  let streak = 0; while (days[addDays(day, -1 - streak)]) streak++
+  let best = 0, row = 0; for (let i = 28; i > streak; i--) { row = days[addDays(day, -i)] ? row + 1 : 0; best = Math.max(best, row) }
   return {
     span, streak, best, classes: dates.filter(hasClass).length,
-    classDay: weeks > 0 && Array.from({ length: weeks }, (_, i) => shift(day, -7 * (i + 1))).filter(hasClass).length / weeks >= .35,
-    idle: !Array.from({ length: 6 }, (_, i) => shift(day, -1 - i)).some(d => days[d]),
+    classDay: weeks > 0 && Array.from({ length: weeks }, (_, i) => addDays(day, -7 * (i + 1))).filter(hasClass).length / weeks >= .35,
+    idle: !Array.from({ length: 6 }, (_, i) => addDays(day, -1 - i)).some(d => days[d]),
     big: d => sum(days[d] || [], loadOf) > usual * 1.6 || (days[d] || []).some(x => +x.rpe >= 9),
   }
 }
@@ -44,8 +41,8 @@ function habits(day) {
 // STREAK training days without a rest day.
 const STREAK = 6
 export function pick(day, { body = {}, already = [] } = {}) {
-  const h = habits(day), race = nextRace(day), event = soonest(S.profile.tournaments, day), yesterday = shift(day, -1)
-  const inDays = e => e ? daysTo(day, e.date) : Infinity
+  const h = habits(day), race = nextRace(day), event = soonest(S.profile.tournaments, day), yesterday = addDays(day, -1)
+  const inDays = e => e ? daysBetween(day, e.date) : Infinity
   const rest = why => ({ kind: 'rest', title: 'Rest from BJJ today', why }), light = why => ({ kind: 'light', title: 'Keep class light today', why: `${why} Drill, and skip the hard rounds.` })
 
   if (!inDays(race)) return { kind: 'race', title: `Race day: ${race.name || race.distance}`, why: 'The training is done. Enjoy it.' }
@@ -58,7 +55,7 @@ export function pick(day, { body = {}, already = [] } = {}) {
   if (h.streak < 28 && h.streak > Math.max(STREAK, h.best)) return rest(`You’ve trained ${h.streak} days in a row, more than you usually do.`)
 
   // Reasons to keep class light that hold however little you've logged, most important first.
-  const raced = races().find(r => { const n = daysTo(r.date, day); return n > 0 && n <= 3 })
+  const raced = races().find(r => { const n = daysBetween(r.date, day); return n > 0 && n <= 3 })
   const careful = inDays(race) <= (SAVE_LEGS[race?.distance] || 4) ? `${cap(raceName(race))} is ${plural(inDays(race), 'day')} away, so save your legs.`
     : inDays(event) <= (samurai(day) ? 7 : 3) ? `${event.name} is ${plural(inDays(event), 'day')} away, so stay fresh for it.`
     : raced ? 'You raced this week, so let your legs come back.'
@@ -90,7 +87,7 @@ export function pick(day, { body = {}, already = [] } = {}) {
 export const suggestion = () => cached('suggestion ' + today(), () => {
   const day = today(), r = readiness(), hurt = activeInjuries()[0], sore = hurt && soreSpot(hurt), t = r.tags
   if (S.session.some(x => x.date === day)) return { kind: 'done', title: 'Today’s class is in', why: '' }
-  const body = { severe: hurt?.severity >= 3 && sore, mild: sore, drained: t.from === 'check-in' && t.sleep === 'poor' && t.energy === 'low', light: r.level === 'light' && r.why.join(', ') }
+  const body = { severe: hurt?.severity >= 3 && sore, mild: sore, drained: t.from === 'check-in' && t.sleep === 'poor' && t.energy === 'low', light: r.light && r.why.join(', ') }
   return pick(day, { body, already: S.activity.filter(x => x.date === day && !GENTLE.includes(x.type)) })
 })
 

@@ -12,7 +12,7 @@ import { gameOf } from './sim.js'
 
 const RECENT = 20 // people get better, so older rolls drop out
 const GUESS = 4 // what belt and size say counts as much as this many rolls
-export const ENOUGH = 5 // from here on the screen stops calling it a guess
+const ENOUGH = 5 // from here on the screen stops calling it a guess
 
 const nameKey = name => (name || '').trim().toLowerCase()
 export const sparringId = roll => { const k = profileOf(roll)?.id || nameKey(roll.partner); return k && 'real:' + k }

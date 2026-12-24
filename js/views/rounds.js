@@ -3,7 +3,7 @@
 // Simple mode shows the quick counter only; partner, moves and a note are for Detailed.
 import { S, saveMany, remove } from '../store.js'
 import { BELTS, POSITIONS, SIZES } from '../vocab.js'
-import { $, $$, byDateDesc, cap, esc, fmtDateLong, newId, pct, plural, toast, today } from '../util.js'
+import { $, byDateDesc, cap, esc, fmtDateLong, newId, pct, plural, toast, today } from '../util.js'
 import { field, selectEl, openSheet } from '../sheet.js'
 import { chainBuilder, readChain, rollFlow, setChainStart } from '../picker.js'
 import { describeBox } from '../describe.js'
@@ -29,7 +29,7 @@ const sideChips = (p, game, position, side) => SIDES.map(s => radio(p + 'side', 
 const countLine = g => g.tries ? `You scored on ${g.wins} of ${plural(g.tries, 'go', 'goes')} (${pct(g.wins / g.tries)})${g.losses ? `, they scored on ${g.losses}` : ''}.` : 'Tap + after each go. A go where nobody scored counts on “Goes” only.'
 
 // p names the fields in a form with several games ("g0_").
-export function roundFields(p, g) {
+function roundFields(p, g) {
   const custom = !GAMES[g.game]
   return `<div class="round-box" data-round="${esc(p)}">
     <fieldset><legend>The game</legend><div class="chips">${Object.entries(GAMES).map(([k, x]) => radio(p + 'game', k, x.name, g.game === k)).join('')}${radio(p + 'game', 'custom', 'Your own game', custom, 'data-detail-only')}</div></fieldset>

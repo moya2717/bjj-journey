@@ -20,7 +20,7 @@ export const PROBLEM = 3
 const tierOf = (lit, wins) => !lit ? 0 : 1 + Object.values(THRESHOLDS).filter(n => wins >= n).length
 
 // The groups a branch shows its moves in: offense, control, defense, then solo movement.
-export const groupName = type => Object.keys(MOVE_GROUPS).find(g => MOVE_GROUPS[g].includes(type)) || 'Movement'
+const groupName = type => Object.keys(MOVE_GROUPS).find(g => MOVE_GROUPS[g].includes(type)) || 'Movement'
 const GROUP_ORDER = [...Object.keys(MOVE_GROUPS), 'Movement']
 
 export const skillTree = () => cached('skillTree', () => {

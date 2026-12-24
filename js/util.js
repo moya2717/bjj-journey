@@ -26,6 +26,9 @@ export const today = () => isoDate(new Date())
 export const parseD = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1) }
 export const ym = d => isoDate(d).slice(0, 7)
 export function daysAgo(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return isoDate(d) }
+// A day n days later (or earlier), and how many days one is after another.
+export const addDays = (date, n) => { const d = parseD(date); d.setDate(d.getDate() + n); return isoDate(d) }
+export const daysBetween = (from, to) => Math.round((parseD(to) - parseD(from)) / 864e5)
 export function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
 export function monthRange(m) { const [y, mm] = m.split('-').map(Number); return [isoDate(new Date(y, mm - 1, 1)), isoDate(new Date(y, mm, 0))] }
 export function shiftMonth(m, n) { const [y, mm] = m.split('-').map(Number); return ym(new Date(y, mm - 1 + n, 1)) }
@@ -55,9 +58,12 @@ export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one 
 const NAMES = /^(De La|D’arce|X-|S-|K guard|Z guard|John|Homer|Plan B|Japanese|Peruvian|Russian|Williams|Peterson|Imanari|Estima|Aoki)/
 export const lower = s => NAMES.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)
 export const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1)
+export const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`
+export const listed = list => list.length < 2 ? list[0] || '' : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
 export const pct = x => x == null ? '—' : Math.round(x * 100) + '%'
 export const hrs = minutes => { const h = minutes / 60; return h >= 10 ? Math.round(h).toString() : (Math.round(h * 10) / 10).toString() }
 export const sum = (list, f) => list.reduce((t, x) => t + (+(typeof f === 'function' ? f(x) : x[f]) || 0), 0)
+export const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0
 export const topKeys = (counts, n) => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0])
 
 export const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0)

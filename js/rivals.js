@@ -6,7 +6,7 @@
 // An opponent with a profile is keyed by its id, so its story, record and nemesis follow a rename.
 // The nemesis is the one you pick, or else the partner you've rolled with 3+ times and beat least.
 import { S, cached } from './store.js'
-import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, lower, plural } from './util.js'
+import { byDateAsc, byDateDesc, cap, fmtDate, fmtMonthY, listed, lower, plural, times } from './util.js'
 import { givesTop, partnerProfile, profileOf, rollMoves, stoppedMoves, techById } from './model.js'
 import { gameName } from './rounds.js'
 
@@ -72,7 +72,6 @@ function spelling(entries) {
 }
 
 const names = ids => ids.map(id => techById(id)?.name).filter(Boolean).map(n => n.toLowerCase())
-const and = list => list.length < 2 ? list[0] || '' : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]
 
 // "The story so far", in a line or two. Their moves and yours are in the brief.
 export function summaryOf(o) {
@@ -106,10 +105,10 @@ export function storyOf(o) {
     })
 
     const bits = []
-    if (landed.length) bits.push(`you landed the ${and(names(landed))}`)
-    if (tried.length) bits.push(`${landed.length ? '' : 'you '}went for the ${and(names(tried))}`)
-    if (caught.length) bits.push(`${o.name} caught you with the ${and(names(caught))}`)
-    if (stopped.length) bits.push(`you stopped the ${and(names(stopped))}`)
+    if (landed.length) bits.push(`you landed the ${listed(names(landed))}`)
+    if (tried.length) bits.push(`${landed.length ? '' : 'you '}went for the ${listed(names(tried))}`)
+    if (caught.length) bits.push(`${o.name} caught you with the ${listed(names(caught))}`)
+    if (stopped.length) bits.push(`you stopped the ${listed(names(stopped))}`)
     const where = x.position && (x.position + (x.role && x.role !== 'Neutral' ? `, ${x.role.toLowerCase()}` : '')).toLowerCase()
     const told = bits.length ? bits.join(', ') + '.' : ''
     let scene = cap(told)

@@ -17,12 +17,12 @@ const asVideo = l => ({ id: l.id, title: l.name, by: 'Your link', url: l.url, ki
 const mineAt = at => S.link.filter(l => l.at === at).map(asVideo)
 const find = id => VIDEOS.find(v => v.id === id) || asVideo(S.link.find(l => l.id === id) || {})
 
-export const offline = () => navigator.onLine ? '' : '<p class="hint">You’re offline. The links are here, but videos need a connection.</p>'
-export const commission = '<p class="hint">bjj.tips lists free YouTube videos and paid BJJ Fanatics courses, and may earn a commission on those course links.</p>'
+const offline = () => navigator.onLine ? '' : '<p class="hint">You’re offline. The links are here, but videos need a connection.</p>'
+const commission = '<p class="hint">bjj.tips lists free YouTube videos and paid BJJ Fanatics courses, and may earn a commission on those course links.</p>'
 
 // Chapters: the curated ones, then each timestamped Video study note on a YouTube video. Each knows its
 // video, so a tap opens YouTube at that second.
-export const allChapters = () => cached('chapters', () => [
+const allChapters = () => cached('chapters', () => [
   ...VIDEOS.flatMap(v => (v.chapters || []).map(c => ({ ...c, yt: youtubeId(v.url), title: v.title }))),
   ...S.study.flatMap(s => {
     const yt = youtubeId(s.url)

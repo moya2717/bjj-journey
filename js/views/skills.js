@@ -57,7 +57,7 @@ function sky(tree) {
 const legend = () => `<div class="legend st-legend">${TIERS.map((l, i) => `<span><i class="st-key t${i}"></i>${l}${i > 1 ? ` <span class="muted">${THRESHOLDS[l]}+</span>` : ''}</span>`).join('')}</div>`
 
 // Your level on its belt band: stripes set the floor, the tree fills the rest.
-export function levelCard(L = bjjLevel()) {
+function levelCard(L = bjjLevel()) {
   if (L.black) return `<section class="st-level black"><div class="st-lv"><span class="w-lbl">BJJ level</span><b>Black Belt Lv ${L.level}</b></div>
     <p class="small">Level 100${L.since ? ` since ${esc(fmtDate(L.since))}` : ''}. Each degree is 10 levels; your tree fills each one.</p>${explain()}</section>`
   const into = (L.level - L.lo) / (L.hi - L.lo)
@@ -120,7 +120,7 @@ function branchView(tree, b) {
 }
 
 // The position pages for each side of a position, with its objectives: "Mount top ›", "Mount bottom ›".
-export const mapButtons = (pos, from) => {
+const mapButtons = (pos, from) => {
   const keys = Object.keys(OBJECTIVES).filter(k => k.startsWith(pos + '|'))
   return keys.length ? `<div class="chips st-maps"><span class="small muted">Objectives and map</span>${keys.map(k => `<button class="pill" data-act="pm-open" data-k="${esc(k)}" data-from="${from}">${esc(cap(posLabel(k).split(' · ')[1] || pos))} ›</button>`).join('')}</div>` : ''
 }

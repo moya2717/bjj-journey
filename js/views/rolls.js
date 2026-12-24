@@ -1,7 +1,7 @@
 import { S, save, saveMany, remove } from '../store.js'
 import { UI } from '../ui.js'
 import { POSITIONS, RESULTS } from '../vocab.js'
-import { $, $$, byDateDesc, esc, fmtDate, fmtDateLong, newId, posRole, toast, today, trunc } from '../util.js'
+import { $, byDateDesc, esc, fmtDate, fmtDateLong, newId, posRole, toast, today } from '../util.js'
 import { ask, askOneByOne, field, selectEl, techSelect, openSheet, wireUntoggle } from '../sheet.js'
 import { more, subOf } from './hub.js'
 import { opponentList, opponentStory } from './opponents.js'
@@ -52,7 +52,7 @@ function rollList() {
   return list.length ? `<div class="stack">${more('rolls', list, 6, rollCard)}</div>` : '<p class="muted">No rolls match these filters.</p>'
 }
 
-export function rollCard(r) {
+function rollCard(r) {
   const seq = seqById(r.seqId), tech = techById(rollTechId(r))
   const status = r.tryStatus || 'open'
   const statusLabel = { open: 'Not tested yet', worked: 'Tested, it worked', failed: 'Tested, didn’t work' }[status]

@@ -50,7 +50,7 @@ function matchScore(m, q) {
   return 0
 }
 
-export function searchMoves(text, limit = 30) {
+function searchMoves(text, limit = 30) {
   const q = words(text), uses = techUsage()
   if (!q.length) return []
   // A name that starts with your first word ranks above one that only contains it.
@@ -181,7 +181,7 @@ export function suggest(at, steps) {
 // what made one land, by outcome and move. Positions after each move are worked out on replay,
 // so changing an outcome or removing a step re-routes the rest of the chain.
 
-export function replay({ pos, role, steps = [] }) {
+function replay({ pos, role, steps = [] }) {
   let now = { pos, role }
   const items = steps.map((s, i) => {
     if (!s.techId) return { i, mark: true, from: now, to: now = { pos: s.pos, role: s.role } }

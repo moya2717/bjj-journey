@@ -2,7 +2,7 @@
 // the question after class all follow it. Only the pick is saved, in settings.focus: { k, from, weeks },
 // and past ones in settings.focusLog: [{ k, from, to }]. Everything else is read from OBJECTIVES and your log.
 import { S, cached } from './store.js'
-import { cap, daysAgo, parseD, plural, rate, sum, today } from './util.js'
+import { cap, daysAgo, daysBetween, plural, rate, sum, today } from './util.js'
 import { badSpots } from './analysis.js'
 import { OBJECTIVES } from './objectives.js'
 import { gamePlan, place } from './gameplan.js'
@@ -16,7 +16,7 @@ export const isHere = k => { const [pos, role] = k.split('|'); return x => x.pos
 export function focusBlock() {
   const f = S.settings.focus
   if (!OBJECTIVES[f?.k]) return null
-  const days = Math.round((parseD(today()) - parseD(f.from)) / 864e5), week = Math.floor(days / 7) + 1
+  const days = daysBetween(f.from, today()), week = Math.floor(days / 7) + 1
   return { ...f, days, name: focusName(f.k), week: Math.max(1, Math.min(week, f.weeks)), over: week > f.weeks, goals: OBJECTIVES[f.k].goals.map(([id, text]) => ({ id, text, rating: ratingsOf(f.k, id).at(-1)?.[1] || 0 })) }
 }
 export const weekLine = b => b.over ? `${plural(b.weeks, 'week')} done` : `Week ${b.week} of ${b.weeks}`

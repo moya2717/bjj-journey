@@ -1,6 +1,6 @@
 // The BJJ card on Home: the one thing to bring to your next class, and how hard to go. Plus your races.
 import { S, save } from '../store.js'
-import { $, byDateAsc, esc, fmtDate, newId, parseD, plural, toast, today } from '../util.js'
+import { $, byDateAsc, daysBetween, esc, fmtDate, newId, plural, toast, today } from '../util.js'
 import { field, openSheet, radioChips } from '../sheet.js'
 import { nextPlan, todaysFocus } from '../loop.js'
 import { RACES, nextRace, races, suggestion } from '../today.js'
@@ -25,7 +25,7 @@ export function hurtLine() {
 }
 
 const raceName = r => r.name || r.distance
-const away = r => { const n = Math.round((parseD(r.date) - parseD(today())) / 864e5); return n ? `in ${plural(n, 'day')}` : 'today' }
+const away = r => { const n = daysBetween(today(), r.date); return n ? `in ${plural(n, 'day')}` : 'today' }
 
 // The next race or tournament, whichever comes first. Add one from Profile: Running or Compete.
 function nextEvent() {

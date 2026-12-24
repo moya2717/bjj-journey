@@ -20,7 +20,7 @@ export function movesPanel() {
 }
 
 // One at a time, on arrows. With too little logged it says so, and the counts below stand on their own.
-export function coachCard() {
+function coachCard() {
   const list = coaching(), i = Math.min(UI.coachAt || 0, list.length - 1), c = list[i]
   if (!c) return moveTally().rounds < ENOUGH ? '' : '<section class="panel coach-card"><p class="w-lbl">Work on this</p><p class="small">Nothing stands out yet. When the same move keeps landing, on you or for you, it shows up here with the counts behind it.</p></section>'
   const arrow = (d, label, on) => `<button class="icon-btn" data-act="coach-step" data-d="${d}" aria-label="${label}" ${on ? '' : 'disabled'}>${d < 0 ? '‹' : '›'}</button>`

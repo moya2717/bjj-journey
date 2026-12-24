@@ -3,7 +3,7 @@
 // training than your week has room for: past your range, it says to let it wait.
 import { S } from '../store.js'
 import { UI } from '../ui.js'
-import { cap, esc, fmtDate, lower, parseD, plural, today } from '../util.js'
+import { cap, esc, lower, parseD, plural, today } from '../util.js'
 import { MASTERY } from '../model.js'
 import { gainsOn, gameMap, pushes } from '../analysis.js'
 import { TIERS, bjjLevel, skillTree } from '../skills.js'

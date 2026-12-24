@@ -1,6 +1,6 @@
 // Challenges: targets you set yourself, counted from what you log.
 import { S } from './store.js'
-import { isoDate, monthRange, parseD, sum, today } from './util.js'
+import { daysBetween, isoDate, monthRange, sum, today } from './util.js'
 import { landedIds, techById } from './model.js'
 
 export const METRICS = {
@@ -41,7 +41,7 @@ export function goalStatus(g) {
   if (until && until < now) return { value, state: 'missed', label: 'Missed' }
   if (from > now) return { value, state: 'future', label: 'Not started' }
   if (!until) return { value, state: 'on', label: 'In progress' }
-  const total = (parseD(until) - parseD(from)) / 864e5 + 1, elapsed = (parseD(now) - parseD(from)) / 864e5 + 1
+  const total = daysBetween(from, until) + 1, elapsed = daysBetween(from, now) + 1
   const expected = target * Math.min(1, elapsed / total)
   return value + 0.001 >= expected * 0.85 ? { value, state: 'on', label: 'On pace' } : { value, state: 'behind', label: 'Behind pace' }
 }

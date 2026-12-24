@@ -6,7 +6,7 @@ export const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link',
 
 export const S = emptyState()
 
-export function emptyState() {
+function emptyState() {
   return {
     ...Object.fromEntries(KINDS.map(k => [k, []])),
     settings: { id: 'settings_main', kind: 'settings', weeklyTarget: 3 },
@@ -14,7 +14,7 @@ export function emptyState() {
   }
 }
 
-export function emptyProfile() {
+function emptyProfile() {
   return { id: 'profile_main', kind: 'profile', name: '', gym: '', startDate: '', promotions: [], tournaments: [] }
 }
 

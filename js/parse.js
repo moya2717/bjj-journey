@@ -9,7 +9,7 @@ import { GUARDS, TABLE, attackerOf, fits, flip, key, landing } from './sim.js'
 
 const NUMBERS = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', fifty: '50', hundred: '100' }
 const normWord = w => { const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ’‘'`]/g, ''); return NUMBERS[x] || x }
-export const phraseKey = s => (String(s).match(/[\p{L}\p{N}’‘'`]+/gu) || []).map(normWord).filter(Boolean).join(' ')
+const phraseKey = s => (String(s).match(/[\p{L}\p{N}’‘'`]+/gu) || []).map(normWord).filter(Boolean).join(' ')
 
 // Misspellings and what the keyboard mic hears, fixed before anything is matched.
 const FIXES = {

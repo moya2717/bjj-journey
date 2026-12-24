@@ -375,7 +375,7 @@ const bump = (o, k, id, n) => { if (k && techById(id)) (o[k] ||= {})[id] = (o[k]
 // Every position a move starts from, for whoever does it.
 const starts = (() => { const by = {}; Object.entries(TABLE).forEach(([k, menu]) => menu.forEach(m => (by[m.id] ||= []).push(k))); return by })()
 export const startsOf = id => starts[id] || []
-export const otherSide = k => { const [pos, role] = k.split('|'); return key(pos, flip(role)) }
+const otherSide = k => { const [pos, role] = k.split('|'); return key(pos, flip(role)) }
 const byThem = m => m.outcome === 'caughtBy' || m.outcome === 'stopped'
 
 // Where a move happened that you logged without its place in the order, from your side: the roll's own position
@@ -573,7 +573,7 @@ export function tapFor(state, index) {
   const wide = ([0.035, 0.07, 0.115, 0.17, 0.23][control] + known + opening(p, t) / 4) * p.tight
   return { kind: 'finish', control, zones: [1, 0.85, 0.72].slice(0, tapsNeeded(state)).map(k => Math.max(0.02, wide * k)), pace: [0.7, 0.8, 0.95, 1.1, 1.2][control] }
 }
-export const tapsNeeded = state => controlOf(state) >= 3 ? 2 : 3
+const tapsNeeded = state => controlOf(state) >= 3 ? 2 : 3
 // The move as the game plays it from here. A step of your own sequence can be one the menu doesn't list.
 const legal = (option, state) => menuFor(state, { ...(state.personal && state.my.mine[key(state.pos, state.role)]), ...(option.step >= 0 && { [option.id]: 1 }) }).find(m => m.id === option.id)
 const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + state.foe.you
@@ -698,7 +698,7 @@ function end(state, entry) {
 // Strong chains: unbroken runs of your moves (with the reactions you read) that landed at least
 // two gains (a new position, points or the tap) and scored or finished. A decoy, a scramble or
 // their attack breaks a run.
-export function strongChains(state) {
+function strongChains(state) {
   const chains = []
   let run = []
   const close = () => {

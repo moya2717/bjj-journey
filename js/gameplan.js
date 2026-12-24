@@ -44,7 +44,7 @@ export function place(k) {
 // Where a move goes from k by the Live roll table alone: a position, 'stay' (control), 'finish', or '?'.
 // Your partner's moves are looked up from their side and turned back into yours. A '?' you settled
 // yourself is kept in settings.
-export function tableDest(id, k, theirs = false) {
+function tableDest(id, k, theirs = false) {
   const from = theirs ? key(at(k).pos, flip(at(k).role)) : k, m = TABLE[from]?.find(x => x.id === id)
   if (m) return m.to ? key(m.to.pos, theirs ? flip(m.to.role) : m.to.role) : isSub(id) ? 'finish' : 'stay'
   return isSub(id) ? 'finish' : !theirs && S.settings.gpAfter?.[k + '|' + id] || '?'

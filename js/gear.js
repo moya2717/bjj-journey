@@ -39,7 +39,7 @@ const nth = (word, plus) => i => i ? `${word} ${plus[i]}` : word
 const thing = (name, upgrades) => i => [name, ...upgrades][i]
 
 // thing(i) names step i. `one` and `many` say what counts toward it, and `how` explains it in a sentence.
-export const GEAR = {
+const GEAR = {
   room: { name: 'The room', steps: [1, 10, 25, 50, 100, 200, 350], thing: i => ROOM[i], one: 'class day', many: 'class days', how: 'Every class day furnishes your room.', dates: () => days(S.session) },
   weeks: { name: 'Pennants', steps: [1, 2, 4, 6, 8, 12, 16, 20, 26, 32, 40, 52], thing: i => i ? `pennant ${i + 1}` : 'your first pennant', one: 'full week', many: 'full weeks', how: 'A week counts when you reach your target. More than that adds nothing, and a week off never resets it.', dates: fullWeeks },
   books: { name: 'Bookshelf', steps: BOOKS, thing: i => { const move = firstTimes()[BOOKS[i] - 1]; return move ? `a book on the ${lower(techById(move.id)?.name || 'move')}` : i ? 'another book' : 'your first book' }, one: 'new move', many: 'new moves', how: 'The first time you drill or land a move, it counts as new.', dates: () => firstTimes().map(p => p.date) },

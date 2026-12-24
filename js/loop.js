@@ -149,7 +149,6 @@ export function readiness() {
   if (bigRun) add(-1, `big run ${bigRun.date === today() ? 'today' : 'yesterday'}`)
   if (p.state === 'over') add(-2, `load ${Math.round(p.now / p.usual * 100)}% of your usual week`)
   else if (p.state === 'high') add(-1, 'load past the top of this week’s range')
-  const level = worst >= 2 || score <= -2 ? 'light' : score >= 2 ? 'push' : 'normal'
-  return { level, why, tags }
+  return { light: worst >= 2 || score <= -2, why, tags }
 }
 

@@ -1,5 +1,5 @@
 import { S } from './store.js'
-import { esc, parseD, plural, span, today } from './util.js'
+import { daysBetween, esc, plural, span, today } from './util.js'
 
 // Injuries: where it hurts, how bad, and how training changed around it.
 
@@ -24,7 +24,7 @@ export function injuryName(i) {
 // How a sentence about it says it: "your right shoulder".
 export const soreSpot = i => i.bodyPart === 'Other' ? 'injury' : injuryName(i).toLowerCase()
 
-const days = (from, to) => Math.max(0, Math.round((parseD(to) - parseD(from)) / 864e5))
+const days = (from, to) => Math.max(0, daysBetween(from, to))
 const length = n => n < 60 ? plural(n, 'day') : null
 
 export function duration(i) {

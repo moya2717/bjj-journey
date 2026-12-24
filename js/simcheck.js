@@ -28,7 +28,7 @@ function moveProblems(pos, role, t, to, pts) {
   return out.map(p => `${t.name} ${p}`)
 }
 
-export function checkTable() {
+function checkTable() {
   const errors = [], err = (k, msg) => errors.push(`${k}: ${msg}`)
   for (const [k, moves] of Object.entries(MENU)) {
     const [pos, role] = k.split('|')
@@ -64,7 +64,7 @@ export function checkTable() {
 
 // A made-up journal: moves logged in sensible spots, a few logged in the wrong spot, and moves that caught you.
 const log = list => Object.fromEntries(list.map(([k, ...names]) => [k, Object.fromEntries(names.map(n => [idOf(n), 2]))]))
-export const SAMPLE = {
+const SAMPLE = {
   starts: ['Half guard|Bottom', 'Closed guard|Top', 'Standing|Neutral'],
   mine: log([
     ['Butterfly guard|Top', 'Knee cut pass', 'Torreando pass'], ['Closed guard|Top', 'Torreando pass'], ['Closed guard|Bottom', 'Biceps slicer', 'Rear naked choke', 'Butterfly sweep'], ['Standing|Neutral', 'Sprawl', 'Duck under'],
@@ -81,7 +81,7 @@ const EXPECT = [
 ]
 
 // Your-game menus: everything they add must pass the same rules as the game's own moves.
-export function checkPersonal(my = SAMPLE) {
+function checkPersonal(my = SAMPLE) {
   const errors = []
   for (const k of Object.keys(MENU)) {
     const [pos, role] = k.split('|'), native = new Set(TABLE[k].map(m => m.id))
@@ -100,7 +100,7 @@ export function checkPersonal(my = SAMPLE) {
   return errors
 }
 
-export function checkGames(games = 300, opts = {}) {
+function checkGames(games = 300, opts = {}) {
   const errors = [], results = {}, label = opts.personal ? (opts.my === SAMPLE ? 'sample journal ' : 'your journal ') : ''
   const starts = [...Object.keys(STARTS), ...(opts.my?.starts || [])]
   for (const start of starts) for (const partner of Object.keys(PARTNERS)) for (let n = 0; n < games; n++) {

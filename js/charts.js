@@ -65,12 +65,6 @@ export function spark(months, max) {
   }).join('')}</svg>`
 }
 
-export function beltArt(rank) {
-  const look = BELT_LOOK[rank.belt] || BELT_LOOK.White
-  return `<div class="belt-art" style="background:${look.belt}" role="img" aria-label="${esc(rankName(rank))}">
-    <div class="bar" style="background:${look.bar}">${'<i></i>'.repeat(Math.min(4, +rank.stripes || 0))}</div></div>`
-}
-
 // Stacked bars, one per month or week. Each series gets a class (g0, g1… unless given) so CSS colors it for both themes.
 export function stackedBars(months, names, { w = 340, h = 150, what = 'Moves landed', by = 'month', classes = names.map((_, i) => 'g' + i), pick } = {}) {
   const total = m => m.counts.reduce((a, b) => a + b, 0)

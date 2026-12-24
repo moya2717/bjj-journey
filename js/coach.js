@@ -3,7 +3,7 @@
 // The counts are what you logged, with who you rolled with and what you remembered. So a few rounds only ever show as
 // counts, and nothing here is said as a verdict on you.
 import { S, cached } from './store.js'
-import { daysAgo, lower, plural, topKeys } from './util.js'
+import { daysAgo, lower, plural, times, topKeys } from './util.js'
 import { place } from './gameplan.js'
 import { cuesFor, cuesOn } from './classnotes.js'
 import { FIXES, fixAt } from './fixes.js'
@@ -45,7 +45,6 @@ export const listOf = (k, from) => moveTally(from).moves.filter(x => x[k]).sort(
 // ---------- One thing at a time ----------
 // How much it takes before the app says anything: below that you only see the counts.
 
-const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`
 const since = `in the last ${DAYS} days`
 // The side of the move's usual spot, for whoever does it: where the library files it, when it starts there.
 const homeOf = t => { const starts = startsOf(t.id); return starts.find(k => k.split('|')[0] === t.position) || starts[0] || (t.position && key(t.position, attackerOf(t.position))) }
@@ -60,7 +59,7 @@ const inClass = text => ({ by: 'Ask in class', text })
 // What to do against a move: the answers the app has for a finish, or your escapes and guard keeping from where it
 // leaves off. On your feet it only knows an answer to a shot at your legs: a sprawl does nothing against a throw.
 const SHOT = /double|single|high crotch|ankle pick|knee tap|fireman/i
-export function answersTo(t) {
+function answersTo(t) {
   const [pos, role] = theirSide(homeOf(t)).split('|')
   if (pos === 'Standing' && t.type !== 'Submission') return SHOT.test(t.name) ? ['c:sprawl', 'c:whizzer-standing'] : []
   const keeps = pos === 'Standing' ? [] : byYours(movesFrom(key(pos, role)).filter(id => ['Escape', 'Retention'].includes(techById(id)?.type)))

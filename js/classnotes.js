@@ -7,7 +7,7 @@ import { allTechs, rollMoves, seqById } from './model.js'
 import { POSITIONS, REASONS, ROLES } from './vocab.js'
 import { slug } from './util.js'
 
-export const FORMAT = 'elmoya-lessons'
+const FORMAT = 'elmoya-lessons'
 
 // ---------- Bringing a list in ----------
 

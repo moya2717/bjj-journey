@@ -2,7 +2,7 @@
 import { S, save } from '../store.js'
 import { UI } from '../ui.js'
 import { PLACES } from '../vocab.js'
-import { $, $$, byDateAsc, daysAgo, esc, fmtDate, fmtDateLong, newId, parseD, pct, plural, posRole, today } from '../util.js'
+import { $, $$, byDateAsc, daysAgo, daysBetween, esc, fmtDate, fmtDateLong, newId, pct, plural, posRole, today } from '../util.js'
 import { field, openSheet, radioChips, techSelect } from '../sheet.js'
 import { ageDivision, currentRank, recordOf, techById } from '../model.js'
 import { badSpots, hardestMatchup, spotLine } from '../analysis.js'
@@ -52,7 +52,7 @@ export function mount(root) {
 }
 
 function prepPanel(t) {
-  const days = Math.round((parseD(t.date) - parseD(today())) / 864e5)
+  const days = daysBetween(today(), t.date)
   const done = PREP.filter(([k]) => t.prep?.[k]).length
   const spots = badSpots(daysAgo(59)).groups.slice(0, 2), hard = hardestMatchup(S.roll.filter(r => r.date >= daysAgo(89)))
   return `<section class="panel wide">
