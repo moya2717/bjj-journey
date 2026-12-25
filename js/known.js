@@ -27,4 +27,10 @@ export const spotKey = s => s.k || (myGuard() || 'Closed guard') + '|Bottom'
 
 export const saidMoves = () => SPOTS.filter(s => pickAt(s.id)).map(s => ({ ...s, k: spotKey(s), techId: pickAt(s.id) }))
 export const saidNone = (k, what) => SPOTS.some(s => pickAt(s.id) === '' && spotKey(s) === k && (s.what === what || s.what === 'attack'))
-export const answered = () => SPOTS.some(s => pickAt(s.id) !== undefined)
+
+// Then every move you know, position by position: settings.knows, { 'Half guard|Bottom': { moves: ['c:old-school-sweep'], done } }.
+// `done` is a position you've been through, even with nothing ticked.
+export const ticked = k => S.settings.knows?.[k]?.moves
+export const isDone = k => !!S.settings.knows?.[k]?.done
+export const allTicked = () => Object.entries(S.settings.knows || {}).map(([k, { moves }]) => [k, moves])
+export const answered = () => SPOTS.some(s => pickAt(s.id) !== undefined) || allTicked().length > 0

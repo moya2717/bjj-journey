@@ -2147,3 +2147,12 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
 .gp-again{display:block;min-height:44px}
 .gp-first{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:14px;border:1px solid var(--edge);border-left:3px solid var(--broke);border-radius:var(--r);background:var(--surface-2)}
 .ask-part [data-other]{min-height:44px;margin-top:8px}
+
+/* The moves you know, a page per position */
+.game-tiles .wide{grid-column:1/-1;min-height:0}
+.known-kinds{display:flex;flex-direction:column;gap:16px;margin:12px 0}
+.known-kind{border:0;margin:0;padding:0;min-width:0}
+.known-kind legend{padding:0;margin-bottom:8px;font-weight:650}
+.known-kind .pill{min-height:44px;text-align:left}
+.known-kind .show-more{margin-top:8px}
+.known-add,.known-next{width:100%;min-height:48px;margin-top:8px}

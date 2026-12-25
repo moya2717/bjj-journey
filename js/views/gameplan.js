@@ -9,6 +9,7 @@ import { field, openSheet, selectEl } from '../sheet.js'
 import { TABLE } from '../sim.js'
 import { fold, more, subHead, subOf, tile } from './hub.js'
 import { knownCard, actions as knownActions } from './known.js'
+import { knownTile, knownView, actions as baselineActions } from './baseline.js'
 import { skillTree } from '../skills.js'
 import { PHASES, at, gamePlan, isPlace, phaseOf, place, tier } from '../gameplan.js'
 
@@ -19,15 +20,17 @@ const pickOf = g => UI.gpPick?.[g.id] && g.suggest.includes(UI.gpPick[g.id]) ? U
 export function view() {
   const plan = gamePlan(), sub = subOf('gameplan'), phase = PHASES.find(p => p.id === sub)
   if (phase) return subHead(phase.label, 'My game') + phaseView(plan, phase)
+  if (sub.startsWith('known')) return knownView(sub)
   const byPhase = id => plan.gaps.filter(g => g.phase === id).length
   return `<div class="page-head"><div><h1>My game</h1><p class="lede">Your whole game from your rolls, sequences and moves: every position, your answers from it and where they lead.</p></div></div>
     ${knownCard()}
     <div class="dojo-tiles game-tiles">
+      ${knownTile()}
       ${tile('', 'Sequences', S.seq.length, S.seq.length ? 'and the quiz' : 'map your first', { view: 'sequences' })}
       ${tile('', 'Skill tree', skillTree().lit, `of ${skillTree().nodes.length} moves lit`, { view: 'skills' })}
     </div>
     <section aria-labelledby="gp-gaps-h"><div class="history-head"><h2 id="gp-gaps-h">Gaps to close</h2></div>
-      ${plan.moves ? '' : '<p class="small muted">Nothing logged yet, so every spot is open. Log rolls with their moves, map a sequence or mark moves you know, and this fills in.</p>'}
+      ${plan.moves ? '' : '<p class="small muted">Nothing logged yet, so every spot is open. Tick the moves you know, log rolls with their moves or map a sequence, and this fills in.</p>'}
       ${plan.gaps.length ? `<ul class="list gp-gaps">${more('gp-gaps', plan.gaps, 3, gapCard)}</ul>
         <p class="small muted gp-more">More videos and courses in <button class="link small" data-act="resources">Library → Resources</button></p>`
         : '<p class="small muted">No gaps in the key positions. Every one has an answer that’s landed live.</p>'}
@@ -120,6 +123,7 @@ const gapOf = el => gamePlan().gaps.find(g => g.id === el.dataset.g)
 
 export const actions = {
   ...knownActions,
+  ...baselineActions,
   'gp-after': el => { afterForm(el.dataset.k, el.dataset.id); return false },
   'gp-pick': el => { UI.gpPick = { ...UI.gpPick, [el.dataset.g]: el.dataset.id } },
   // An edge: open the phase that position belongs to, at that position.

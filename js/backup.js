@@ -71,7 +71,9 @@ export function newest(mine, theirs) {
   const theirsWin = (theirs.updatedAt || 0) > (mine.updatedAt || 0)
   if (['settings', 'profile'].includes(mine.kind)) {
     const won = theirsWin || (mine.createdAt || 0) > (theirs.updatedAt || 0)
-    return won ? { ...mine, ...theirs } : { ...theirs, ...mine }
+    const [first, last] = won ? [mine, theirs] : [theirs, mine], both = { ...first, ...last }
+    // The moves you know are kept per position, so a position only one side went through isn't lost.
+    return first.knows && last.knows ? { ...both, knows: { ...first.knows, ...last.knows } } : both
   }
   const [winner, other] = theirsWin ? [theirs, mine] : [mine, theirs]
   return other.garmin && !winner.garmin ? { ...winner, garmin: other.garmin } : winner

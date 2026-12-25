@@ -18,8 +18,8 @@ export function knownCard() {
   if (asked()) return fold('gp-known', `<span class="gp-pos"><b>Your go-tos</b><span class="small muted">${goTos().filter(g => g.move).length} of ${all} main spots</span></span>`,
     `${goToList()}${left ? '<button class="link small gp-again" data-act="known-ask">Change my answers</button>' : ''}`)
   if (!left) return ''
-  return `<section class="ask gp-start" aria-labelledby="gp-start-h"><h2 id="gp-start-h">Start from what you know</h2>
-    <p>One tap for your go-to move from each main spot, and you have a game to start from. Then your rolls show what really works.</p>
+  return `<section class="ask gp-start" aria-labelledby="gp-start-h"><h2 id="gp-start-h">Your go-to moves</h2>
+    <p>One tap for the move you trust most from each main spot, and you have a game to start from. Then your rolls show what really works.</p>
     ${left < all ? `<p class="small muted">Your rolls already answer ${all - left} of ${all}.</p>` : ''}
     <div class="ask-answers"><button class="btn" data-act="known-ask">Start</button><button class="btn ghost" data-act="known-later">Not now</button></div></section>`
 }
@@ -82,6 +82,7 @@ function showStart() {
   openSheet('Your starting game', `${goToList()}
     ${g ? `<div class="gp-first"><p class="w-lbl">Work on this first</p><h3>${esc(g.title)}</h3>
       ${t ? `<p>${g.level === 'untested' ? 'Take it live' : 'One to try'}: <b>${esc(t.name)}</b>.</p><button type="button" class="btn" data-act="gp-focus" data-g="${esc(g.id)}" data-close>Bring it to my next class</button>` : ''}</div>` : ''}
+    <button type="button" class="btn ghost" data-act="known-list" data-close>Tick the other moves you know</button>
     <p class="hint">From here your rolls take over: land a move twice and it’s your go-to there.</p>`)
 }
 

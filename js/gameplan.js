@@ -11,7 +11,7 @@ import { isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from '.
 import { liveRollSeqs } from './loop.js'
 import { GUARDS, TABLE, flip, key, spotFor } from './sim.js'
 import { legal } from './rules.js'
-import { SPOTS, answered, pickAt, saidMoves, saidNone, spotKey } from './known.js'
+import { SPOTS, allTicked, answered, pickAt, saidMoves, saidNone, spotKey, isDone } from './known.js'
 
 const CONTROL = ['Side control', 'Mount', 'Back', 'Knee on belly', 'North-south', 'Turtle']
 const finishes = k => TABLE[k].some(m => !m.to && CATALOG_BY_ID[m.id]?.type === 'Submission')
@@ -134,7 +134,12 @@ export const gamePlan = () => cached('gamePlan', () => {
     e.known = true
     if (!Object.keys(e.dests).length) edge(e, tableDest(m.id, k), 'lib')
   }))
-  // Your go-to moves, by your own word. They never count as tried or landed.
+  // The moves you ticked and your go-tos, by your own word. They never count as tried or landed.
+  allTicked().forEach(([k, ids]) => nodes[k] && ids.filter(techById).forEach(id => {
+    const e = entry(k, 'mine', id)
+    e.known = true
+    if (!Object.keys(e.dests).length) edge(e, tableDest(id, k), 'lib')
+  }))
   saidMoves().filter(s => techById(s.techId)).forEach(s => {
     const e = entry(s.k, 'mine', s.techId)
     e.said = s.what
@@ -179,6 +184,8 @@ const CHECKS = [
   ['Side control|Top', 'sub', 1, 'submission'], ['Mount|Top', 'sub', 1, 'submission'], ['Back|Top', 'sub', 1, 'submission'],
   ['Turtle|Bottom', 'escape', 1, 'escape'], ['Standing|Neutral', 'down', 1, 'takedown or guard pull'],
 ]
+// The positions those checks look at: the ones to go through first when you say what you know.
+export const MAIN = uniq(PHASES.flatMap(p => p.keys)).filter(k => CHECKS.some(c => c[0] === k))
 const SEVERITY = { missing: 0, thin: 1, untested: 2 }
 
 // Missing: no move of that kind. Thin: fewer than it needs. Untested: none has landed in a roll.
@@ -190,7 +197,7 @@ function gaps(nodes, unplaced) {
   const rank = g => SEVERITY[g.level] + (g.level === 'missing' && answered() && !g.none && !nodes[g.k].been ? 3 : 0)
   const somewhere = new Set(unplaced.filter(m => m.outcome === 'landed').map(m => m.techId))
   return checks.map(([k, what, need, label]) => {
-    const node = nodes[k], pl = place(k), none = saidNone(k, what)
+    const node = nodes[k], pl = place(k), none = saidNone(k, what) || isDone(k)
     const have = node.moves.filter(m => answers(m, what, k))
     const level = !have.length ? 'missing' : have.length < need ? 'thin' : !have.some(m => tier(m) === 'proven') ? 'untested' : ''
     if (!level || tableMoves(k, what).some(id => somewhere.has(id))) return null
@@ -199,7 +206,7 @@ function gaps(nodes, unplaced) {
     const fresh = tableMoves(k, what).filter(id => !have.some(h => h.id === id))
     const suggest = (level === 'untested' ? have.map(m => m.id).filter(id => legal(id)) : fresh).slice(0, 3)
     const why = [node.caughtN && `caught ${node.caughtN === 1 ? 'once' : node.caughtN + ' times'} here`, node.been && `${node.been} logged roll ${node.been === 1 ? 'step' : 'steps'} here`,
-      have.length ? `you have ${have.map(m => m.t.name).join(', ')}` : none && 'you said you don’t have one yet'].filter(Boolean)
+      have.length ? `you have ${have.map(m => m.t.name).join(', ')}` : none && (saidNone(k, what) ? 'you said you don’t have one yet' : 'you ticked none for this')].filter(Boolean)
     return { id: k + '|' + what, k, what, label, level, none: none && !have.length, title, why, suggest, phase: what === 'sub' ? 'subs' : phaseOf(k) }
   }).filter(Boolean).sort((a, b) => rank(a) - rank(b) || nodes[b.k].caughtN - nodes[a.k].caughtN || nodes[b.k].been - nodes[a.k].been)
 }

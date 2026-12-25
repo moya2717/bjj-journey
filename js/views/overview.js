@@ -2,11 +2,11 @@
 // In Ashigaru Mode the class card carries your week and goes first; six weeks before a competition the
 // one for Shogun, Hex, Titan or Regen Mode takes its place. Around New Year's, your year in the dojo waits above it all.
 import { S, saveSettings } from '../store.js'
-import { esc, hrs, isoDate, plural, today, weekStart } from '../util.js'
+import { esc, hrs, isoDate, plural, toast, today, weekStart } from '../util.js'
 import { fmtDist, output } from '../load.js'
 import { loadPlan } from '../loadplan.js'
 import { lastGarmin } from '../garmin.js'
-import { nextQuestion, skipped } from '../ask.js'
+import { empty, needsSetup, nextQuestion, skipped } from '../ask.js'
 import { rangeBar, sofar } from './loadplan.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { bjjCard } from './today.js'
@@ -15,9 +15,8 @@ import { recapCard } from './recap.js'
 import { ashigaruCard, samuraiCard } from './samurai.js'
 
 export function view() {
-  const fresh = !S.session.length && !S.activity.length && !S.roll.length
   const mode = samurai() ? samuraiCard() : ashigaru() ? ashigaruCard() : ''
-  return `<h1 class="sr">Home</h1>${recapCard()}${mode}${askCard()}${fresh ? welcome() : weekCard() + (mode ? '' : bjjCard())}`
+  return `<h1 class="sr">Home</h1>${needsSetup() ? setup() : ''}${recapCard()}${mode}${askCard()}${needsSetup() ? '' : empty() ? welcome() : weekCard() + (mode ? '' : bjjCard())}`
 }
 
 // One question at a time. An answer opens the right log or saves with that tap, and the next one takes its place.
@@ -29,6 +28,13 @@ function askCard() {
     <div class="ask-answers">${q.answers.map(button).join('')}</div>
     <button class="link small" data-act="ask-skip" data-key="${esc(q.key)}" data-date="${q.date || today()}">${esc(q.skip)}</button></section>`
 }
+
+// A new journal starts with who you are and what you already know. It leaves once you've done it, put it off or
+// logged something, and a restored backup never sees it.
+const setup = () => `<section class="ask" aria-labelledby="setup-h"><h2 id="setup-h">Set up your profile</h2>
+    <p>Your belt and the moves you already know, so the app starts from your game. Skip anything, and come back any time.</p>
+    <div class="ask-answers"><button class="btn" data-act="edit-profile">Set it up</button><button class="btn ghost" data-act="goto" data-view="athlete" data-anchor="settings">I have a backup</button></div>
+    <button class="link small" data-act="setup-later">Not now</button></section>`
 
 const welcome = () => `<div class="empty-state">
       <h2>Start with what you did today</h2>
@@ -53,6 +59,7 @@ function weekCard() {
 export const mount = wireGarmin
 
 export const actions = {
+  'setup-later': () => { saveSettings({ setupLater: true }); toast('It’s under You, About you') },
   // A backup you put off comes back in a week; everything else can come back tomorrow.
   'ask-skip': ({ dataset: d }) => { saveSettings({ askSkip: skipped(d.key, d.date), ...(d.key === 'backup' ? { backupSnooze: today() } : {}) }) },
 }

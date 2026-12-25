@@ -19,6 +19,7 @@ import { garminButton, undoButton, wireGarmin } from './garmin.js'
 import { addPhotos, hydratePhotos, photoURL, removePhotos } from '../photos.js'
 import { activeInjuries } from '../body.js'
 import { goalsPanel } from './goals.js'
+import { openKnown } from './baseline.js'
 import { goalStatus } from '../goals.js'
 import { latest } from '../recap.js'
 import { racesList } from './today.js'
@@ -153,7 +154,8 @@ export function mount(root) {
       openSheet('Backup restored', `
         <p>${n.records ? `<strong>${plural(n.records, 'entry', 'entries')}</strong> came from the backup.` : 'Your phone already had everything in that backup.'} Anything newer on this phone was kept.</p>
         ${n.merged ? `<p>${plural(n.merged, 'Garmin entry', 'Garmin entries')} matched something you had logged, so each pair is now one entry.</p>` : ''}
-        ${n.check.length ? `<p>These days have a class you logged and a Garmin one you wrote in. Both were kept, so take a look: <strong>${n.check.map(fmtDate).join(', ')}</strong>.</p>` : ''}`)
+        ${n.check.length ? `<p>These days have a class you logged and a Garmin one you wrote in. Both were kept, so take a look: <strong>${n.check.map(fmtDate).join(', ')}</strong>.</p>` : ''}
+        <button type="button" class="btn ghost" data-act="known-list" data-close>See the moves you know</button>`)
     } catch { toast('Couldn’t restore that file. Nothing you had was removed.') }
   })
   wireGarmin(root)
@@ -212,12 +214,20 @@ function rankPanel(P) {
 const GAMES = ['Gi', 'No-gi', 'Both']
 
 function profileForm() {
-  const P = S.profile, rank = currentRank()
+  const P = S.profile, rank = currentRank(), isNew = !P.createdAt
   let newPhoto = null
+  // Your name and belt come first. Setting up, the rest waits folded.
+  const rest = html => isNew ? `<details class="more"><summary>More about you <span class="hint">academy, birthday, weight, goal</span></summary><div>${html}</div></details>` : html
   openSheet(P.createdAt ? 'Edit profile' : 'Set up your profile', `
     <div class="fighter-id"><span class="avatar" id="pf-avatar">${P.photo ? '<img alt="" id="pf-img">' : ''}</span>
       <label class="btn sm ghost file-btn">${P.photo ? 'Change photo' : 'Add a photo'}<input type="file" id="pf-file" accept="image/*"></label></div>
     ${field('Name', `<input type="text" name="name" id="pf-name" value="${esc(P.name)}" placeholder="What your training partners call you">`)}
+    <fieldset><legend>Current rank</legend><div class="grid3">
+      ${field('Belt', selectEl('belt', RANKS, rank.belt, 'id="pf-belt"'))}
+      ${field('Stripes', selectEl('stripes', ['0', '1', '2', '3', '4'], String(rank.stripes), 'id="pf-stripes"'))}
+      ${field('Since', `<input type="date" name="since" id="pf-since" value="${esc(rank.since || today())}">`)}
+    </div><p class="hint">Changing your belt or stripes here adds a promotion to your history.</p></fieldset>
+    ${rest(`
     <div class="grid2">
       ${field('Academy', `<input type="text" name="gym" id="pf-gym" value="${esc(P.gym)}" placeholder="Where you train">`)}
       ${field('Team or affiliation', `<input type="text" name="team" id="pf-team" value="${esc(P.team || '')}" placeholder="Association your gym belongs to">`)}
@@ -226,11 +236,6 @@ function profileForm() {
       ${field('Coach', `<input type="text" name="coach" id="pf-coach" value="${esc(P.coach || '')}" placeholder="Head instructor">`)}
       ${field('Started training', `<input type="date" name="startDate" id="pf-start" value="${esc(P.startDate)}">`)}
     </div>
-    <fieldset><legend>Current rank</legend><div class="grid3">
-      ${field('Belt', selectEl('belt', RANKS, rank.belt, 'id="pf-belt"'))}
-      ${field('Stripes', selectEl('stripes', ['0', '1', '2', '3', '4'], String(rank.stripes), 'id="pf-stripes"'))}
-      ${field('Since', `<input type="date" name="since" id="pf-since" value="${esc(rank.since || today())}">`)}
-    </div><p class="hint">Changing your belt or stripes here adds a promotion to your history.</p></fieldset>
     <div class="grid3">
       ${field('Birthday', `<input type="date" name="birthday" id="pf-bday" value="${esc(P.birthday || '')}">`)}
       ${field('Body weight', `<input type="text" name="weight" id="pf-weight" value="${esc(P.weight || '')}" placeholder="170 lb">`)}
@@ -240,8 +245,8 @@ function profileForm() {
       ${field('Weight class', `<input type="text" name="weightClass" id="pf-class" value="${esc(P.weightClass || '')}" placeholder="Medium heavy">`)}
       <fieldset><legend>You train</legend>${radioChips('game', GAMES, P.game || '')}</fieldset>
     </div>
-    ${field('Long-term goal', `<textarea name="goal" id="pf-goal" rows="2" placeholder="Earn my purple belt and compete at Pans">${esc(P.goal || '')}</textarea>`)}`, {
-    submitLabel: 'Save profile',
+    ${field('Long-term goal', `<textarea name="goal" id="pf-goal" rows="2" placeholder="Earn my purple belt and compete at Pans">${esc(P.goal || '')}</textarea>`)}`)}`, {
+    submitLabel: isNew ? 'Save, then your moves' : 'Save profile',
     onMount: async form => {
       // A new rank starts today unless you pick another date.
       const since = form.querySelector('#pf-since')
@@ -267,6 +272,8 @@ function profileForm() {
       if (belt !== rank.belt || stripes !== rank.stripes) {
         patch.promotions = [...S.profile.promotions, { id: newId('promo'), date: fd.get('since') || today(), belt, stripes, note: '' }]
       }
+      // A new profile goes on to the moves you already know.
+      if (isNew) openKnown()
       saveProfile(patch)
       toast('Profile saved')
     },

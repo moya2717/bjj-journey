@@ -21,6 +21,9 @@ const didYouTrain = date => ({ key: 'trained', date, text: `Did you train ${when
 const feeling = (key, text, options) => ({ key, text, skip: 'Skip', answers: Object.entries(options).map(([v, label]) => ({ label, act: 'checkin', k: key, v })) })
 
 const logged = () => S.session.length + S.activity.length + S.roll.length + S.round.length + S.seq.length + S.thought.length
+// Nothing trained or rolled yet, and then also nobody in it: a restored backup is neither.
+export const empty = () => !S.session.length && !S.activity.length && !S.roll.length
+export const needsSetup = () => empty() && !S.profile.createdAt && !S.settings.setupLater
 const backupDue = () => logged() > 0 && !(S.settings.lastBackup >= daysAgo(7)) && !(S.settings.backupSnooze >= daysAgo(6))
 const askBackup = () => ({ key: 'backup', text: S.settings.lastBackup ? 'Time to back up your journal?' : 'Back up your journal? It only lives on this phone.', skip: 'Not this week', answers: [{ label: 'Back up now', act: 'export' }] })
 

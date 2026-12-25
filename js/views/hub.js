@@ -12,7 +12,7 @@ export const tile = (sub, label, big, small, { view = '', spark = '', cls = '' }
   `<button class="dojo-tile ${cls}" data-act="${view ? 'goto' : 'open-sub'}" ${view ? `data-view="${view}" data-anchor="${sub}"` : `data-sub="${sub}"`}>
     ${spark ? '<span class="tile-go" aria-hidden="true">›</span>' : ''}<span class="w-lbl">${label}</span><span class="dojo-big">${big}</span>${spark}<span class="dojo-small">${small}</span></button>`
 
-export const subHead = (label, back) => `<div class="sub-head"><button class="btn sm ghost" data-act="open-sub" data-sub="">‹ ${esc(back)}</button><h1>${esc(label)}</h1></div>`
+export const subHead = (label, back, to = '') => `<div class="sub-head"><button class="btn sm ghost" data-act="open-sub" data-sub="${to}">‹ ${esc(back)}</button><h1>${esc(label)}</h1></div>`
 
 // The first n items, and a button for the next n.
 export const moreButton = (key, total, n) => {
