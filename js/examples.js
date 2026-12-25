@@ -39,7 +39,7 @@ const SEQUENCES = [
     node('a7', 'a1', 'them', 'Turns away to turtle'), node('a8', 'a7', 'me', 'Seatbelt and take the back', 'rn')] },
   { id: 'seq_exB', name: 'Hip bump game', position: 'Closed guard', role: 'Bottom', notes: '', nodes: [
     node('b1', null, 'me', 'Hip bump sweep', 'hb'), node('b2', 'b1', 'them', 'Posts the hand behind'),
-    node('b3', 'b2', 'me', 'Kimura on the posted arm', 'ki'), node('b4', 'b1', 'them', 'Sits heavy and won’t post'),
+    node('b3', 'b2', 'me', 'Kimura on the posted arm', 'ki'), node('b4', 'b1', 'them', 'Leans forward to defend'),
     node('b5', 'b4', 'me', 'Guillotine as they posture down', 'gu'), node('b6', 'b1', 'them', 'Stands up in my guard')] },
 ]
 

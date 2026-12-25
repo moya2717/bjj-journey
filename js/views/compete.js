@@ -99,7 +99,7 @@ function rulesPanel() {
     <div class="table-scroll" style="margin-top:10px"><table><thead><tr><th scope="col">Position</th><th scope="col">Points</th></tr></thead>
       <tbody>${POINTS.table.map(([what, pts]) => `<tr><td>${esc(what)}</td><td>${pts}</td></tr>`).join('')}</tbody></table></div>
     <ul class="small fix-list" style="margin-top:10px">${POINTS.notes.map(n => `<li>${esc(n)}</li>`).join('')}
-      <li><strong>Not legal at your belt in the gi:</strong> ${esc(listed(CATALOG.filter(t => !legal(t.id)).map(t => lower(t.name))))}. That’s the 2027 table, which starts January 1. The app shows these moves but never suggests them.</li>
+      <li><strong>Not legal at your belt in the gi:</strong> ${esc(listed(CATALOG.filter(t => !legal(t.id)).map(t => lower(t.name))))}. That’s the IBJJF’s table from January 1, 2027, plus a few it doesn’t name, like the spots heel hooks start from. The app shows these moves but never suggests them.</li>
       <li>At IBJJF gi events you weigh in wearing your gi, right before your first match.</li></ul>
     <p class="small muted">Rules change and other organizations differ. Check your event’s rules, and <a href="https://ibjjf.com/" target="_blank" rel="noopener noreferrer">ibjjf.com</a> for the current IBJJF rule book.</p>
   </section>`
