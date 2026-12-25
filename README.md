@@ -169,7 +169,7 @@ Below those numbers it only shows the counts. They're what you logged, so they d
 
 - **Search** goes through lessons and their tips, moves, positions, game maps, videos, the glossary and your links at once.
 - **Study next** takes your focus, then the positions where your rounds went wrong most in the last 60 days, up to three, on arrows. Each says how many rounds it goes by, and opens your instructor's lesson on it, the fix for the usual cause, a game map and a video. A lesson you haven't gone through goes before one you have. Before you've logged a round that went wrong, it shows the next moves on your belt checklist and says why.
-- **Your instructor** has the next lesson and every section.
+- **Your instructor**, and each other list you brought in, has the next lesson and all the rest.
 - **By position** puts the lessons, maps, belt moves and videos for one position together, with how your rounds there went.
 - Below that is everything to look up, watch and visit.
 
@@ -177,13 +177,15 @@ Every position has a small picture, here, in the Library, on its own page and in
 
 What it picks is in `js/studynext.js`, the search in `js/find.js`, and `node tests/run-resources.js` checks both.
 
-## Your instructor's lessons
+## Lessons and class notes
 
-**Learn → Library → Resources** (or **Instructor's lessons**, right in the Library) keeps the lessons from your instructor's own site or notes, in their sections and order. Each one opens the original page. The app comes with none: you bring in a small list file once, it stays on your phone with your entries, and it's in your backups. Nothing from it is in this code.
+**Learn → Library → Lessons and class notes** (also in Resources) keeps the lessons from the people who teach you, one list for each, in their sections and order. A lesson from a site opens the original page. Class notes with no page open here: what to think about, short cues, videos, and arrows to the week before and after. The app comes with none: you bring in a small list file once, it stays on your phone with your entries, and it's in your backups. Nothing from it is in this code.
 
-The lessons turn up where they're useful: on the pages of the moves and positions they're about, under a class that covered those moves, and as cues marked **Your instructor** next to the app's own. After a round that went wrong they lead the ideas for what to try next time, on the roll's card, in Study and under what to bring to your next class. A cue is picked by the move you tried or got caught with, then what went wrong, then the position. Where the lessons say nothing, you see only the app's own.
+The lessons turn up where they're useful: on the pages of the moves and positions they're about, under a class that covered those moves, and as cues next to the app's own, marked with whose they are. Where two teachers have equally good cues, you see one from each. After a round that went wrong they lead the ideas for what to try next time, on the roll's card, in Study and under what to bring to your next class. A cue is picked by the move you tried or got caught with, then what went wrong, then the position. Where the lessons say nothing, you see only the app's own.
 
-A newer list updates the old one by each lesson's address, so nothing doubles up, and your notes and ticks stay. A list is JSON:
+A lesson can hold a flow chart. You follow it a step at a time, tapping what they do to get your next move, and arrows can lead back to an earlier step. When a round stops one of its moves, the chart's answer is the cue. **Practice it** adds the chart to your sequences, for the quiz and the live roll.
+
+A newer list updates its own lessons by their address, or by their title when they have none, so nothing doubles up, other lists stay as they are, and your notes and ticks stay. A list is JSON:
 
 ```json
 { "app": "elmoya-lessons", "name": "My class", "lessons": [
@@ -192,7 +194,20 @@ A newer list updates the old one by each lesson's address, so nothing doubles up
       "cues": [{ "text": "Your own short version of the tip", "why": ["Frames"] }] } ] } ] }
 ```
 
-`at` is a position and your side, `moves` are Library names, `vs` is what the part defends against, and `why` names causes from the roll form. Write cues in your own words and link to the lesson for the rest. The rules live in `js/classnotes.js`, and `node tests/run-lessons.js` checks them.
+Class notes say whose they are, and need no `url`:
+
+```json
+{ "app": "elmoya-lessons", "name": "My class notes", "by": "Your coach", "lessons": [
+  { "section": "Mount", "title": "Week 1", "about": "One line on the week",
+    "parts": [{ "title": "On top", "at": ["Mount|Top"], "about": "What to think about", "cues": ["A cue"], "videos": [{ "title": "A video", "url": "https://…" }] }],
+    "chart": { "title": "A chart", "at": "Mount|Top", "steps": [
+      { "title": "Climb", "move": "High mount", "tip": "One detail", "next": [{ "to": 2 }, { "they": "They turn", "to": 3 }] },
+      { "title": "Choke", "move": "Cross collar choke from mount" }, { "title": "Take the back", "move": "Mount to back take" }] } }] }
+```
+
+`to` is the number of a step, the first being 1. `they` is what they do; without it the arrow is your own choice.
+
+`at` is a position and your side, `moves` are Library names, `vs` is what the part defends against, and `why` names causes from the roll form. Write cues in your own words and link to the lesson for the rest. The rules live in `js/classnotes.js` and `js/flowchart.js`, and `node tests/run-lessons.js` checks them.
 
 ## Moving your entries over from the claude.ai version
 

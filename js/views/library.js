@@ -25,7 +25,7 @@ export function view() {
     <div class="head-actions"><button class="btn" data-act="new-tech">Add a move</button></div></div>
     <button class="dojo-row" data-act="resources"><span><b>Resources</b><span class="small muted">What to study next, maps, checklists, videos and links</span></span><span aria-hidden="true">›</span></button>
     <button class="dojo-row" data-act="tab" data-view="study"><span><b>Video notes and fixes</b><span class="small muted">What you watched, and cues for common mistakes</span></span><span aria-hidden="true">›</span></button>
-    <button class="dojo-row" data-act="goto" data-view="resources" data-anchor="lessons"><span><b>Instructor’s lessons</b><span class="small muted">${S.lesson.length ? `${S.lesson.length} to open, by section` : 'Bring in a lesson list'}</span></span><span aria-hidden="true">›</span></button>
+    <button class="dojo-row" data-act="goto" data-view="resources" data-anchor="lessons"><span><b>Lessons and class notes</b><span class="small muted">${S.lesson.length ? `${S.lesson.length} from who teaches you, by section` : 'Bring in a lesson list'}</span></span><span aria-hidden="true">›</span></button>
     <div class="lib-tools">
       <label class="field search"><span class="field-label">Search moves</span><input type="search" id="lib-search" value="${esc(UI.libQ)}" placeholder="Try “armbar” or “sweep”"></label>
       <div class="seg" role="group" aria-label="Which moves">

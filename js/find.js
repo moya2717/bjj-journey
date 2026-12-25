@@ -1,8 +1,8 @@
 // One search over everything there is to learn from: lessons, positions, moves, maps, videos, terms and links.
 // A result is { kind, title, sub } with either a `url` or an action (`act` and its `data`).
 import { S, cached } from './store.js'
-import { cap } from './util.js'
-import { lessons } from './classnotes.js'
+import { cap, uniq } from './util.js'
+import { lessons, opens, who } from './classnotes.js'
 import { posLabel } from './flow.js'
 import { place } from './gameplan.js'
 import { GAME_MAPS } from './maps.js'
@@ -11,12 +11,13 @@ import { OBJECTIVES } from './objectives.js'
 import { GLOSSARY, RESOURCE_GROUPS } from './resources.js'
 import { TIPS_INSTRUCTORS, VIDEOS } from './videos.js'
 
-export const KINDS = ['Your instructor', 'My links', 'Positions', 'Moves', 'Game maps', 'Videos', 'Glossary', 'Websites and courses']
+// Each teacher's lessons come first, under their name.
+const KINDS = ['My links', 'Positions', 'Moves', 'Game maps', 'Videos', 'Glossary', 'Websites and courses']
 
 const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’‘']/g, '')
 
 const everything = () => cached('everything', () => [
-  ...lessons().map(l => ({ kind: 'Your instructor', title: l.title, sub: l.section, url: l.url, more: [l.about, l.mine, ...l.parts.flatMap(p => [p.title, ...p.cues.map(c => c.text)])] })),
+  ...lessons().map(l => ({ kind: who(l), title: l.title, sub: l.section, ...opens(l), more: [l.about, l.mine, ...l.parts.flatMap(p => [p.title, p.about, ...p.cues.map(c => c.text), ...(p.videos || []).map(v => v.title)]), l.chart?.title, ...(l.chart?.steps || []).flatMap(s => [s.title, s.tip])] })),
   ...S.link.map(l => ({ kind: 'My links', title: l.name, sub: l.note, url: l.url, more: [techById(l.at)?.name || l.at] })),
   ...Object.keys(OBJECTIVES).map(k => ({ kind: 'Positions', title: cap(place(k)), sub: 'Objectives, moves and how it goes for you', act: 'pm-open', data: { k, from: 'resources' }, more: [posLabel(k)] })),
   ...allTechs().map(t => ({ kind: 'Moves', title: t.name, sub: `${t.position} · ${t.type}`, act: 'lib-open', data: { move: t.id }, more: [t.notes] })),
@@ -33,5 +34,5 @@ export function find(q) {
   if (!words.length) return []
   const rank = x => words.every(w => x.name.includes(w)) ? (x.name.startsWith(words[0]) ? 0 : 1) : 2
   const hits = everything().filter(x => words.every(w => x.text.includes(w))).sort((a, b) => rank(a) - rank(b))
-  return KINDS.map(kind => [kind, hits.filter(x => x.kind === kind)]).filter(([, list]) => list.length)
+  return uniq([...lessons().map(who), ...KINDS]).map(kind => [kind, hits.filter(x => x.kind === kind)]).filter(([, list]) => list.length)
 }

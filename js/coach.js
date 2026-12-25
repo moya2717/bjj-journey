@@ -5,7 +5,7 @@
 import { S, cached } from './store.js'
 import { daysAgo, lower, plural, times, topKeys, uniq } from './util.js'
 import { place } from './gameplan.js'
-import { cuesFor, cuesOn } from './classnotes.js'
+import { cuesFor, cuesOn, who } from './classnotes.js'
 import { FIXES, fixAt } from './fixes.js'
 import { movesFrom, movesInto, posLabel, theirSide } from './flow.js'
 import { givesTop, myTechs, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
@@ -52,7 +52,7 @@ const homeOf = t => { const starts = startsOf(t.id); return starts.find(k => k.s
 const names = ids => ids.map(techById).filter(Boolean).map(t => t.name)
 const known = () => new Set(myTechs().map(t => t.id))
 const byYours = ids => { const mine = known(), uses = techUsage(); return [...ids].sort((a, b) => mine.has(b) - mine.has(a) || (uses[b] || 0) - (uses[a] || 0)) }
-const coachTip = c => c && { by: 'Your instructor', text: c.text, title: c.lesson.title, url: c.lesson.url }
+const coachTip = c => c && { by: who(c.lesson), text: c.text, lesson: c.lesson }
 const videoOn = id => { const v = VIDEOS.find(v => v.kind === 'video' && v.techIds.includes(id)); return v && { by: 'Video', text: v.title, url: v.url } }
 const DEFENSIVE = ['Escape', 'Retention', 'Movement']
 const inClass = text => ({ by: 'Ask in class', text })

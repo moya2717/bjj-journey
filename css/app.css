@@ -178,6 +178,13 @@ p{margin:0}
 .lesson-from+.lesson-from{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
 .lesson-intro{max-width:70ch;margin-bottom:4px}
 .lesson-tools{margin-top:18px}
+.lesson-nav{align-items:center;margin-bottom:6px}
+.lesson-block{margin-top:12px}
+.lesson-think{margin:8px 0;max-width:68ch}
+.lesson-videos{margin:0;padding-left:18px;font-size:.9rem}.lesson-videos li{padding:7px 0}
+.lesson-videos a{color:var(--mat);font-weight:600}
+.chart{margin-top:12px;border-left:4px solid var(--mat)}.chart h2{margin:2px 0 6px}
+.chart-steps{margin:0;padding-left:26px}.chart-steps li{padding:6px 0}.chart-steps .link{text-align:left}.chart-steps .small{display:block}
 .status.open{color:var(--mat)}.status.worked{color:var(--worked)}.status.failed{color:var(--broke)}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:end}
 .filters .field{min-width:160px;margin:0}

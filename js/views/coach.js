@@ -3,6 +3,7 @@ import { UI } from '../ui.js'
 import { daysAgo, esc, plural } from '../util.js'
 import { DAYS, LISTS, coaching, listOf, moveTally } from '../coach.js'
 import { more } from './hub.js'
+import { lessonLink } from './classnotes.js'
 
 const ENOUGH = 3 // rounds, before an empty card explains itself
 
@@ -26,7 +27,7 @@ function coachCard() {
   const arrow = (d, label, on) => `<button class="icon-btn" data-act="coach-step" data-d="${d}" aria-label="${label}" ${on ? '' : 'disabled'}>${d < 0 ? '‹' : '›'}</button>`
   return `<section class="panel coach-card k-${c.kind}" aria-labelledby="coach-h"><div class="history-head"><p class="w-lbl">${esc(c.label)}</p>${list.length > 1 ? `<span class="res-step">${arrow(-1, 'Previous', i > 0)}<span class="small muted">${i + 1} of ${list.length}</span>${arrow(1, 'Next', i < list.length - 1)}</span>` : ''}</div>
     <h2 id="coach-h">${esc(c.title)}</h2><p class="small">${esc(c.why)}</p>
-    <dl class="coach-tips">${c.tips.map(t => `<dt>${esc(t.by)}</dt><dd>${esc(t.text)}${t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.title || 'Watch')} <span aria-hidden="true">↗</span></a>` : ''}</dd>`).join('')}</dl>
+    <dl class="coach-tips">${c.tips.map(t => `<dt>${esc(t.by)}</dt><dd>${esc(t.text)}${t.lesson ? ' ' + lessonLink(t.lesson) : t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.title || 'Watch')} <span aria-hidden="true">↗</span></a>` : ''}</dd>`).join('')}</dl>
     <div class="row-actions">${c.id ? `<button class="btn sm ghost" data-act="st-move" data-id="${esc(c.id)}">Open the move</button>` : `<button class="btn sm ghost" data-act="fix" data-reason="${esc(c.cause)}">How to fix it</button>`}</div></section>`
 }
 

@@ -65,10 +65,10 @@ check('coming back in starts at the top', UI.view === 'resources' && at('').incl
 // ---------- Every screen still opens ----------
 await save({ id: 'l2', kind: 'link', name: 'Another', url: 'https://y.example', note: '' })
 const subs = ['positions', 'maps', 'belts', 'lessons', 'videos', 'instructors', 'links', 'glossary', 'points', 'sites']
-check('all of what was there is one tap away', subs.every(s => at('').includes(`data-sub="${s}"`) && at(s).includes('sub-head') && at(s).length > 400))
+check('all of what was there is one tap away', subs.every(s => at('').includes(`data-sub="${s === 'lessons' ? 'lessons:Test' : s}"`) && at(s).includes('sub-head') && at(s).length > 400))
 check('a position has its lessons, maps and videos together', ['Half guard one', 'the underhook game', '<h2>Videos</h2>', 'data-k="Half guard|Bottom"'].every(x => at('at:Half guard').includes(x)))
 check('a map opens on its own, unfolded', /<details class="map-card"[^>]* open>/.test(at('map:mount-escapes')))
-check('one section of the lessons', at('lessons:Start').includes('Hello') && !at('lessons:Start').includes('Half guard one'))
+check('one section of the lessons', at('lessons:Test').includes('Half guard one') && at('lessons:Test:Start').includes('Hello') && !at('lessons:Test:Start').includes('Half guard one'))
 check('an old address goes back to the start', at('nope').includes('id="res-search"'))
 
 // ---------- Pictures of the positions ----------

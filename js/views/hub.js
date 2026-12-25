@@ -30,7 +30,12 @@ let folds = {}
 try { folds = JSON.parse(localStorage.getItem(KEY)) || {} } catch {}
 export const isOpen = (key, open = false) => folds[key] ?? open
 export const fold = (key, summary, body, open = false) =>
-  `<details class="fold" data-fold="${key}" ${isOpen(key, open) ? 'open' : ''}><summary>${summary}<span aria-hidden="true">›</span></summary>${body}</details>`
+  `<details class="fold" data-fold="${esc(key)}" ${isOpen(key, open) ? 'open' : ''}><summary>${summary}<span aria-hidden="true">›</span></summary>${body}</details>`
+
+// A link to another site, and a fold of videos: [{ title, url }].
+export const out = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`
+export const videoList = (videos, key) => videos?.length ? fold(key, `<b>Videos</b><span class="small muted">${videos.length}</span>`, `<ul class="lesson-videos">${videos.map(v => `<li>${out(v.url, esc(v.title))}</li>`).join('')}</ul>`) : ''
+
 document.addEventListener('toggle', e => {
   const d = e.target
   if (!d.dataset?.fold) return

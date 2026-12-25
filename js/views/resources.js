@@ -1,4 +1,4 @@
-// Resources, inside Library: what to study next, your instructor's lessons, one page per position, and
+// Resources, inside Library: what to study next, your teachers' lessons, one page per position, and
 // everything there is to look up, with one search over all of it. The rest opens as sub-screens.
 import { S, save, remove } from '../store.js'
 import { UI } from '../ui.js'
@@ -13,7 +13,8 @@ import { CHECKLISTS, GLOSSARY, POINTS, RESOURCE_GROUPS } from '../resources.js'
 import { videoSearch } from '../catalog.js'
 import { VIDEOS, TIPS_INSTRUCTORS } from '../videos.js'
 import { actions as videoActions, instructorsHub, libraryHub, videosSection } from './videos.js'
-import { actions as lessonActions, lessonsAt, lessonsCard, lessonsHub, wireLessons } from './classnotes.js'
+import { actions as lessonActions, lessonPage, lessonsAt, lessonsCards, lessonsHub, wireLessons } from './classnotes.js'
+import { opens, who } from '../classnotes.js'
 import { OBJECTIVES } from '../objectives.js'
 import { PHASES, place } from '../gameplan.js'
 import { posLabel } from '../flow.js'
@@ -71,7 +72,7 @@ const sub = (key, title, line, n) => ({ title, sub: line, n, act: 'open-sub', da
 
 export function view() {
   const [kind, ...rest] = subOf('resources').split(':'), screen = SCREENS[kind]?.(rest.join(':'))
-  if (screen) return subHead(screen[0], 'Resources') + screen[1]
+  if (screen) return subHead(screen[0], screen[2] || 'Resources', screen[3]) + screen[1]
   return `<div class="page-head"><div><h1>Resources</h1><p class="lede">What to study next, and everything to look up.</p></div></div>
     <label class="field search res-search"><span class="field-label">Search everything here</span><input type="search" id="res-search" value="${esc(UI.resQ)}" placeholder="Try “half guard” or “triangle”" autocomplete="off"></label>
     <div id="res-body">${body()}</div>`
@@ -82,7 +83,7 @@ export function mount(root) {
   $('#res-search')?.addEventListener('input', e => { UI.resQ = e.target.value; UI.more = {}; $('#res-body').innerHTML = body(); wireLessons(root) })
 }
 
-const body = () => UI.resQ.trim() ? results(UI.resQ) : next() + lessonsCard() + byPosition() + browse()
+const body = () => UI.resQ.trim() ? results(UI.resQ) : next() + lessonsCards() + byPosition() + browse()
 
 function results(q) {
   const found = find(q)
@@ -99,7 +100,7 @@ function next() {
   return `<section class="panel res-next"><div class="history-head"><p class="w-lbl">Study next</p>${spots.length > 1 ? `<span class="res-step">${arrow(-1, 'Previous position', i > 0)}<span class="small muted">${i + 1} of ${spots.length}</span>${arrow(1, 'Next position', i < spots.length - 1)}</span>` : ''}</div>
     <h2>${esc(s.title)}</h2><p class="small">${esc(s.why)}</p>
     ${rows([
-      s.cue && { tag: 'Your instructor', title: s.cue.lesson.title, sub: s.cue.text, url: s.cue.lesson.url },
+      s.cue && { tag: who(s.cue.lesson), title: s.cue.lesson.title, sub: s.cue.text, ...opens(s.cue.lesson) },
       s.cause && { tag: 'Fix', title: s.cause, sub: FIXES[s.cause].cues[0], act: 'fix', data: { reason: s.cause } },
       s.map && { tag: 'Game map', title: s.map.name, sub: s.map.summary, act: 'open-sub', data: { sub: 'map:' + s.map.id } },
       s.video && { tag: 'Video', title: s.video.title, sub: s.video.by, url: s.video.url },
@@ -158,11 +159,13 @@ function browse() {
     ])}`
 }
 
-// Each sub-screen: its title and what's on it. Some take what comes after the colon, like 'at:Mount'.
+// Each sub-screen: its title, what's on it, and where Back goes if that isn't Resources. Some take what comes after
+// the colon, like 'at:Mount'.
 const SCREENS = {
   at: pos => [pos, positionHub(pos)],
   map: id => { const m = GAME_MAPS.find(m => m.id === id); return ['Game map', m ? mapCard(m, 'one-map') : ''] },
-  lessons: section => ['Instructor’s lessons', lessonsHub(section)],
+  lessons: only => [only.split(':')[0] || 'Lessons', lessonsHub(only), ...(only ? ['Lessons', 'lessons'] : [])],
+  lesson: lessonPage,
   positions: () => ['Position pages', `<p class="small muted" style="margin-bottom:10px;max-width:70ch">Every position as a map: what to work on there, how it goes for you, the chains out of it and videos.</p>
       ${PHASES.filter(p => p.id !== 'subs').map(p => `<h3 class="map-group">${p.label}</h3><div class="chips pics pm-index">${p.keys.filter(k => OBJECTIVES[k] && !OBJECTIVES[k].shared).map(k => `<button class="pill" data-act="pm-open" data-k="${esc(k)}" data-from="resources">${still(k)}${esc(k.startsWith('Leg') ? posLabel(k) : cap(place(k)))}</button>`).join('')}</div>`).join('')}`],
   videos: () => ['Video library', libraryHub()],
