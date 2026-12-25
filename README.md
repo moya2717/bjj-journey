@@ -173,7 +173,7 @@ Below those numbers it only shows the counts. They're what you logged, so they d
 - **By position** puts the lessons, maps, belt moves and videos for one position together, with how your rounds there went.
 - Below that is everything to look up, watch and visit.
 
-Every position has a small picture, here, in the Library, on its own page and in **Moves you know**: you in your gi with the arrow over you, and whoever you're with in another color. It's drawn from the Live roll poses by the same code (`js/still.js`), with a few poses of their own for the stills in `js/poses.js`, where a hook or a leg has to show. How each one looks was drawn for this app and hasn't been checked by a coach.
+Every position has a small picture, here, in the Library, on its own page and in **Moves you know**: you in your gi with the arrow pointing at you, and whoever you're with in another color. It's drawn from the Live roll poses by the same code (`js/still.js`), with a few poses of their own for the stills in `js/poses.js`, where a hook or a leg has to show. How each one looks was drawn for this app and hasn't been checked by a coach.
 
 What it picks is in `js/studynext.js`, the search in `js/find.js`, and `node tests/run-resources.js` checks both.
 
