@@ -9,7 +9,7 @@ import { cached, S, save, saveSettings } from './store.js'
 import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from './vocab.js'
 import { $, byDateDesc, esc, fmtDate, today, toast, topKeys } from './util.js'
 import { MOVE_OUTCOMES, allTechs, looseMoves, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
-import { describe, fits, flip, key, landing, menuFor, spotFor } from './sim.js'
+import { describe, everyMove, fits, flip, key, landing, spotFor } from './sim.js'
 import { homeFor, saveChain } from './views/sim.js'
 
 // ---------- Search: every word a prefix, initials ("rnc"), squashed ("armbar"), or one typo ----------
@@ -164,7 +164,7 @@ const history = () => cached('chainHistory', () => {
 // Anything off the game's menu must belong to this side: after they shrimp out, you don't pass from bottom.
 export function suggest(at, steps) {
   const score = {}, h = history(), uses = techUsage()
-  const setups = steps.map(s => s.techId).filter(Boolean), last = setups[setups.length - 1], menu = menuFor({ ...at, setups })
+  const setups = steps.map(s => s.techId).filter(Boolean), last = setups[setups.length - 1], menu = everyMove({ ...at, setups })
   const onMenu = new Set(menu.map(m => m.id))
   const add = (id, n) => { const t = techById(id); if (t && (onMenu.has(id) || fits(t, at))) score[id] = (score[id] || 0) + n }
   Object.entries(h.at[key(at.pos, at.role)] || {}).forEach(([id, n]) => add(id, 3 * n))

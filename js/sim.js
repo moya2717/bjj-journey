@@ -12,6 +12,7 @@ import { S } from './store.js'
 import { GAME_MAPS } from './maps.js'
 import { PARTNERS } from './ladder.js'
 import { allTechs, currentRank, isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
+import { legal } from './rules.js'
 import { BELTS } from './vocab.js'
 import { slug, uniq } from './util.js'
 
@@ -233,12 +234,13 @@ export const OFF = {
 
 // The defenses that answer a submission, besides the escapes of the position you're in.
 export const DEFENSES = [
-  [/armbar|wristlock/i, 'Armbar defense (stack)'], [/^(?!arm triangle).*triangle/i, 'Triangle defense'], [/kimura|americana|omoplata/i, 'Kimura defense'],
+  [/armbar/i, 'Armbar defense (stack)'], [/wristlock/i, 'Wristlock defense (bend the elbow)'], [/^(?!arm triangle).*triangle/i, 'Triangle defense'], [/kimura|americana/i, 'Kimura defense'], [/omoplata/i, 'Omoplata defense (posture or roll out)'],
   [/guillotine|necktie|d’arce|anaconda/i, 'Guillotine defense'], [/heel hook|ankle|toe hold|kneebar|calf|estima|aoki/i, 'Heel hook defense'],
 ]
 // Why a finish didn't land.
 const BLOCKS = [
-  [/heel hook|ankle|toe hold|kneebar|calf|estima|aoki/i, 'they clear the knee line and hide the heel'], [/armbar|wristlock|kimura|americana|omoplata|crucifix/i, 'they hide the arm and pull it free'],
+  [/heel hook|ankle|toe hold|kneebar|calf|estima|aoki/i, 'they clear the knee line and hide the heel'], [/armbar|kimura|americana|crucifix/i, 'they hide the arm and pull it free'],
+  [/wristlock/i, 'they bend the elbow and pull the hand back'], [/omoplata/i, 'they stay tall and roll out before you flatten them'],
   [/^(?!arm triangle).*triangle/i, 'they posture and pop the head out'], [/./, 'they hand-fight and protect the neck'],
 ]
 // Where you end up when you nearly score but they scramble before you stabilize (scorer's view).
@@ -309,12 +311,14 @@ function borrow(id, at) {
   return { id, to, pts: to ? pointsFor(at, t, to) : 0, after: [] }
 }
 
-// The game's moves from here, plus any you log from here (or, for your partner, the ones that caught you).
-export const menuFor = (state, logged = state.personal ? state.my?.mine[key(state.pos, state.role)] : null) => {
+// Every move the position allows, plus any you log from here (or, for your partner, the ones that caught you).
+export const everyMove = (state, logged = state.personal ? state.my?.mine[key(state.pos, state.role)] : null) => {
   const base = [...(TABLE[key(state.pos, state.role)] || []), ...customMoves(state)], have = new Set(base.map(m => m.id))
   return [...base, ...Object.keys(logged || {}).filter(id => !have.has(id)).map(id => borrow(id, state)).filter(Boolean)]
     .filter(m => !m.after.length || m.after.some(id => state.setups.includes(id)))
 }
+// The ones the game plays. You and your partner both keep to what's legal at your belt.
+export const menuFor = (state, logged) => everyMove(state, logged).filter(m => legal(m.id))
 export const isFinish = m => !m.to && techById(m.id)?.type === 'Submission'
 const isAttack = m => isFinish(m) || m.pts > 0
 
@@ -339,7 +343,7 @@ export function defensesFor(t, state) {
 const ALL = Object.entries(TABLE).flatMap(([k, moves]) => moves.map(m => ({ ...m, role: k.split('|')[1] })))
 function decoysFor(state) {
   const here = new Set(menuFor(state).map(m => m.id))
-  return uniq(ALL.filter(m => !here.has(m.id) && (state.role === 'Top'
+  return uniq(ALL.filter(m => !here.has(m.id) && legal(m.id) && (state.role === 'Top'
     ? m.role === 'Bottom' && ['Sweep', 'Escape'].includes(techById(m.id).type)
     : m.role === 'Top' && (techById(m.id).type === 'Pass' || isFinish(m) && NEEDS[techById(m.id).position]))).map(m => m.id))
 }
@@ -567,7 +571,7 @@ export function tapFor(state, index) {
     const held = controlOf({ pos: state.pos, role: flip(state.role) })
     return { kind: 'defend', zones: [Math.max(0.04, (0.17 - held * 0.025 + known) * p.tight)], pace: 1 }
   }
-  const m = legal(option, state)
+  const m = played(option, state)
   if (state.threat || option.decoy || !m || !isFinish(m) || reactionTo(option, state)) return null
   const control = Math.min(4, controlOf(state) + (option.answer ? 1 : 0))
   const wide = ([0.035, 0.07, 0.115, 0.17, 0.23][control] + known + opening(p, t) / 4) * p.tight
@@ -575,7 +579,7 @@ export function tapFor(state, index) {
 }
 const tapsNeeded = state => controlOf(state) >= 3 ? 2 : 3
 // The move as the game plays it from here. A step of your own sequence can be one the menu doesn't list.
-const legal = (option, state) => menuFor(state, { ...(state.personal && state.my.mine[key(state.pos, state.role)]), ...(option.step >= 0 && { [option.id]: 1 }) }).find(m => m.id === option.id)
+const played = (option, state) => menuFor(state, { ...(state.personal && state.my.mine[key(state.pos, state.role)]), ...(option.step >= 0 && { [option.id]: 1 }) }).find(m => m.id === option.id)
 const defenseOdds = (t, state) => 0.6 + masteryOf(t).level * 0.07 + state.foe.you
 
 // timing: how your taps went ('hit', 'close' or 'miss') when tapFor asked for them. Without it, luck decides.
@@ -632,7 +636,7 @@ export function play(state, index, timing = null) {
     return finishLater()
   }
 
-  const m = legal(option, state) || { id: t.id, to: null, pts: 0 }
+  const m = played(option, state) || { id: t.id, to: null, pts: 0 }
   state.setups.push(t.id)
   if (onIt) { state.line.hit.push(option.step); state.line.i = option.step + 1 }
   if (reaction?.line) {

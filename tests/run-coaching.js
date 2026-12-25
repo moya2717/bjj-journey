@@ -11,9 +11,15 @@ import { gamePlan } from '../js/gameplan.js'
 import { lessonsIn } from '../js/lessons.js'
 import { buildQuiz } from '../js/quiz.js'
 import { focusIdeas } from '../js/loop.js'
+import { yours } from '../js/lines.js'
+import { GAME_MAPS } from '../js/maps.js'
+import { suggest } from '../js/picker.js'
+import { illegalNote, legal } from '../js/rules.js'
+import { aGame, nextBlade } from '../js/samurai.js'
+import { MENU, defensesFor, menuFor, newRoll, play } from '../js/sim.js'
 import { candidates } from '../js/scenarios.js'
 import { spotRecord, studyFor } from '../js/studynext.js'
-import { daysAgo, lower, today } from '../js/util.js'
+import { addDays, daysAgo, lower, today } from '../js/util.js'
 
 globalThis.document = { addEventListener() {}, querySelector: () => null, createElement: () => ({ setAttribute() {} }), body: { append() {} } }
 globalThis.addEventListener = () => {}
@@ -83,6 +89,54 @@ await fresh(times(3, i => ({ ...roll(i, '', 'worked'), moves: [{ techId: 'c:elbo
 check('an escape you counted without a place could be from either, so neither is called a gap', !gap('Side control|Bottom', 'escape') && !gap('Mount|Bottom', 'escape') && gap('Back|Bottom', 'escape').level === 'missing')
 await fresh(times(3, i => ({ ...roll(i, '', 'broke'), moves: [{ techId: 'c:elbow-knee-escape', outcome: 'tried' }], chain: [] })))
 check('one that never landed leaves the gap', !!gap('Side control|Bottom', 'escape'))
+
+// ---------- What a move is for ----------
+const branch = (id, label) => { const { nodes } = GAME_MAPS.find(m => m.id === id), at = nodes.find(n => n.label === label); return nodes.filter(n => n.parentId === at?.id).map(n => n.techId) }
+const answer = (id, label, ...want) => check(`${label}: ${want}`, want.every(w => branch(id, label).includes('c:' + w)))
+answer('closed-guard-attacks', 'Leans forward to defend', 'guillotine')
+answer('half-guard-bottom', 'Puts a foot on the mat', 'waiter-sweep')
+check('the waiter sweep isn’t for someone on both knees', !branch('half-guard-bottom', 'Stays on both knees').includes('c:waiter-sweep'))
+answer('dlr-game', 'Stands and steps in', 'sickle-sweep')
+answer('dlr-game', 'Slips the hook and stays standing', 'sickle-sweep')
+answer('dlr-game', 'Cuts the knee through', 'reverse-de-la-riva-hook')
+answer('dlr-game', 'Drops to the hips with your hook still in', 'berimbolo')
+const against = id => defensesFor(allTechs().find(t => t.id === id), { pos: 'Closed guard', role: 'Top', setups: [] })[0]
+check('an omoplata and a wristlock each have a defense of their own', against('c:omoplata') === 'c:omoplata-defense-posture-or-roll-out' && against('c:wristlock-from-guard') === 'c:wristlock-defense-bend-the-elbow' && against('c:kimura') === 'c:kimura-defense' && against(ARMBAR) === 'c:armbar-defense-stack')
+
+// ---------- What's legal at your belt ----------
+// https://ibjjf.com/rule-changes-2027, for adults and masters.
+const as = (belt, recs = [], more = {}) => fresh([{ id: 'profile_main', kind: 'profile', name: '', gym: '', startDate: '', promotions: [{ belt, stripes: 0, date: '2020-01-01' }], tournaments: [], createdAt: 1, ...more }, ...recs])
+const ANKLE = 'c:straight-ankle-lock', WRIST = 'c:wristlock-from-guard', HEEL = 'c:inside-heel-hook', LOCKS = [ANKLE, WRIST, 'c:flying-triangle', 'c:kneebar', 'c:toe-hold', 'c:biceps-slicer', 'c:calf-slicer', HEEL, 'c:twister']
+const allowed = nogi => LOCKS.filter(id => legal(id, nogi)).length
+for (const [belt, gi, nogi] of [['White', 0, 0], ['Blue', 3, 3], ['Purple', 3, 3], ['Brown', 7, 8], ['Black', 7, 8]]) { await as(belt); check(`${belt} belt: ${gi} of ${LOCKS.length} in the gi, ${nogi} without it`, allowed(false) === gi && allowed(true) === nogi) }
+await as('Black', [], { birthday: `${new Date().getFullYear() - 45}-06-01` })
+check('heel hooks are never for masters', !legal(HEEL, true))
+await as('White')
+check('defending one is always fine, and so is everything ordinary', ['c:heel-hook-defense', 'c:wristlock-defense-bend-the-elbow', 'c:ankle-pick', 'c:rear-naked-choke', 'c:guard-pull', 'c:single-leg-x', 'c:omoplata', 'c:guillotine'].every(id => legal(id)))
+check('every move still shows, with a word on when it’s allowed', LOCKS.every(id => allTechs().some(t => t.id === id) && /^(Legal|Not legal) /.test(illegalNote(id))) && !illegalNote(ARMBAR))
+check('and you can still log one', suggest({ pos: 'Leg entanglement', role: 'Bottom' }, []).includes(HEEL))
+const both = Object.keys(MENU).flatMap(k => { const [pos, role] = k.split('|'); return menuFor({ pos, role, setups: ['c:truck-entry', 'c:s-mount'] }) })
+check('Live roll has none on either side', both.length > 300 && both.every(m => legal(m.id)))
+const seen = new Set()
+for (const start of ['Leg entanglement|Bottom', 'Closed guard|Bottom', 'Standing|Neutral', 'Turtle|Top']) for (let i = 0; i < 60; i++) {
+  const g = newRoll(start, 'ankles')
+  while (!g.over) { g.options.forEach(o => seen.add(o.id)); if (g.threat) seen.add(g.threat.id); play(g, i % g.options.length) }
+}
+check('nor does one come up as you play, not even as a wrong answer', seen.size > 100 && [...seen].every(id => legal(id)))
+// Someone who lands them in class anyway, and has a sequence that ends in one.
+const step = (id, techId, parentId = '') => ({ id, parentId, who: 'me', label: id, techId, note: '' })
+const legs = { id: 'legs', kind: 'seq', name: 'Leg game', position: 'Leg entanglement', role: 'Bottom', notes: '', nodes: [step('a', 'c:ashi-garami'), step('b', 'c:single-leg-x', 'a'), step('c', ANKLE, 'b')] }
+const hips = { id: 'hips', kind: 'seq', name: 'Hip bump', position: 'Closed guard', role: 'Bottom', notes: '', nodes: [step('d', 'c:hip-bump-sweep')] }
+const lands = times(6, i => roll(i, 'Leg entanglement|Bottom', 'worked', [[ANKLE, 'landed']], { seqId: 'legs' })), event = { id: 't', name: 'Open', date: addDays(today(), 20), division: 'White gi', plan: {} }
+await as('White', [legs, hips, ...lands], { tournaments: [event] })
+check('a move you can’t use at your belt is never something to work on', !/ankle lock/i.test(ideas()) && !coaching().some(c => c.id === ANKLE) && !gameMap().axes.flatMap(pushes).some(p => p.tech.id === ANKLE))
+check('nor in the plan for a competition', aGame(event).find(g => g.slot === 'bottom').seq.id === 'hips' && nextBlade().seqId === 'hips')
+check('unless you picked it yourself, and then you’re told and it’s left out of your classes', (p => p.seq.id === 'legs' && !p.fit)(aGame({ ...event, plan: { bottom: 'legs' } }).find(g => g.slot === 'bottom')))
+check('your sequence plays in Live roll up to that step', yours().find(l => l.name === 'Leg game').steps.length === 2)
+await as('Blue', [legs, hips, ...lands], { tournaments: [event] })
+check('a blue belt gets it back', aGame(event).find(g => g.slot === 'bottom').seq.id === 'legs' && coaching().some(c => c.id === ANKLE) && yours().find(l => l.name === 'Leg game').steps.length === 3)
+await as('White')
+check('a gap in your game never points at one', gamePlan().gaps.every(g => g.suggest.every(id => legal(id))))
 
 // ---------- Your words ----------
 const why = text => lessonsIn(text).reasons.join()

@@ -10,6 +10,7 @@ import { CATALOG_BY_ID } from './catalog.js'
 import { isCustom, looseMoves, masteryOf, rollMoves, sparred, techById } from './model.js'
 import { liveRollSeqs } from './loop.js'
 import { GUARDS, TABLE, flip, key, spotFor } from './sim.js'
+import { legal } from './rules.js'
 import { SPOTS, answered, pickAt, saidMoves, saidNone, spotKey } from './known.js'
 
 const CONTROL = ['Side control', 'Mount', 'Back', 'Knee on belly', 'North-south', 'Turtle']
@@ -166,8 +167,8 @@ const WANT = {
 const tableTo = (id, k) => { const d = tableDest(id, k); return isPlace(d) ? [at(d)] : [] }
 // Does a move of yours answer what a spot asks for? Your own word for it counts.
 const answers = (m, what, k) => m.said === what || WANT[what](m, m.places.length ? m.places : tableTo(m.id, k), k)
-// The Live roll table's moves of that kind from that exact spot and side, fundamentals first.
-const tableMoves = (k, what) => TABLE[k].filter(m => !m.after.length && WANT[what]({ t: techById(m.id), finish: !m.to && isSub(m.id) }, m.to ? [m.to] : [], k)).map(m => m.id)
+// The Live roll table's moves of that kind from that exact spot and side that are legal for you, fundamentals first.
+const tableMoves = (k, what) => TABLE[k].filter(m => !m.after.length && legal(m.id) && WANT[what]({ t: techById(m.id), finish: !m.to && isSub(m.id) }, m.to ? [m.to] : [], k)).map(m => m.id)
 
 // Escapes first: when two gaps are equally open, surviving the bad spots comes before the rest.
 const CHECKS = [
@@ -196,7 +197,7 @@ function gaps(nodes, unplaced) {
     const title = level === 'missing' ? (what === 'escape' ? `No escape logged from ${pl}` : what === 'sub' ? `No submission from ${pl} yet` : `No ${label} from ${pl}`)
       : level === 'thin' ? `Only one ${label} from ${pl}` : `No ${label} from ${pl} has landed in a roll yet`
     const fresh = tableMoves(k, what).filter(id => !have.some(h => h.id === id))
-    const suggest = (level === 'untested' ? have.map(m => m.id) : fresh).slice(0, 3)
+    const suggest = (level === 'untested' ? have.map(m => m.id).filter(id => legal(id)) : fresh).slice(0, 3)
     const why = [node.caughtN && `caught ${node.caughtN === 1 ? 'once' : node.caughtN + ' times'} here`, node.been && `${node.been} logged roll ${node.been === 1 ? 'step' : 'steps'} here`,
       have.length ? `you have ${have.map(m => m.t.name).join(', ')}` : none && 'you said you don’t have one yet'].filter(Boolean)
     return { id: k + '|' + what, k, what, label, level, none: none && !have.length, title, why, suggest, phase: what === 'sub' ? 'subs' : phaseOf(k) }

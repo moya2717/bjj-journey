@@ -15,6 +15,7 @@ import { OBJECTIVES } from './objectives.js'
 import { CHECKLISTS } from './resources.js'
 import { VIDEOS } from './videos.js'
 import { problemMove } from './coach.js'
+import { legal } from './rules.js'
 
 const DAYS = 60, FEW = 3
 
@@ -47,7 +48,7 @@ export const studyNext = () => cached('studyNext', () => {
 export function studyFor(k, fix = null) {
   const record = spotRecord(k), { tried } = record, caught = fix ? [fix.id, ...record.caught] : record.caught, cause = fix?.cause || record.cause, pos = k.split('|')[0], cues = cuesFor({ at: [k], why: [cause], tried, caught })
   const teaches = (ids, ...at) => VIDEOS.find(v => v.kind === 'video' && at.includes(v.position) && v.techIds.some(id => ids.includes(id)))
-  return { cue: cues.find(c => !c.lesson.done) || cues[0], map: GAME_MAPS.find(isHere(k)), video: teaches(tried, pos, '') || teaches(movesFrom(k), pos), cause: fixAt(cause, k) ? cause : '' }
+  return { cue: cues.find(c => !c.lesson.done) || cues[0], map: GAME_MAPS.find(isHere(k)), video: teaches(tried.filter(id => legal(id)), pos, '') || teaches(movesFrom(k).filter(id => legal(id)), pos), cause: fixAt(cause, k) ? cause : '' }
 }
 
 // The next moves on the list for your belt. Past the last list there's nothing left to suggest.

@@ -17,7 +17,7 @@ const MAPS = [
       ]]]],
       ['them', 'Hides the arms and stays upright', '', [['me', 'Sit up into the hip bump', 'Hip bump sweep', [
         ['them', 'Posts a hand behind', '', [['me', 'Kimura on the posted arm', 'Kimura', []]]],
-        ['them', 'Sits heavy and won’t post', '', [['me', 'Guillotine as they come forward', 'Guillotine', []]]],
+        ['them', 'Leans forward to defend', '', [['me', 'Guillotine as the head comes to you', 'Guillotine', []]]],
       ]]]],
       ['them', 'Pulls an arm across and turns', '', [['me', 'Swing into the omoplata', 'Omoplata', []]]],
       ['them', 'Stands up in your guard', '', [['me', 'Grab the ankles and sweep', 'Lumberjack sweep', []]]],
@@ -35,7 +35,8 @@ const MAPS = [
         ['them', 'Sprawls the hips back', '', [['me', 'Grab the far ankle', 'Old school sweep', []]]],
       ]]]],
       ['them', 'Stands tall with heavy pressure', '', [['me', 'Dive to deep half', 'Deep half guard entry', [
-        ['them', 'Stays on the knees', '', [['me', 'Waiter sweep', 'Waiter sweep', []]]],
+        ['them', 'Puts a foot on the mat', '', [['me', 'Waiter sweep under the raised knee', 'Waiter sweep', []]]],
+        ['them', 'Stays on both knees', '', [['me', 'Rock them forward and hook the leg to sweep', 'Deep half sweep', []]]],
       ]]]],
     ]]],
   },
@@ -156,6 +157,8 @@ const MAPS = [
         ['them', 'Opens the legs', '', [['me', 'Torreando to the side', 'Torreando pass', []]]],
       ]]]],
       ['them', 'Attacks an arm', '', [['me', 'Stack and pull the elbow out', 'Armbar defense (stack)', []], ['me', 'Posture out of the triangle', 'Triangle defense', []]]],
+      ['them', 'Swings a leg over your shoulder for the omoplata', '', [['me', 'Stay tall, or drop the far shoulder and roll out before you’re flat', 'Omoplata defense (posture or roll out)', []]]],
+      ['them', 'Bends your wrist', '', [['me', 'Bend the elbow and pull the whole arm back; tap early', 'Wristlock defense (bend the elbow)', []]]],
       ['them', 'Guard opens on its own', '', [['me', 'Knee in the middle, then pass', 'Knee in the middle break', [['me', 'Knee cut', 'Knee cut pass', []]]]]],
     ]]],
   },
@@ -174,9 +177,12 @@ const MAPS = [
     id: 'dlr-game', name: 'De La Riva game', position: 'De La Riva', role: 'Bottom',
     summary: 'Hook, sleeve and ankle grips. Off-balance them, then sweep or roll under to the back.',
     tree: [['me', 'De La Riva hook with sleeve and ankle', 'De La Riva hook', [
-      ['them', 'Leans back to stay balanced', '', [['me', 'Tripod sweep', 'Tripod sweep', []]]],
-      ['them', 'Steps forward to pressure', '', [['me', 'Sickle sweep', 'Sickle sweep', []], ['me', 'De La Riva sweep', 'De La Riva sweep', []]]],
-      ['them', 'Turns to knee slice out', '', [['me', 'Roll under with the berimbolo', 'Berimbolo', [['me', 'Take the back', 'Back take from De La Riva', []]]]]],
+      ['them', 'Leans back to stay balanced', '', [['me', 'Tripod sweep', 'Tripod sweep', [
+        ['them', 'Slips the hook and stays standing', '', [['me', 'Switch to the sickle sweep', 'Sickle sweep', []]]],
+      ]]]],
+      ['them', 'Stands and steps in', '', [['me', 'Sickle sweep', 'Sickle sweep', []], ['me', 'De La Riva sweep', 'De La Riva sweep', []]]],
+      ['them', 'Cuts the knee through', '', [['me', 'Switch to the reverse De La Riva hook', 'Reverse De La Riva hook', [['me', 'Spin under to the back', 'Reverse De La Riva back take', []]]]]],
+      ['them', 'Drops to the hips with your hook still in', '', [['me', 'Roll under with the berimbolo', 'Berimbolo', [['me', 'Take the back', 'Back take from De La Riva', []]]]]],
       ['them', 'Squares up and stands tall', '', [['me', 'Switch to single-leg X', 'De La Riva to single-leg X', []]]],
     ]]],
   },

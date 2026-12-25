@@ -298,6 +298,8 @@ Gaps come first: key positions with no answer (“No escape logged from bottom s
 
 **Your training partners.** Everyone you've named on a roll or a round is a partner in Live roll, the latest first, so a new name shows up by itself. They play the way your log shows: they go for what has caught you, from the spots it happened, what you've landed on them lands more, what they've stopped lands less, and your results set how hard they are. Rolls start where yours with them do. Until there are five rolls it leans on the belt and size you noted, and the screen says so. They're drawn plain until you pick a look on their profile. Beating the game's version never counts in your real record. It's all worked out on the phone in `js/sparring.js`.
 
+**What's legal at your belt.** Every move stays in the library, but one that's illegal for you under IBJJF rules is never suggested, planned for a competition or played in Live roll, by either side. It goes by the belt in your profile and the [IBJJF's 2027 table](https://ibjjf.com/rule-changes-2027). The list lives in `js/rules.js`.
+
 Every position and role the game can reach has its own menu in `js/sim.js`. To check it after editing, run `import('./js/simcheck.js').then(m => m.checkSim())` in the browser console: it checks every move's landing, role and points, then plays a few thousand random games looking for dead ends and impossible scores.
 
 **The sequences** are in `js/lines.js`: standard, widely taught ones, written from general knowledge and not checked by a coach. Tap Looks wrong on a step after a roll to take its sequence out. The sequences you build yourself come up as rolls too.

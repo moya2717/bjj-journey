@@ -10,6 +10,7 @@ import { FIXES, fixAt } from './fixes.js'
 import { movesFrom, movesInto, posLabel, theirSide } from './flow.js'
 import { givesTop, myTechs, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
 import { DEFENSES, attackerOf, defensesFor, key, startsOf } from './sim.js'
+import { legal } from './rules.js'
 import { VIDEOS } from './videos.js'
 import { whySaid } from './why.js'
 
@@ -99,7 +100,7 @@ function toPattern({ moves }) {
 
 // A move you keep going for that rarely lands.
 function toSharpen({ moves }) {
-  const x = moves.filter(x => x.used >= 5 && x.usedIn.size >= 2 && x.landed / x.used <= 0.25).sort((a, b) => b.used - a.used)[0]
+  const x = moves.filter(x => legal(x.id) && x.used >= 5 && x.usedIn.size >= 2 && x.landed / x.used <= 0.25).sort((a, b) => b.used - a.used)[0]
   if (!x) return null
   const cue = cuesFor({ tried: [x.id], at: [homeOf(x.t)] }).find(c => c.moves.includes(x.id))
   return {
@@ -110,9 +111,9 @@ function toSharpen({ moves }) {
 
 // Your most reliable attack: ways into it, and where to go when they stop it. Escapes and drills aren't a game to build.
 function toBuild({ moves }) {
-  const x = moves.filter(x => !DEFENSIVE.includes(x.t.type) && x.landed >= 3 && x.usedIn.size >= 2 && x.landed / x.used >= 0.6).sort((a, b) => b.landed - a.landed || b.landed / b.used - a.landed / a.used)[0]
+  const x = moves.filter(x => legal(x.id) && !DEFENSIVE.includes(x.t.type) && x.landed >= 3 && x.usedIn.size >= 2 && x.landed / x.used >= 0.6).sort((a, b) => b.landed - a.landed || b.landed / b.used - a.landed / a.used)[0]
   if (!x) return null
-  const at = homeOf(x.t), into = at === 'Standing|Neutral' ? [] : names(byYours(movesInto(at).filter(id => id !== x.id)).slice(0, 2)), instead = names(byYours(movesFrom(at).filter(id => id !== x.id && techById(id)?.type !== 'Control')).slice(0, 2))
+  const at = homeOf(x.t), into = at === 'Standing|Neutral' ? [] : names(byYours(movesInto(at).filter(id => id !== x.id && legal(id))).slice(0, 2)), instead = names(byYours(movesFrom(at).filter(id => id !== x.id && legal(id) && techById(id)?.type !== 'Control')).slice(0, 2))
   const [tag, n] = Object.entries(x.why.landed).sort((a, b) => b[1] - a[1])[0] || []
   return {
     kind: 'build', label: 'Working', id: x.id, title: `Build your game around the ${lower(x.t.name)}`, why: `It landed ${x.used === x.landed ? `all ${x.used}` : `${x.landed} of the ${x.used}`} times you went for it ${since}.${n > 1 ? ` You said “${whySaid('landed', tag)}” ${times(n)}.` : ''}`,
@@ -123,7 +124,7 @@ function toBuild({ moves }) {
 // A move partners use on you that you've never tried yourself.
 function toSteal({ moves }) {
   const mine = new Set(sparred().flatMap(rollMoves).filter(m => m.outcome !== 'caughtBy').map(m => m.techId))
-  const x = moves.filter(x => x.faced >= 4 && x.beat >= 2 && !mine.has(x.id) && !DEFENSIVE.includes(x.t.type)).sort((a, b) => b.beat - a.beat || b.faced - a.faced)[0]
+  const x = moves.filter(x => legal(x.id) && x.faced >= 4 && x.beat >= 2 && !mine.has(x.id) && !DEFENSIVE.includes(x.t.type)).sort((a, b) => b.beat - a.beat || b.faced - a.faced)[0]
   if (!x) return null
   const drilled = S.session.filter(s => (s.drilled || []).includes(x.id)).length
   return {

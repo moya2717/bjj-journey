@@ -11,6 +11,7 @@ import { S, cached } from './store.js'
 import { addDays, byDateAsc, daysBetween, rate, today } from './util.js'
 import { seqById } from './model.js'
 import { activeInjuries } from './body.js'
+import { isNogi, legalSeq } from './rules.js'
 import { paletteOf } from './vocab.js'
 
 export const DAYS = 42
@@ -73,16 +74,17 @@ export const pickMode = key => samurai() ? pickTheme(key) : { fightMode: key }
 const SLOTS = [['standing', 'Standing', 'Neutral'], ['top', 'Top', 'Top'], ['bottom', 'Bottom', 'Bottom']]
 export const seqRolls = s => S.roll.filter(r => r.seqId === s.id)
 export const seqRate = s => rate(seqRolls(s))
-const bestSequence = role => S.seq.filter(s => (s.role || 'Neutral') === role).sort((a, b) => (seqRate(b) ?? -1) - (seqRate(a) ?? -1) || seqRolls(b).length - seqRolls(a).length)[0]
+const bestSequence = (role, nogi) => S.seq.filter(s => (s.role || 'Neutral') === role && legalSeq(s, nogi)).sort((a, b) => (seqRate(b) ?? -1) - (seqRate(a) ?? -1) || seqRolls(b).length - seqRolls(a).length)[0]
 
-// One sequence for each phase of the match: the one you picked for this competition, else your best from there.
-export const aGame = t => SLOTS.map(([slot, label, role]) => { const picked = seqById(t.plan?.[slot]); return { slot, label, picked, seq: picked || bestSequence(role) } })
+// One sequence for each phase of the match: the one you picked for this competition, else your best from there that's
+// legal at your belt. One you picked that isn't stays picked, but doesn't fit: nothing tells you to drill it.
+export const aGame = t => SLOTS.map(([slot, label, role]) => { const picked = seqById(t.plan?.[slot]), seq = picked || bestSequence(role, isNogi(t)); return { slot, label, picked, seq, fit: !!seq && legalSeq(seq, isNogi(t)) } })
 
 // The piece of it to bring to class: whichever you've worked on least since the six weeks began. While an injury isn't
 // marked healed, it's something to flow through and not to roll hard with, whatever week it is.
 export function nextBlade(c = samurai()) {
   if (!c?.days) return null
   const from = startOf(c.t), reps = s => { const mine = s.nodes.filter(n => n.who === 'me').map(n => n.techId); return seqRolls(s).filter(r => r.date >= from).length + S.session.filter(x => x.date >= from && (x.drilled || []).some(id => mine.includes(id))).length }
-  const least = aGame(c.t).filter(g => g.seq).map(g => ({ ...g, n: reps(g.seq) })).sort((a, b) => a.n - b.n)[0]
+  const least = aGame(c.t).filter(g => g.fit).map(g => ({ ...g, n: reps(g.seq) })).sort((a, b) => a.n - b.n)[0]
   return least ? { text: (activeInjuries().length ? PHASES.at(-1) : c.phase).bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, why: `Your A-game, ${least.label.toLowerCase()}` } : null
 }

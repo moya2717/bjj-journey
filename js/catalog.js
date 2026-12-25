@@ -24,7 +24,7 @@ const MOVES = {
     Control: ['High guard', 'Overhook guard', 'Breaking posture', 'Williams guard', 'Shoulder clamp', 'Rubber guard', 'Two-on-one from guard'],
     Transition: ['Arm drag to back', 'Kimura grip to back', 'Standing guard break', 'Kneeling guard break', 'Knee in the middle break'],
     Retention: ['Posture in closed guard'],
-    Escape: ['Armbar defense (stack)', 'Triangle defense', 'Kimura defense', 'Guillotine defense'],
+    Escape: ['Armbar defense (stack)', 'Triangle defense', 'Kimura defense', 'Guillotine defense', 'Omoplata defense (posture or roll out)', 'Wristlock defense (bend the elbow)'],
   },
   'Half guard': {
     Sweep: ['Underhook sweep', 'Old school sweep', 'Electric chair', 'Waiter sweep', 'Deep half sweep', 'Coyote half sweep', 'John Wayne sweep', 'Homer Simpson sweep', 'Kimura sweep from half guard', 'Plan B sweep'],

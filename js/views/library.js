@@ -14,6 +14,7 @@ import { videosSection } from './videos.js'
 import { posMap } from './posmap.js'
 import { moveLessons } from './classnotes.js'
 import { OBJECTIVES } from '../objectives.js'
+import { illegalNote } from '../rules.js'
 
 export function view() {
   const page = stack().at(-1)
@@ -151,6 +152,7 @@ function movePage(t) {
     <div class="mv-meta"><span class="tech-type">${esc(t.position)} · ${esc(t.type)}${isCustom(t) ? ' · added by you' : ''}</span>
       ${star(t)}</div>
     <div class="mv-meta">${masteryButton(t)}<span class="tech-stats"><span>Landed <b>${n('landed')}</b></span><span>Tried <b>${n('tried')}</b></span><span>Caught you <b>${n('caughtBy')}</b></span>${stopped ? `<span>You stopped it <b>${stopped}</b></span>` : ''}</span></div>
+    ${illegalNote(t.id) ? `<p class="hint">${illegalNote(t.id)}</p>` : ''}
     ${t.type === 'Movement' ? '<p class="hint">A solo drill: it isn’t done from a position.</p>' : `
     ${at ? `<p class="flow-line mv-pos"><span class="flow-tag">Position</span>${posChip(at)}<span class="small muted">objectives and map ›</span></p>` : ''}
     <section class="flow-card"><h2>Comes from</h2>

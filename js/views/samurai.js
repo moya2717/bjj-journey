@@ -26,7 +26,7 @@ const phaseLine = c => { const [hurt] = activeInjuries(); return hurt ? `Your ${
 // Leads Home during the mode, in place of the usual card about your next class.
 export function samuraiCard() {
   const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { ...plan, why: 'You planned this one' } : todaysFocus()[0]
-  const openers = aGame(c.t).filter(g => g.seq)
+  const openers = aGame(c.t).filter(g => g.fit)
   return `<section class="today samurai ${s.kind}" aria-labelledby="sam-h">
     <div class="sam-head">${mask(wearing())}<div><h2 class="w-lbl" id="sam-h">${modeName()}</h2><p class="sam-days">${countdown(c)}</p></div></div>
     ${track(c)}

@@ -6,7 +6,8 @@
 
 import { CATALOG_BY_ID } from './catalog.js'
 import { techById } from './model.js'
-import { AFTER, GUARDS, MENU, STARTS, PARTNERS, TABLE, TURNS, attackerOf, defensesFor, flip, isFinish, key, menuFor, myGame, newRoll, play, pointsFor, slipTo } from './sim.js'
+import { legal } from './rules.js'
+import { AFTER, GUARDS, MENU, STARTS, PARTNERS, TABLE, TURNS, attackerOf, defensesFor, everyMove, flip, isFinish, key, menuFor, myGame, newRoll, play, pointsFor, slipTo } from './sim.js'
 import { slug, uniq } from './util.js'
 
 const idOf = name => 'c:' + slug(name)
@@ -38,7 +39,7 @@ function checkTable() {
       moveProblems(pos, role, t, toPos && { pos: toPos, role: toRole }, pts).forEach(p => err(k, p))
       if (AFTER[name] && !AFTER[name].some(n => Object.keys(MENU).some(k2 => k2.startsWith(pos + '|') && MENU[k2].some(m => m[0] === n)))) err(k, `${name} waits for a move that never happens here`)
     }
-    const open = menuFor({ pos, role, setups: [] })
+    const open = everyMove({ pos, role, setups: [] })
     if (open.length < 3) err(k, `only ${open.length} moves before any setup`)
     if (!open.some(m => m.to || isFinish(m))) err(k, 'no way to attack or move on')
     // Every finish your partner can try from here must have an answer.
@@ -73,7 +74,7 @@ const SAMPLE = {
   ]),
   caught: log([['Half guard|Top', 'Triangle choke', 'Guillotine'], ['Side control|Bottom', 'Kimura from side control', 'Rear naked choke'], ['Mount|Bottom', 'Ezekiel choke']]),
 }
-// [position|role, move, whether it should be offered]
+// [position|role, move, whether it should be offered, when it's legal at your belt]
 const EXPECT = [
   ['Butterfly guard|Top', 'Knee cut pass', true], ['Closed guard|Bottom', 'Biceps slicer', true], ['Standing|Neutral', 'Sprawl', true], ['Knee on belly|Top', 'Americana', true],
   ['Half guard|Bottom', 'Butterfly sweep', true], ['Closed guard|Bottom', 'Rear naked choke', false], ['Mount|Bottom', 'Knee cut pass', false],
@@ -91,7 +92,7 @@ function checkPersonal(my = SAMPLE) {
       moveProblems(pos, r, t, m.to, m.pts).forEach(p => errors.push(`your game, ${key(pos, r)}: ${p}`))
     })
     if (my === SAMPLE) EXPECT.filter(([k2]) => k2 === k).forEach(([, name, ok]) => {
-      if (sides[0][1].some(m => m.id === idOf(name)) !== ok) errors.push(`your game, ${k}: ${name} should ${ok ? '' : 'not '}be offered`)
+      if (sides[0][1].some(m => m.id === idOf(name)) !== (ok && legal(idOf(name)))) errors.push(`your game, ${k}: ${name} should ${ok ? '' : 'not '}be offered`)
     })
     if (my === SAMPLE && k === 'Half guard|Top' && !sides[1][1].some(m => m.id === idOf('Triangle choke'))) errors.push('your game: the triangle that caught you from half guard top never comes back')
     if (my === SAMPLE && k === 'Side control|Bottom' && sides[1][1].some(m => m.id === idOf('Rear naked choke'))) errors.push('your game: a rear naked choke from side control should never be rehearsed')

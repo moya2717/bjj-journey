@@ -2,11 +2,13 @@
 import { S, saveProfile } from '../store.js'
 import { UI } from '../ui.js'
 import { PLACES } from '../vocab.js'
-import { $, $$, byDateAsc, daysAgo, daysBetween, esc, fmtDate, fmtDateLong, newId, pct, plural, posRole, today } from '../util.js'
+import { $, $$, byDateAsc, daysAgo, daysBetween, esc, fmtDate, fmtDateLong, listed, lower, newId, pct, plural, posRole, today } from '../util.js'
 import { field, openSheet, radioChips, techSelect } from '../sheet.js'
 import { ageDivision, currentRank, recordOf, techById } from '../model.js'
 import { badSpots, hardestMatchup, spotLine } from '../analysis.js'
 import { POINTS } from '../resources.js'
+import { CATALOG } from '../catalog.js'
+import { isNogi, legal } from '../rules.js'
 import { MATCH_MINUTES, aGame, seqRate, seqRolls } from '../samurai.js'
 import { fold, more } from './hub.js'
 import { campPanel } from './samurai.js'
@@ -77,12 +79,14 @@ function prepPanel(t) {
   </section>`
 }
 
-function planSlot(t, { slot, label, picked, seq: shown }) {
+function planSlot(t, { slot, label, picked, seq: shown, fit }) {
   const suggested = !picked && shown
   const options = [{ value: '', label: suggested ? `Suggested: ${suggested.name}` : 'Pick a sequence' }, ...S.seq.map(s => ({ value: s.id, label: s.name + (seqRolls(s).length ? ` (${pct(seqRate(s))})` : '') }))]
   const first = shown?.nodes.find(n => !n.parentId), reactions = shown && first ? shown.nodes.filter(n => n.parentId === first.id) : []
+  const banned = fit ? [] : (shown?.nodes || []).filter(n => n.who === 'me' && !legal(n.techId, isNogi(t))).map(n => lower(techById(n.techId).name))
   return `<div class="plan-slot"><label class="field"><span class="field-label">${label}</span>
       <select data-plan-slot="${slot}" data-comp="${t.id}">${options.map(o => `<option value="${esc(o.value)}" ${o.value === (t.plan?.[slot] || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
+    ${banned.length ? `<p class="hint">Not legal at your belt: ${esc(listed(banned))}. Pick another one, or leave that step out.</p>` : ''}
     ${shown ? `<p class="small" style="margin-top:6px"><strong>${esc(first?.label || shown.name)}</strong>${reactions.length ? ` → answers for ${reactions.map(r => esc(r.label.toLowerCase())).join('; ')}` : ''}</p>
       <div class="row-actions"><button class="btn sm ghost" data-act="open-seq" data-id="${shown.id}">Open</button><button class="btn sm ghost" data-act="plan-quiz" data-id="${shown.id}">Quiz me on it</button></div>` : ''}
   </div>`
@@ -95,7 +99,7 @@ function rulesPanel() {
     <div class="table-scroll" style="margin-top:10px"><table><thead><tr><th scope="col">Position</th><th scope="col">Points</th></tr></thead>
       <tbody>${POINTS.table.map(([what, pts]) => `<tr><td>${esc(what)}</td><td>${pts}</td></tr>`).join('')}</tbody></table></div>
     <ul class="small fix-list" style="margin-top:10px">${POINTS.notes.map(n => `<li>${esc(n)}</li>`).join('')}
-      <li>Some submissions, especially leg locks, are illegal at lower belts. Check the illegal techniques table for your belt.</li>
+      <li><strong>Not legal at your belt in the gi:</strong> ${esc(listed(CATALOG.filter(t => !legal(t.id)).map(t => lower(t.name))))}. That’s the 2027 table, which starts January 1. The app shows these moves but never suggests them.</li>
       <li>At IBJJF gi events you weigh in wearing your gi, right before your first match.</li></ul>
     <p class="small muted">Rules change and other organizations differ. Check your event’s rules, and <a href="https://ibjjf.com/" target="_blank" rel="noopener noreferrer">ibjjf.com</a> for the current IBJJF rule book.</p>
   </section>`

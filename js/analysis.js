@@ -5,6 +5,7 @@ import { MOVE_GROUPS, groupOf } from './catalog.js'
 import { allTechs, givesTop, masteryOf, rollMoves, seqById, sizeLabel, sparred, techById } from './model.js'
 import { activeOn } from './body.js'
 import { CHECKLISTS } from './resources.js'
+import { legal } from './rules.js'
 
 const notWorked = r => r.result !== 'worked'
 
@@ -37,6 +38,7 @@ export function stepStats(from) {
   return stats
 }
 
+// The step of a sequence that goes wrong most. One of your own that isn't legal for you is nothing to work on.
 export function weakestStep(from) {
   let worst = null
   Object.values(stepStats(from)).forEach(s => {
@@ -45,7 +47,7 @@ export function weakestStep(from) {
     const r = bad / s.n
     if (worst && (r < worst.r || (r === worst.r && s.n <= worst.n))) return
     const seq = seqById(s.seqId), node = seq?.nodes.find(n => n.id === s.nodeId)
-    if (node) worst = { ...s, r, label: node.label, techId: node.techId || '', theirs: node.who === 'them', seq: seq.name }
+    if (node && (node.who === 'them' || legal(node.techId))) worst = { ...s, r, label: node.label, techId: node.techId || '', theirs: node.who === 'them', seq: seq.name }
   })
   return worst
 }
@@ -289,7 +291,7 @@ export const gainsOn = day => cached('gainsOn ' + day, () => {
 // `to` is the score it would give you.
 const FIRST = CHECKLISTS.flatMap(c => c.moves)
 export function pushes(axis) {
-  const land = m => LANDED + Math.max(0, 3 - m.level), known = axis.moves.filter(m => m.level || m.landed)
+  const land = m => LANDED + Math.max(0, 3 - m.level), known = axis.moves.filter(m => (m.level || m.landed) && legal(m.tech.id))
   if (!known.length) return FIRST.map(name => axis.moves.find(m => m.tech.name === name)).filter(Boolean).slice(0, 3).map(m => ({ tech: m.tech, how: 'Drill', to: growth(axis.points + 2) }))
   return known.sort((a, b) => land(b) - land(a) || b.points - a.points).slice(0, 3)
     .map(m => ({ tech: m.tech, how: m.landed ? 'Land again' : 'Land for the first time', to: growth(axis.points + land(m)) }))
