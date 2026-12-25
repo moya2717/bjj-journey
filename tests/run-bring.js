@@ -1,6 +1,7 @@
 // node tests/run-bring.js [-v]: what Home says to bring to class, how it went, and what the answer changes. All made up.
 import { check, done, newPhone, pause } from './phone.js'
 import { S, load, save, saveMany } from '../js/store.js'
+import { nextQuestion } from '../js/ask.js'
 import { bring, broughtTo, noteShown, resting, wentOptions } from '../js/bring.js'
 import { todaysFocus } from '../js/loop.js'
 import { focusGoal, rated } from '../js/focus.js'
@@ -61,6 +62,10 @@ const comp = async () => { await fresh(exampleRecords().filter(r => r.kind === '
 await comp(); const blade = bring(); check('close to a competition your A-game leads', blade.seqId === nextBlade().seqId)
 await save(cls(1, { ...blade, went: 'not' })); check('one miss keeps that piece', bring().seqId === blade.seqId && /try it again/.test(bring().why))
 await save(cls(0, { ...blade, went: 'worked' })); check('working it brings the other piece', bring().seqId !== blade.seqId && /had its turn/.test(bring().why))
+
+// ---------- On Home ----------
+await fresh([{ ...cls(0), rpe: '' }]); check('a class with nothing about it gets asked about', /^How was class/.test(nextQuestion(18).text))
+await fresh([{ ...cls(0, { text: FIX, went: 'worked' }), rpe: '' }]); check('but not once you said how what you brought went', !/^How was class/.test(nextQuestion(18)?.text || ''))
 
 // ---------- What it proves ----------
 const level = () => masteryOf(techById(KNEE)).level
