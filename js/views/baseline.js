@@ -13,10 +13,10 @@ import { verdict } from '../fits.js'
 import { still } from '../still.js'
 import { fold, moreButton, subHead, tile } from './hub.js'
 
-const KIND = { Takedown: 'Takedowns', Pass: 'Passes', Sweep: 'Sweeps', Submission: 'Submissions', Escape: 'Escapes and defenses', Transition: 'Moving on', Retention: 'Keeping your guard', Control: 'Holds and grips', Movement: 'Drills' }
+export const KIND = { Takedown: 'Takedowns', Pass: 'Passes', Sweep: 'Sweeps', Submission: 'Submissions', Escape: 'Escapes and defenses', Transition: 'Moving on', Retention: 'Keeping your guard', Control: 'Holds and grips', Movement: 'Drills' }
 const KEYS = [...new Set(PHASES.flatMap(p => p.keys))]
 // How a position reads as a heading: whose back it is and who's on top have to be plain.
-const title = k => { const { pos, role } = at(k); return { 'Back|Top': 'You have their back', 'Back|Bottom': 'They have your back' }[k] || (role === 'Neutral' ? pos : `${pos}, ${role.toLowerCase()}`) }
+export const title = k => { const { pos, role } = at(k); return { 'Back|Top': 'You have their back', 'Back|Bottom': 'They have your back' }[k] || (role === 'Neutral' ? pos : `${pos}, ${role.toLowerCase()}`) }
 const page = k => 'known:' + k
 const open = sub => { UI.view = 'gameplan'; UI.sub.gameplan = sub; scrollTo(0, 0) }
 export const openKnown = () => open('known')

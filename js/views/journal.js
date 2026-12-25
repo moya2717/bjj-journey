@@ -21,6 +21,7 @@ import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
 import { lessonsFor } from '../classnotes.js'
 import { lessonLink } from './classnotes.js'
+import { walkFlow } from './recall.js'
 
 // ---------- Calendar ----------
 
@@ -149,6 +150,7 @@ function entryCard(s) {
       ${broughtLine(s)}
       ${games.length ? `<div class="log-rolls">${games.map(g => roundMini(g)).join('')}</div>` : ''}
       ${rolls.length || taps.some(Boolean) ? `<div class="log-rolls">${rollSummary(rolls, taps)}${rolls.map(rollMini).join('')}</div>` : ''}
+      ${(s.walks || []).map(walkFlow).join('')}
       ${(s.focus || []).length || drilled.length ? `<div class="tags">${(s.focus || []).map(p => `<span class="tag pos">${esc(p)}</span>`).join('')}${drilled.map(t => `<span class="tag">${esc(t.name)}</span>`).join('')}</div>` : ''}
       ${lessonsFor(s.drilled || []).length ? `<p class="small">Go over it: ${lessonsFor(s.drilled).map(l => lessonLink(l)).join(' · ')}</p>` : ''}
       ${reps.length ? `<p class="small">Reps: ${reps.map(r => `${r.count} × ${esc(techById(r.techId).name.toLowerCase())}`).join(', ')}</p>` : ''}
@@ -159,6 +161,7 @@ function entryCard(s) {
       <div class="row-actions">
         <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Tell me about a round</button>
         <button class="btn sm ghost" data-act="new-round" data-session="${s.id}">Add a positional round</button>
+        ${drilled.length ? '' : `<button class="btn sm ghost" data-act="recall" data-id="${s.id}">Tap what you drilled</button>`}
         <button class="btn sm ghost" data-act="edit-session" data-id="${s.id}">Edit</button>
       </div>
     </div></article>`

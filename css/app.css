@@ -2162,6 +2162,13 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
 .known-kind legend{padding:0;margin-bottom:8px;font-weight:650}
 .known-kind .pill{min-height:44px;text-align:left}
 .known-kind .show-more{margin-top:8px}
+/* Bringing back your last class, one tap at a time */
+.recall-moves .pill{min-height:48px;padding-inline:16px;text-align:left}
+.recall .res-spots{margin-top:0}
+.recall .chips:empty{display:none}
+.recall-foot{display:flex;gap:8px;border-top:1px solid var(--edge);padding-top:14px}
+.recall-foot .btn{min-height:48px;flex:1}
+.recall-foot .btn+.btn{flex:2}
 .known-add,.known-next{width:100%;min-height:48px;margin-top:8px}
 
 /* A position as a small picture (still.js), on a mat in the theme's color */

@@ -1,6 +1,7 @@
 // The question on Home. Each one is asked only when your log leaves it open, and the first that applies wins:
 //   morning   how you slept and your energy, then whether yesterday got logged
 //   any time  a class with no effort and nothing written about it, then whether you trained today
+//   before    your last class, to bring back. From 4 PM, whether you trained today comes first
 //   after     a backup that's due, the weekly review, and loose ends from your rolls and for your coach
 // "Not today" puts a question away for the day. Skips are kept for two days, in settings.askSkip: { date: [key] }.
 import { S } from './store.js'
@@ -8,6 +9,7 @@ import { ENERGY, SLEEP } from './vocab.js'
 import { byDateDesc, daysAgo, parseD, today, trunc } from './util.js'
 import { latestTags, reviewDue } from './loop.js'
 import { thisWeek } from './scenarios.js'
+import { lastClass } from './recall.js'
 
 const skips = date => S.settings.askSkip?.[date] || []
 export const skipped = (key, date) => Object.fromEntries([daysAgo(1), today()].map(d => [d, [...skips(d), ...(d === date ? [key] : [])]]))
@@ -36,7 +38,11 @@ function* questions(hour) {
   const open = [...S.session].filter(s => s.date >= daysAgo(2) && s.date <= today() && bare(s)).sort(byDateDesc)[0]
   if (open) yield { key: 'class ' + open.id, text: `How was class ${when(open.date)}?`, skip: 'Skip', answers: [{ label: 'Answer a few questions', act: 'ask-session', id: open.id }] }
   if (morning && logged() && !trained(daysAgo(1))) yield didYouTrain(daysAgo(1))
+  // One question a day about the same class: how it was matters more than what it covered.
+  const last = lastClass(), back = last && !skips(today()).includes('class ' + last.id) && last !== open && { key: 'recall ' + last.id, text: `What did you drill in class ${when(last.date)}?`, skip: 'Skip', answers: [{ label: 'Tap through what you remember', act: 'recall', id: last.id }] }
+  if (back && hour < 16) yield back
   if (!trained(today())) yield didYouTrain(today())
+  if (back) yield back
   if (backupDue()) yield askBackup()
   if (reviewDue()) yield { key: 'review', text: 'Ready to look back at your week?', skip: 'Not today', answers: [{ label: 'Look back at your week', act: 'tab', view: 'review' }] }
   const since = date => S.session.some(s => s.date > date)

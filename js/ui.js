@@ -22,6 +22,7 @@ export const UI = {
   libGroup: '',
   libScope: 'mine',
   resQ: '', // the search in Resources
+  recall: null, // the class you're bringing back, and your taps so far
   chart: null, // the flow chart you're following, and the steps so far
   studyAt: 0, // which position Study next shows
   partnerFilter: '', // Opponents: '' everyone, 'gym' or 'rival'

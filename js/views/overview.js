@@ -64,6 +64,9 @@ export function mount(root) {
 
 export const actions = {
   'setup-later': () => { saveSettings({ setupLater: true }); toast('It’s under You, About you') },
-  // A backup you put off comes back in a week; everything else can come back tomorrow.
-  'ask-skip': ({ dataset: d }) => { saveSettings({ askSkip: skipped(d.key, d.date), ...(d.key === 'backup' ? { backupSnooze: today() } : {}) }) },
+  // A backup you put off comes back in a week, and a class to bring back doesn't. Everything else can come back tomorrow.
+  'ask-skip': ({ dataset: d }) => {
+    const [what, id] = d.key.split(' ')
+    saveSettings({ askSkip: skipped(d.key, d.date), ...(what === 'backup' ? { backupSnooze: today() } : what === 'recall' ? { recalled: id } : {}) })
+  },
 }

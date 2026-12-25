@@ -39,9 +39,11 @@ import * as samurai from './views/samurai.js'
 import * as recap from './views/recap.js'
 import * as power from './views/power.js'
 import * as coach from './views/coach.js'
+import * as recall from './views/recall.js'
 
 const VIEWS = {
   overview: ['Home', overview],
+  recall: ['Your last class', recall],
   journal: ['Calendar', journal],
   rolls: ['Rolls', rolls],
   matchups: ['Matchups', matchups],
@@ -65,7 +67,7 @@ const VIEWS = {
 // lists the screens that open from inside it. Those get a Back button instead of a tab of their own.
 // Icons are simple 24px line drawings, so they follow the theme's text color.
 const SECTIONS = {
-  home: { label: 'Home', tabs: { overview: [] }, icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
+  home: { label: 'Home', tabs: { overview: ['recall'] }, icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
   journal: { label: 'Journal', tabs: { journal: ['review'], rolls: ['matchups'], thoughts: [] }, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
   // What to work on now, the game you've built, and everything there is to look up.
   learn: { label: 'Learn', tabs: { focus: ['sim', 'study'], gameplan: ['sequences', 'skills'], library: ['resources'] }, icon: '<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M9 7h7"/>' },

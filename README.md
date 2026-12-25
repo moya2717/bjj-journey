@@ -48,7 +48,7 @@ Tap a section twice to go back to its first screen. On the calendar, **+** logs 
 
 Home has three parts.
 
-**One question** at the top, picked from what your log leaves open: how you slept and your energy in the morning, whether you trained, how a class went when it has nothing written about it (like one Garmin brought in), then a backup that's due, the weekly review, or an idea from a roll you wanted to try. Answering opens the right log or saves with that tap, and the next question takes its place. **Not today** puts it away. The order lives in `js/ask.js`.
+**One question** at the top, picked from what your log leaves open: how you slept and your energy in the morning, what you drilled in your last class, whether you trained, how a class went when it has nothing written about it (like one Garmin brought in), then a backup that's due, the weekly review, or an idea from a roll you wanted to try. Answering opens the right log or saves with that tap, and the next question takes its place. **Not today** puts it away. The order lives in `js/ask.js`.
 
 **Your week**: everything you trained, by kind, with hours, load, calories and average heart rate. Only what has data shows. **Details** has the whole table.
 
@@ -165,6 +165,17 @@ Above them is one thing to work on at a time, on arrows, each with its counts:
 - **Getting better**: what beat you no more than half as often a round this month as the month before, with 5 rounds or more in both.
 
 Below those numbers it only shows the counts. They're what you logged, so they depend on who you roll with and what you remember. The rules live in `js/coach.js`.
+
+## Bring back your last class
+
+A day or more after a class, Home asks what you drilled in it, before you see what you logged. Trying to remember first is what makes it stick. You tap through it: where it started, the kind of move, the move, where you landed, then what came next.
+
+- **What you can tap** is only what starts from there and is legal at your belt: your own moves first, then the ones in your lessons, then the rest. Search finds anything else, and a move the app doesn't know from there still counts.
+- **Back** takes the last tap off, and you can stop after any step, start on something else from that class, or say you don't remember.
+- **Then you see what you logged** next to what you tapped, what you wrote that day, and the lessons to go over.
+- **Nothing is saved unless you say so.** If you do, the moves and the order go on that class as what you drilled, next to what was there. They never count as tried or landed.
+
+It asks about your last class only, from the week before, once: not after open mats or competitions, not on the day you wrote about it, and not once you've trained again. A class still waiting for "How was class?" gets that question instead. From 4 PM, whether you trained today comes first. In the calendar, a class with no moves on it has **Tap what you drilled**. The rules live in `js/recall.js`.
 
 ## One thing to work on
 
