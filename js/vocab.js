@@ -22,7 +22,6 @@ export const ENERGY = { low: 'Low', ok: 'OK', high: 'High' }
 export const SLEEP = { poor: 'Poor', ok: 'OK', good: 'Good' }
 // Areas of the game, for the quick "what went well / what gave you trouble" questions.
 export const AREAS = ['Takedowns', 'Guard retention', 'Sweeps', 'Passing', 'Escapes', 'Top control', 'Back takes', 'Submissions', 'Submission defense', 'Scrambles', 'Cardio and pace', 'Staying calm', 'Learning the technique']
-export const PLAN_HIT = ['Stuck to it', 'Partly', 'Went another way']
 
 // Belts look the same in light and dark mode, so these are literal colors.
 // Themes: [key, name]. The first is the default; each comes in a neon and a matte finish, in light and dark. Their

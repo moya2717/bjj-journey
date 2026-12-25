@@ -13,6 +13,7 @@ import { startsOf } from './sim.js'
 import { nextBlade } from './samurai.js'
 import { problemMove } from './coach.js'
 import { legal, legalSeq } from './rules.js'
+import { resting } from './bring.js'
 
 // ---------- Today's focus ----------
 
@@ -66,14 +67,15 @@ function logIdeas(k) {
 export const recentNotes = (key, days) => S.session.filter(s => s.date >= daysAgo(days) && s[key] && s[key].length <= 140).sort(byDateDesc)
 
 // Up to 3 things worth taking into your next class: your A-game close to a competition, then this week's
-// focus, then the ideas above.
+// focus, then the ideas above. What you've got for now, or keep missing, lets the others go first (js/bring.js).
 export const todaysFocus = () => cached('todaysFocus', () => {
   const wf = weekFocus(), blade = nextBlade(), seen = new Set()
-  return [...(blade ? [blade] : []), ...(wf ? [{ ...wf, k: wf.goalId ? focusBlock()?.k : '', why: 'Your focus this week' }] : []), ...focusIdeas()].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
+  const list = [...(wf ? [{ ...wf, k: wf.goalId ? focusBlock()?.k : '', why: 'Your focus this week' }] : []), ...focusIdeas()]
+  return [...(blade ? [blade] : []), ...list.filter(f => !resting(f.text)), ...list.filter(f => resting(f.text))].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
 })
 
 // The plan waiting for your next session log, if you picked one.
-export const nextPlan = () => S.settings.nextPlan?.text ? S.settings.nextPlan : null
+export const nextPlan = () => { const p = S.settings.nextPlan; return p?.text && legal(p.techId) ? p : null }
 
 // ---------- Weekly review ----------
 
@@ -102,7 +104,6 @@ export const weekReview = () => cached('weekReview', () => {
   rolls.filter(r => r.result !== 'worked').forEach(r => (r.reasons || []).forEach(x => causes[x] = (causes[x] || 0) + 1))
   const moves = rolls.flatMap(rollMoves).filter(m => techById(m.techId))
   const top = outcome => { const c = {}; moves.filter(m => m.outcome === outcome).forEach(m => c[m.techId] = (c[m.techId] || 0) + 1); return topKeys(c, 4).map(id => ({ tech: techById(id), n: c[id] })) }
-  const planned = sessions.filter(s => s.plan && s.planHit)
   return {
     from, to, back,
     load: wk.total, avg, ratio: avg ? wk.total / avg : null, minutes: wk.minutes,
@@ -113,7 +114,7 @@ export const weekReview = () => cached('weekReview', () => {
     causes: Object.entries(causes).sort((a, b) => b[1] - a[1]).slice(0, 3),
     landed: top('landed'), caught: top('caughtBy'),
     notes: sessions.filter(s => s.worked || s.struggled).sort(byDateDesc),
-    plan: { n: planned.length, hit: sum(planned, s => s.planHit === 'Stuck to it' ? 1 : s.planHit === 'Partly' ? 0.5 : 0), unrated: sessions.filter(s => s.plan && !s.planHit).length },
+    brought: sessions.filter(s => s.brought?.went).sort(byDateDesc).map(s => ({ ...s.brought, date: s.date })),
   }
 })
 

@@ -1,6 +1,6 @@
 import { S, save, saveMany, saveSettings, remove } from '../store.js'
 import { UI } from '../ui.js'
-import { ACTIVITY_TYPES, AREAS, ENERGY, FEELS, PLAN_HIT, PROMPTS, RESULTS, SESSION_TYPES, SLEEP, promptFor } from '../vocab.js'
+import { ACTIVITY_TYPES, AREAS, ENERGY, FEELS, PROMPTS, RESULTS, SESSION_TYPES, SLEEP, promptFor } from '../vocab.js'
 import { $, $$, byDateDesc, cap, esc, fmtDateLong, fmtTime, hrs, isoDate, monthLabel, newId, parseD, plural, posRole, shiftMonth, sum, toast, today, uniq, weekStart, ym } from '../util.js'
 import { ask, askOneByOne, field, selectEl, chipsEl, focusPicker, radioChips, stepper, techSelect, openSheet, wireUntoggle } from '../sheet.js'
 import { rollFlow } from '../picker.js'
@@ -16,6 +16,7 @@ import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
 import { liftForm, liftLines } from './lifts.js'
 import { distUnit, fmtClock, isLift, isRun, paceOf, rpeIntensity } from '../load.js'
 import { latestTags, nextPlan } from '../loop.js'
+import { RATED, broughtTo, quote, wentOptions } from '../bring.js'
 import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
 import { lessonsFor } from '../classnotes.js'
@@ -97,7 +98,7 @@ function dayPanel() {
 
 function searchResults() {
   const q = UI.journalQ.trim().toLowerCase()
-  const text = s => [s.worked, s.struggled, s.lesson, s.plan, s.reflectA, s.coachQ, s.notes, s.type, (s.focus || []).join(' '), (s.drilled || []).map(id => techById(id)?.name).join(' ')].join(' ').toLowerCase()
+  const text = s => [s.worked, s.struggled, s.lesson, s.plan, s.brought?.went && s.brought.text, s.reflectA, s.coachQ, s.notes, s.type, (s.focus || []).join(' '), (s.drilled || []).map(id => techById(id)?.name).join(' ')].join(' ').toLowerCase()
   const hits = [...S.session].sort(byDateDesc).filter(s => text(s).includes(q))
   return hits.length ? `<div class="stack">${hits.map(entryCard).join('')}</div>` : `<p class="muted">No sessions mention “${esc(UI.journalQ)}”.</p>`
 }
@@ -121,6 +122,10 @@ function rollSummary(rolls, taps) {
   return `<div class="tags sum-chips"><span class="tag">${plural(went.length, went.length > rolls.length ? 'round' : 'roll')}</span>${[['worked', 'good'], ['partial', 'mid'], ['broke', 'bad']].map(([k, c]) => count(k) ? `<span class="tag ${c}">${count(k)} ${RESULTS[k].label.toLowerCase()}</span>` : '').join('')}${landed ? `<span class="tag good">${plural(landed, 'move')} landed</span>` : ''}${caught ? `<span class="tag bad">Caught ${caught}×</span>` : ''}</div>`
 }
 
+// How what you brought went, and on older entries the plan they had instead.
+const broughtLine = ({ brought: b, plan, planHit }) => b?.went ? `<p class="log-plan"><span class="tag pos">Brought</span> ${esc(b.text)} <span class="tag ${WENT_LOOK[b.went]}">${esc(wentOptions(b)[b.went])}</span></p>`
+  : plan ? `<p class="log-plan"><span class="tag pos">Plan</span> ${esc(plan)}${planHit ? ` <span class="tag ${PLAN_LOOK[planHit] || ''}">${esc(planHit)}</span>` : ''}</p>` : ''
+const WENT_LOOK = { worked: 'good', partly: 'mid', not: 'bad', untried: '' }
 const PLAN_LOOK = { 'Stuck to it': 'good', 'Partly': 'mid', 'Went another way': 'bad' }
 
 // A training day as one card: the photos up top, the facts at a glance, each roll as a flow of moves.
@@ -141,7 +146,7 @@ function entryCard(s) {
       <div class="log-head">${dateBlock(d)}
         <div style="min-width:0"><h3>${esc(s.type)}${s.time ? ` <span class="entry-time">${fmtTime(s.time)}</span>` : ''}</h3><p class="entry-meta">${esc(cap(facts.join(' · ')))}</p>${garminLine(s)}</div></div>
       ${body.length || injuriesOf(s).length ? `<div class="tags">${body.map(b => `<span class="tag">${esc(b)}</span>`).join('')}${injuriesOf(s).map(i => `<span class="tag bad">Around ${esc(injuryName(i).toLowerCase())}</span>`).join('')}</div>` : ''}
-      ${s.plan ? `<p class="log-plan"><span class="tag pos">Plan</span> ${esc(s.plan)}${s.planHit ? ` <span class="tag ${PLAN_LOOK[s.planHit] || ''}">${esc(s.planHit)}</span>` : ''}${techById(s.planTechId) && PLAN_RESULT[s.planResult] ? ` <span class="tag ${s.planResult === 'landed' ? 'good' : ''}">${esc(techById(s.planTechId).name)}: ${PLAN_RESULT[s.planResult].toLowerCase()}</span>` : ''}</p>` : ''}
+      ${broughtLine(s)}
       ${games.length ? `<div class="log-rolls">${games.map(g => roundMini(g)).join('')}</div>` : ''}
       ${rolls.length || taps.some(Boolean) ? `<div class="log-rolls">${rollSummary(rolls, taps)}${rolls.map(rollMini).join('')}</div>` : ''}
       ${(s.focus || []).length || drilled.length ? `<div class="tags">${(s.focus || []).map(p => `<span class="tag pos">${esc(p)}</span>`).join('')}${drilled.map(t => `<span class="tag">${esc(t.name)}</span>`).join('')}</div>` : ''}
@@ -189,15 +194,13 @@ function wireBodyCheck(form) {
   $('[data-around]', form)?.addEventListener('change', e => { $('[data-injury-pick]', form).hidden = !e.target.checked })
 }
 
-const PLAN_RESULT = { tried: 'Drilled or tried it', landed: 'Hit it in sparring' }
+// How what Home said to bring went. One tap, on the first screen where you write, so it never adds one.
+const wentAsk = b => b ? `<fieldset><legend>${esc(quote(b))}: how did it go? <span class="hint">What Home said to bring</span></legend>${tagChips('went', wentOptions(b), b.went)}</fieldset>` : ''
 
 const step = (n, title, body) => `<section class="form-step"><h3 class="step-title"><span class="step-n" aria-hidden="true">${n}</span>${title}</h3>${body}</section>`
 
 function howItWent(s) {
   return `<fieldset><legend>How did your body feel?</legend>${radioChips('feel', FEELS, s.feel || '')}</fieldset>
-    ${field('What did you plan to work on?', `<input type="text" name="plan" id="f-plan" value="${esc(s.plan || '')}" placeholder="Win the underhook before I cut">`)}
-    <fieldset><legend>Did you stick to your plan?</legend>${radioChips('planHit', PLAN_HIT, s.planHit || '')}</fieldset>
-    ${techById(s.planTechId) ? `<fieldset data-plan-move><legend>How did ${esc(techById(s.planTechId).name)} go? <span class="hint">Raises its mastery when you stuck to the plan</span></legend>${tagChips('planResult', PLAN_RESULT, s.planResult || '')}</fieldset>` : ''}
     ${ask('went-well', `<fieldset><legend>What went well? <span class="hint">Pick any</span></legend>${chipsEl('wentWell', AREAS, s.wentWell || [])}</fieldset>`)}
     ${ask('trouble', `<fieldset><legend>What gave you trouble? <span class="hint">Pick any</span></legend>${chipsEl('trouble', AREAS, s.trouble || [])}</fieldset>`)}
     ${field('Lesson to keep', `<textarea name="lesson" id="f-lesson" rows="2" placeholder="One sentence you want to remember">${esc(s.lesson || '')}</textarea>`)}`
@@ -295,21 +298,23 @@ function classQuestions(form, left) {
     if (left() && j === rows.length - 1) steps.at(-1).push(`r${i}_again`)
     return steps
   })
-  return [['class'], ['effort'], ...($('[data-tap]', form) ? [['rounds']] : []), ...told, ['focus'],
-    ...(rows.some(i => went(i) === 'worked') ? [] : [['worked', 'went-well']]), ...(rows.some(i => went(i) !== 'worked') ? [] : [['fix', 'trouble']]), ['note']]
+  const writing = [...(rows.some(i => went(i) === 'worked') ? [] : [['worked', 'went-well']]), ...(rows.some(i => went(i) !== 'worked') ? [] : [['fix', 'trouble']]), ['note']]
+  return [['class'], ['effort'], ...($('[data-tap]', form) ? [['rounds']] : []), ...told, ['focus'], ['went', ...writing[0]], ...writing.slice(1)]
 }
 const oneByOne = () => S.settings.askOneByOne !== false
 
 function sessionForm(id, date, asking = !id && oneByOne()) {
   const last = [...S.session].sort(byDateDesc)[0] || { type: 'Gi', minutes: 90, rounds: 5 }
-  // A new log picks up the plan you chose on Home, and today's check-in when it's for today.
+  // A new log picks up today's check-in when it's for today.
   const plan = nextPlan(), check = latestTags()
   const s = id ? S.session.find(x => x.id === id) : {
     date: date || today(), time: last.time || '', type: last.type, minutes: last.minutes, rounds: last.rounds, focus: [], drilled: [], reps: [], photos: [],
-    plan: plan?.text || '', planTechId: plan?.techId || '', ...((date || today()) === today() && check.from === 'check-in' ? { sleep: check.sleep, energy: check.energy } : {}),
+    ...((date || today()) === today() && check.from === 'check-in' ? { sleep: check.sleep, energy: check.energy } : {}),
   }
   if (!s) return
-  const block = (!id || (asking && !s.reflectA)) && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
+  // One question about what you're working on: what Home said to bring or, when it said nothing, your focus.
+  let brought = s.brought || broughtTo(s.date, s.minutes)
+  const block = !brought && (!id || (asking && !s.reflectA)) && focusBlock(), about = block && { ...block, goal: focusGoal(block) }
   const existingRolls = id ? S.roll.filter(r => r.sessionId === id) : [], existingRounds = id ? S.round.filter(g => g.sessionId === id) : []
   const keptPhotos = [...(s.photos || [])], newFiles = []
   // Simple mode folds everything past the note into one "Add more detail". An entry that already
@@ -335,7 +340,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       <fieldset data-pick hidden><legend>Want to tell me about one?</legend><p class="hint">Tap its number, then the moves you each tried.</p><div class="round-picks" data-picks></div></fieldset>`) + `
       ${existingRolls.length ? `<div>${existingRolls.map(r => `<div class="roll-mini"><span>${r.round ? `Round ${r.round}: ` : ''}${posRole(r.position, r.role)} <span class="result ${esc(r.result)}">${esc(RESULTS[r.result]?.label || '')}</span></span></div>`).join('')}<p class="hint">Edit what you told about a round from the journal.</p></div>` : ''}
       <div class="ql-rolls" id="s-rolls"></div>`)}
-    ${step(3, simple ? 'Your notes' : 'Notes', noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
+    ${step(3, simple ? 'Your notes' : 'Notes', ask('went', wentAsk(brought)) + noteStep(s, simple) + (about ? ask('focus', question(s, about)) : ''))}
     <details class="more" ${(s.photos || []).length ? 'open' : ''}><summary>Add a photo</summary><div>
       <div class="photos" id="s-photos"></div>
       <label class="btn sm ghost file-btn">Add photos<input type="file" id="s-file" accept="image/*" multiple></label>
@@ -345,8 +350,8 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       <div class="ql-rolls" id="s-games"></div>
       <div><button type="button" class="btn sm ghost" id="s-add-game">+ Add a positional round</button></div>
     </div></details>
-    <details class="more add-detail" data-add-detail ${!simple || showDetail ? 'open' : ''}><summary>Add more detail <span class="hint">plan, energy, drills, reflection</span></summary><div>
-      ${step(4, 'How it went', bodyCheck(s) + howItWent(s))}
+    <details class="more add-detail" data-add-detail ${!simple || showDetail ? 'open' : ''}><summary>Add more detail <span class="hint">energy, drills, reflection</span></summary><div>
+      ${step(4, 'How you felt', bodyCheck(s) + howItWent(s))}
       <details class="more" ${id && (withoutNote(s.focus, s, 'noteFocus').length || withoutNote(s.drilled, s, 'noteMoves').length) ? 'open' : ''}><summary>What class covered: positions and moves drilled <span class="hint">or just name them in your note</span></summary><div>
         ${focusPicker(withoutNote(s.focus, s, 'noteFocus'), withoutNote(s.drilled, s, 'noteMoves'))}
       </div></details>
@@ -361,6 +366,11 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
     submitLabel: id ? 'Save changes' : 'Save',
     onDelete: id ? () => { remove(s); forgetGarmin(s); removePhotos(s.photos || []); saveMany([...existingRolls, ...existingRounds].map(r => ({ ...r, sessionId: '' }))) } : null,
     onMount: form => {
+      if (!s.brought) form.addEventListener('change', e => {
+        if (!['date', 'minutes'].includes(e.target.name)) return
+        brought = broughtTo(form.elements.date.value, +form.elements.minutes.value)
+        $('[data-ask="went"]', form).innerHTML = wentAsk(brought)
+      })
       const repBox = $('#s-reps', form), photoBox = $('#s-photos', form)
       let reps = (s.reps || []).length
       wireBodyCheck(form)
@@ -437,7 +447,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       const dropped = (s.photos || []).filter(p => !keptPhotos.includes(p))
       if (dropped.length) removePhotos(dropped)
 
-      const answer = (fd.get('reflectA') || '').trim(), coachQ = fd.get('coachQ').trim()
+      const howWent = fd.get('went') || '', answer = (fd.get('reflectA') || '').trim(), coachQ = fd.get('coachQ').trim()
       const sessionId = id || newId('session'), fromNote = readNoteMoves(fd)
       const session = {
         ...(id ? s : {}), id: sessionId, kind: 'session', date, type: fd.get('type'),
@@ -446,9 +456,7 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
         focus: uniq([...fd.getAll('focus'), ...fromNote.noteFocus]), drilled: uniq([...fd.getAll('drilled'), ...fromNote.noteMoves]), ...fromNote,
         reps: $$('[data-rep]', form).map(r => ({ techId: fd.get(`rep${r.dataset.rep}_tech`), count: +fd.get(`rep${r.dataset.rep}_count`) || 0 })).filter(r => r.techId && r.count),
         photos: [...keptPhotos, ...added],
-        plan: fd.get('plan').trim(), feel: fd.get('feel') || '', planHit: fd.get('planHit') || '',
-        // The planned move stays linked only while the plan text is the one that named it.
-        ...(s.planTechId && fd.get('plan').trim() === s.plan ? { planTechId: s.planTechId, planResult: fd.get('planResult') || '' } : { planTechId: '', planResult: '' }),
+        ...(brought ? { brought: { ...brought, went: howWent } } : {}), feel: fd.get('feel') || '',
         wentWell: fd.getAll('wentWell'), trouble: fd.getAll('trouble'),
         worked: (fd.get('worked') ?? s.worked ?? '').trim(), struggled: (fd.get('struggled') ?? s.struggled ?? '').trim(), lesson: fd.get('lesson').trim(),
         reflectQ: answer ? fd.get('reflectQ') : '', reflectA: answer, notes: fd.get('notes').trim(),
@@ -469,11 +477,11 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       })
       UI.calDay = date
       UI.calMonth = date.slice(0, 7)
-      // The plan is used up once a new session logs it.
+      // Your plan is used up by the class it was for, unless you didn't get it to work there.
       // Your first log also keeps the mode you used, so adding detail once doesn't switch you to Detailed.
-      const usedPlan = !id && plan && session.plan === plan.text
-      const focusRate = fd.get('focusRate')
-      const settings = { ...(focusRate ? rated(about.k, about.goal.id, focusRate, date) : {}), ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
+      const usedPlan = !id && plan && brought?.text === plan.text && ['', 'worked'].includes(howWent)
+      const rating = fd.get('focusRate') ? rated(about.k, about.goal.id, fd.get('focusRate'), date) : brought?.goalId && howWent !== brought.went ? rated(brought.k, brought.goalId, RATED[howWent], date) : {}
+      const settings = { ...rating, ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
       saveMany([session, ...rolls, ...changed, ...rounds, ...partners.recs(), ...(Object.keys(settings).length ? [{ ...S.settings, ...settings }] : [])])
       const extras = [rolls.length && plural(rolls.length, 'roll'), rounds.length && plural(rounds.length, 'positional round')].filter(Boolean)
       toast(extras.length ? `Training and ${extras.join(' and ')} saved` : 'Training saved')

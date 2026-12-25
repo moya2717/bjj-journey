@@ -10,6 +10,7 @@ import { OBJECTIVES } from '../objectives.js'
 import { thisWeek } from '../scenarios.js'
 import { figure, tile } from './hub.js'
 import { posMap } from './posmap.js'
+import { bring, noteShown } from '../bring.js'
 import { nextPlan, todaysFocus } from '../loop.js'
 import { coachTip } from './classnotes.js'
 
@@ -28,13 +29,16 @@ export function view() {
     ${b.over ? '' : progress(b)}`
 }
 
+// Planning something here counts as seeing it on Home.
+export const mount = () => noteShown()
+
 // What to bring to your next class. Home shows the first; plan another and it takes its place.
 function ideas() {
-  const plan = nextPlan(), list = todaysFocus()
+  const plan = nextPlan(), list = todaysFocus(), first = bring()
   if (!plan && !list.length) return ''
   return `<section class="focus"><h2>For your next class</h2>
     ${plan ? `<div class="callout"><p class="small muted">Planned</p><p><strong>${esc(plan.text)}</strong></p><div class="row-actions"><button class="btn sm ghost" data-act="clear-plan">Clear</button></div></div>` : ''}
-    <ul class="list">${list.map((f, i) => f.text === plan?.text ? '' : `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.why)}</span></span>
+    <ul class="list">${list.map((f, i) => f.text === plan?.text ? '' : `<li class="focus-item"><span><b>${esc(f.text)}</b><span class="small muted">${esc(f.text === first.text ? first.why : f.why)}</span></span>
       <span class="row-actions">${f.seqId ? `<button class="btn sm ghost" data-act="open-seq" data-id="${esc(f.seqId)}">Open</button>` : ''}${f.game ? `<button class="btn sm ghost" data-act="new-round" data-game="${esc(f.game.game)}" data-side="${esc(f.game.side)}" data-position="${esc(f.game.position)}">Log it</button>` : ''}<button class="btn sm" data-act="plan-focus" data-i="${i}">Plan it</button></span>${coachTip(f)}</li>`).join('')}</ul></section>`
 }
 

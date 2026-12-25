@@ -54,6 +54,15 @@ Home has three parts.
 
 **Bring to your next class**: the one thing to work on, and how hard to go. That advice is only ever about BJJ, but it counts everything you did. Class goes lighter after a big day or a heavy week, when you check in tired, and in the last days before a race (7 for a half marathon, 4 for a 10K). The day before a race is rest. It looks at your last 28 days, so a heavy week that's normal for you counts as normal. The rules live in `js/today.js`. Add a race there or in **You → Stats → Running**.
 
+**How it went.** After a class, the log asks how that one thing went, by name, on a screen that was already there: it worked, partly, not this time, or didn't get to try it. One tap, or skip it. It asks about what Home really showed before that class, even if your log has changed since, and asks nothing when Home had nothing. An objective from your focus is answered by how much resistance you did it against, which rates it with the same tap, so a class never asks about both. The answer changes what comes next, and Home says why:
+
+- **Worked once**, or partly: it stays, so you do it again.
+- **Worked twice in a row**: the next idea leads for two weeks.
+- **Didn't work**: it stays. Three times in a row, and something else gets a turn.
+- **Didn't get to try it**: counts neither way.
+
+Close to a competition your A-game still leads, and working one piece brings the next. The week in review lists your answers. A move you got to work this way counts as drilled, never as landed. This replaced “Did you stick to your plan?”, and answers you gave to that stay on their entries. The rules live in `js/bring.js`, and `node tests/run-bring.js` checks them.
+
 There's no running advice here on purpose: Garmin does that. Runs are kept, counted and shown.
 
 ## Shogun, Hex, Titan and Regen Mode
@@ -161,7 +170,7 @@ Below those numbers it only shows the counts. They're what you logged, so they d
 
 **Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
 
-**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (plans, energy and sleep, drills, reflection, where a roll happened) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
+**Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (energy and sleep, drills, reflection, where a roll happened) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
 
 ## Resources
 
@@ -368,6 +377,7 @@ js/store.js           IndexedDB storage; the whole journal is loaded into memory
 js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
+js/bring.js           what Home says to bring to class, how it went, and what your answer changes
 js/today.js           how hard to take class today, and your races
 js/samurai.js         Ashigaru Mode, and Shogun, Hex or Titan Mode for the six weeks before a competition
 js/focus.js           the position you're focusing on

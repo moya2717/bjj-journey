@@ -47,7 +47,9 @@ const masteryEvidence = () => cached('masteryEvidence', () => {
   S.seq.forEach(s => s.nodes.forEach(n => raise(n.techId, 1)))
   S.study.forEach(v => (v.notes || []).forEach(n => raise(n.techId, 1)))
   S.session.forEach(s => { (s.drilled || []).forEach(id => raise(id, 2)); (s.reps || []).forEach(r => raise(r.techId, 2)) })
-  // A planned move you stuck to counts as drilled, or as hit in sparring when you say you landed it.
+  // What you brought to class and got to work counts as drilled: only a roll proves you landed it. An answer to their move
+  // doesn't say which one you used. Older entries have a plan instead, with whether you hit it.
+  S.session.forEach(s => { const b = s.brought; if (b && !b.caught && ['worked', 'partly'].includes(b.went)) raise(b.techId, 2) })
   S.session.forEach(s => { if (s.planTechId && s.planHit && s.planHit !== 'Went another way') raise(s.planTechId, s.planResult === 'landed' ? 3 : 2) })
   const myRank = BELTS.indexOf(currentRank().belt)
   const since = {}
@@ -204,7 +206,7 @@ export function ageDivision(birthday) {
 // The whole log form: Simple asks for a note, Detailed opens everything. Your own pick wins. Until you make
 // one, a journal that already has detail stays detailed, unless you've recorded a white belt. settings.mode
 // is from when the whole app had a Simple and an Advanced side.
-export const hasDetail = s => !!(s.plan || s.feel || s.energy || s.sleep || s.lesson || s.reflectA || s.coachQ
+export const hasDetail = s => !!(s.feel || s.energy || s.sleep || s.lesson || s.reflectA || s.coachQ
   || [s.drilled, s.reps, s.focus, s.wentWell, s.trouble, s.injuryIds].some(x => (x || []).length))
 
 export function logMode() {

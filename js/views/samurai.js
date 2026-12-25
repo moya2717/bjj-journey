@@ -4,7 +4,7 @@ import { S, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { $, esc, fmtDate, fmtDateLong, isoDate, plural, today, toast, weekStart } from '../util.js'
 import { currentRank } from '../model.js'
-import { nextPlan, todaysFocus } from '../loop.js'
+import { bring } from '../bring.js'
 import { suggestion } from '../today.js'
 import { MATCH_MINUTES, MODES, aGame, modeKey, modeName, nextCompetition, pickMode, runUp, samurai, startOf, stretches, wearing } from '../samurai.js'
 import { activeInjuries, soreSpot } from '../body.js'
@@ -25,13 +25,13 @@ const phaseLine = c => { const [hurt] = activeInjuries(); return hurt ? `Your ${
 
 // Leads Home during the mode, in place of the usual card about your next class.
 export function samuraiCard() {
-  const c = samurai(), s = suggestion(), plan = nextPlan(), idea = plan ? { ...plan, why: 'You planned this one' } : todaysFocus()[0]
+  const c = samurai(), s = suggestion(), idea = bring()
   const openers = aGame(c.t).filter(g => g.fit)
   return `<section class="today samurai ${s.kind}" aria-labelledby="sam-h">
     <div class="sam-head">${mask(wearing())}<div><h2 class="w-lbl" id="sam-h">${modeName()}</h2><p class="sam-days">${countdown(c)}</p></div></div>
     ${track(c)}
     ${c.days ? `<p class="small"><b>${c.phase.name}.</b> ${esc(phaseLine(c))}</p>
-      ${idea ? `<div class="sam-bring"><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p>${coachTip(idea)}</div>` : ''}
+      ${idea ? `<div class="sam-bring" data-bring><p class="w-lbl">Bring to your next class</p><h3>${esc(idea.text)}</h3><p class="small muted">${esc(idea.why)}</p>${coachTip(idea)}</div>` : ''}
       <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>`
       : `<p><b>The training is done.</b> Trust your A-game.</p>${openers.length ? `<ul class="sam-openers">${openers.map(g => `<li><span class="w-lbl">${g.label}</span> ${esc(g.seq.name)}</li>`).join('')}</ul>` : ''}`}
     ${hurtLine()}

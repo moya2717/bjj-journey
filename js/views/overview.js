@@ -9,6 +9,7 @@ import { lastGarmin } from '../garmin.js'
 import { empty, needsSetup, nextQuestion, skipped } from '../ask.js'
 import { rangeBar, sofar } from './loadplan.js'
 import { garminButton, wireGarmin } from './garmin.js'
+import { noteShown } from '../bring.js'
 import { bjjCard } from './today.js'
 import { ashigaru, samurai } from '../samurai.js'
 import { recapCard } from './recap.js'
@@ -56,7 +57,10 @@ function weekCard() {
   </section>`
 }
 
-export const mount = wireGarmin
+export function mount(root) {
+  wireGarmin(root)
+  if (root.querySelector('[data-bring]')) noteShown()
+}
 
 export const actions = {
   'setup-later': () => { saveSettings({ setupLater: true }); toast('It’s under You, About you') },

@@ -10,6 +10,7 @@ import { figure, fold } from './hub.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { focusBlock, weekLine } from '../focus.js'
 import { spotOf } from '../classnotes.js'
+import { wentOptions } from '../bring.js'
 import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
 
 const moveList = list => list.length ? `<ul class="list">${list.map(m => `<li class="move-line"><span>${esc(m.tech.name)}</span><span class="muted">× ${m.n}</span></li>`).join('')}</ul>` : '<p class="small muted">None logged this week.</p>'
@@ -40,10 +41,7 @@ export function view() {
       <p class="small muted">Per position, and the trend, in Stats → Positional rounds.</p></section>` : '')}
     ${part('moves', 'Moves', `${w.landed.length} landed · ${w.caught.length} caught by`, w.landed.length || w.caught.length || detailed ? `<section class="panel"><h2>Moves</h2><div class="trend-grid">
       <div><p class="sub">Landed</p>${moveList(w.landed)}</div><div><p class="sub">Caught by</p>${moveList(w.caught)}</div></div></section>` : '')}
-    ${part('plan', 'Plan hit rate', w.plan.n ? pct(w.plan.hit / w.plan.n) : 'no plans rated', w.plan.n || w.plan.unrated || detailed ? `<section class="panel"><h2>Plan hit rate</h2>${w.plan.n
-      ? `<div class="figures tight">${figure(pct(w.plan.hit / w.plan.n), `of ${plural(w.plan.n, 'planned session')} went to plan`)}</div><p class="small muted">Stuck to it counts 1, partly ½.</p>`
-      : '<p class="small muted">No sessions with a plan and an answer this week. Tap Plan it under Learn, Focus before class.</p>'}
-      ${w.plan.unrated ? `<p class="small muted">${plural(w.plan.unrated, 'session')} had a plan but no answer to “Did you stick to it?”.</p>` : ''}</section>` : '')}
+    ${part('brought', 'What you brought to class', w.brought.length ? `${w.brought.filter(b => b.went === 'worked').length} of ${w.brought.length} worked` : '', w.brought.length ? `<section class="panel"><h2>What you brought to class</h2><ul class="list">${w.brought.map(b => `<li class="move-line"><span>${esc(b.text)}<span class="small muted"> ${fmtDate(b.date)}</span></span><span class="muted">${esc(wentOptions(b)[b.went])}</span></li>`).join('')}</ul></section>` : '')}
     ${part('coach', 'Questions for your coach', qs ? `${qs} open` : 'none open', coachPanel())}
     </div>
   </div>`

@@ -1,6 +1,6 @@
 // Example entries so a fresh journal shows what it does. All marked example: true, removable from You → Profile.
 import { S } from './store.js'
-import { FEELS, PLAN_HIT, PROMPTS } from './vocab.js'
+import { FEELS, PROMPTS } from './vocab.js'
 import { byDateAsc, daysAgo, ym } from './util.js'
 
 const T = key => ({ kc: 'c:knee-cut-pass', hb: 'c:hip-bump-sweep', ki: 'c:kimura', gu: 'c:guillotine', ls: 'c:long-step-pass', uh: 'c:underhook-sweep', ek: 'c:elbow-knee-escape', rn: 'c:rear-naked-choke' }[key])
@@ -50,10 +50,10 @@ export function exampleRecords() {
     drilled: drilled.map(T), worked, struggled, lesson, createdAt: created(d),
     reps: i % 3 === 0 ? [{ techId: 'c:shrimp', count: 40 }, { techId: 'c:technical-stand-up', count: 20 }] : i % 3 === 1 ? [{ techId: 'c:bridge', count: 30 }] : [],
   }))
-  // Each session plans around the lesson from the one before it.
+  // Each session brings the lesson from the one before it.
   ;[...sessions].sort(byDateAsc).forEach((s, i, all) => {
     s.feel = FEELS[(i * 3 + 2) % 5]
-    if (all[i - 1]?.lesson && s.type !== 'Drilling only') { s.plan = all[i - 1].lesson; s.planHit = PLAN_HIT[i % 3] }
+    if (all[i - 1]?.lesson && s.type !== 'Drilling only') s.brought = { text: all[i - 1].lesson, went: ['worked', 'partly', 'not'][i % 3] }
   })
   const AREA_FOR = { 'Half guard': 'Passing', 'Closed guard': 'Sweeps', 'Mount': 'Escapes', 'Back': 'Back takes', 'Turtle': 'Back takes', 'Standing': 'Takedowns' }
   sessions.forEach(s => {

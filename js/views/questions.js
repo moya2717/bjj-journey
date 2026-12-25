@@ -14,6 +14,7 @@ import { liftLines } from './lifts.js'
 import { loadWeeks } from '../load.js'
 import { nextRace } from '../today.js'
 import { recentNotes } from '../loop.js'
+import { wentOptions } from '../bring.js'
 
 const screen = (key, body, link) => `<article class="q q-${key}">${body}${link}</article>`
 export const QUESTIONS = {
@@ -156,7 +157,7 @@ function reviewData() {
   return {
     today: today(),
     fighter: { rank: rankName(rank), timeAtRank: rank.since ? span(rank.since) : '', trainingFor: S.profile.startDate ? span(S.profile.startDate) : '', tournamentsLastYear: S.profile.tournaments.filter(t => t.date >= daysAgo(365)).map(t => ({ date: t.date, division: t.division, place: t.place, wins: t.wins, losses: t.losses, notes: trunc(t.notes, 200) })) },
-    sessions: S.session.filter(s => s.date >= from).sort(byDateDesc).map(s => ({ date: s.date, time: s.time || '', type: s.type, wentWell: s.wentWell || [], trouble: s.trouble || [], minutes: s.minutes, roundsWent: roundResults(s).map(r => RESULTS[r]?.label || 'not noted'), plan: s.plan || '', stuckToPlan: s.planHit || '', felt: s.feel || '', drilled: (s.drilled || []).map(name).filter(Boolean), reps: (s.reps || []).map(r => `${r.count} ${name(r.techId)}`), worked: trunc(s.worked, 300), wentWrong: trunc(s.struggled, 300), lesson: trunc(s.lesson, 200), reflection: s.reflectA ? `${s.reflectQ} ${trunc(s.reflectA, 300)}` : '', coachQuestion: s.coachQ || '', notes: trunc(s.notes, 300), energy: s.energy || '', sleep: s.sleep || '', trainingAroundInjury: injuriesOf(s).map(injuryName) })),
+    sessions: S.session.filter(s => s.date >= from).sort(byDateDesc).map(s => ({ date: s.date, time: s.time || '', type: s.type, wentWell: s.wentWell || [], trouble: s.trouble || [], minutes: s.minutes, roundsWent: roundResults(s).map(r => RESULTS[r]?.label || 'not noted'), broughtToClass: s.brought?.went ? `${s.brought.text} (${wentOptions(s.brought)[s.brought.went]})` : s.plan ? `${s.plan} (${s.planHit || 'not noted'})` : '', felt: s.feel || '', drilled: (s.drilled || []).map(name).filter(Boolean), reps: (s.reps || []).map(r => `${r.count} ${name(r.techId)}`), worked: trunc(s.worked, 300), wentWrong: trunc(s.struggled, 300), lesson: trunc(s.lesson, 200), reflection: s.reflectA ? `${s.reflectQ} ${trunc(s.reflectA, 300)}` : '', coachQuestion: s.coachQ || '', notes: trunc(s.notes, 300), energy: s.energy || '', sleep: s.sleep || '', trainingAroundInjury: injuriesOf(s).map(injuryName) })),
     injuries: S.injury.filter(i => !i.endDate || i.endDate >= from).map(i => ({ where: injuryName(i), severity: ['', 'mild', 'moderate', 'severe'][i.severity || 1], started: i.startDate, healed: i.endDate || 'still active', what: trunc(i.description, 200), trainingChanges: [...(i.mods || []), i.modNotes].filter(Boolean) })),
     rolls: S.roll.filter(r => r.date >= from).sort(byDateDesc).map(r => { const seq = seqById(r.seqId); return { date: r.date, partnerBelt: r.level, partnerSize: r.size || '', partnerStyle: r.styles || [], position: r.position, role: r.role, move: name(rollTechId(r)), movesUsed: (r.moves || []).filter(m => name(m.techId)).map(m => `${name(m.techId)} (${MOVE_OUTCOMES[m.outcome] || 'I stopped it'})`), whyMovesLanded: (r.because || []).filter(b => name(b.techId)).map(b => `${name(b.techId)}, ${b.outcome === 'landed' ? 'mine' : 'theirs'}: ${whyLine(b.outcome, b)}`), sequence: seq ? seq.name + ': ' + nodePath(seq, r.nodeId).join(' > ') : '', result: RESULTS[r.result]?.label || r.result, causes: r.reasons || [], whatHappened: trunc(r.what, 300), tryNext: r.tryNext || '', tryNextStatus: r.tryNext ? (r.tryStatus || 'open') : '' } }),
     positionalRounds: S.round.filter(g => g.date >= from).sort(byDateDesc).map(g => ({ date: g.date, game: gameName(g), from: g.position, side: g.side, myGoal: g.goal, theirGoal: g.theirGoal, goes: g.tries, iScored: g.wins, theyScored: g.losses, partnerBelt: g.level || '', movesUsed: (g.moves || []).filter(m => name(m.techId)).map(m => `${name(m.techId)} (${MOVE_OUTCOMES[m.outcome] || m.outcome})`), note: trunc(g.note, 200) })),
@@ -175,7 +176,7 @@ ${JSON.stringify(reviewData())}
 
 Write three short sections:
 ## Patterns
-3 to 5 bullets on recurring patterns, grounded in specific entries (dates, positions, causes). Note where drilling and live rolling don't line up, and how my plans, energy, total training load and results relate. I get my running advice elsewhere, so treat runs as load, and mind the next race.
+3 to 5 bullets on recurring patterns, grounded in specific entries (dates, positions, causes). Note where drilling and live rolling don't line up, and how what I brought to class, energy, total training load and results relate. I get my running advice elsewhere, so treat runs as load, and mind the next race.
 ## Blind spots
 2 or 3 bullets on what's missing from my log or contradicts itself, including matchups (partner belt, size, style) where my results drop.
 ## Questions to investigate

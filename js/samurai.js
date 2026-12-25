@@ -84,7 +84,7 @@ export const aGame = t => SLOTS.map(([slot, label, role]) => { const picked = se
 // marked healed, it's something to flow through and not to roll hard with, whatever week it is.
 export function nextBlade(c = samurai()) {
   if (!c?.days) return null
-  const from = startOf(c.t), reps = s => { const mine = s.nodes.filter(n => n.who === 'me').map(n => n.techId); return seqRolls(s).filter(r => r.date >= from).length + S.session.filter(x => x.date >= from && (x.drilled || []).some(id => mine.includes(id))).length }
+  const from = startOf(c.t), reps = s => { const mine = s.nodes.filter(n => n.who === 'me').map(n => n.techId); return seqRolls(s).filter(r => r.date >= from).length + S.session.filter(x => x.date >= from && ((x.drilled || []).some(id => mine.includes(id)) || x.brought?.seqId === s.id && ['worked', 'partly'].includes(x.brought.went))).length }
   const least = aGame(c.t).filter(g => g.fit).map(g => ({ ...g, n: reps(g.seq) })).sort((a, b) => a.n - b.n)[0]
-  return least ? { text: (activeInjuries().length ? PHASES.at(-1) : c.phase).bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, why: `Your A-game, ${least.label.toLowerCase()}` } : null
+  return least ? { text: (activeInjuries().length ? PHASES.at(-1) : c.phase).bring(least.seq.name), techId: least.seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || '', seqId: least.seq.id, blade: true, why: `Your A-game, ${least.label.toLowerCase()}` } : null
 }
