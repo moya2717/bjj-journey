@@ -75,13 +75,15 @@ export const POSES = {
 export const STILLS = {
   ...POSES,
   'Half guard': { ...POSES['Half guard'], order: 'top far, under far, under body, top body, top leg, under near, top arm' },
+  // One foot hooked around the near leg from outside, the other pushing on the far hip.
   'De La Riva': pose(
-    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
-    '246,172 226,181 186,184  204,190 170,190  210,156 190,140  180,146 140,168  166,160 132,142', -1,
+    '152,68 140,88 122,124  166,104 186,118  158,98 178,110  150,154 142,194  102,160 82,194', 1,
+    '252,174 230,182 188,184  204,192 160,192  214,154 188,122  176,142 130,166  166,142 128,122', -1,
     { order: 'top far, under far, under body, top body, top near, under near' }),
+  // On their side, hooked from the inside, with the other shin across the thigh. The one on top sits low.
   'Reverse De La Riva': pose(
-    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
-    '246,172 226,181 186,184  204,190 166,190  210,156 190,140  190,146 160,136  164,174 132,154', -1,
+    '180,104 162,115 128,140  188,134 210,148  180,130 202,142  164,154 154,194  104,164 74,194', 1,
+    '248,166 226,176 188,184  206,190 168,190  212,156 196,146  196,148 158,152  160,176 128,160', -1,
     { order: 'top far, under far, under body, top body, top near, under near' }),
   'X-guard': pose(
     '186,84 171,100 158,136  194,118 214,130  186,112 206,120  200,158 216,195  122,160 98,194', 1,
@@ -91,17 +93,29 @@ export const STILLS = {
     '138,88 127,105 104,139  156,120 184,130  162,104 192,112  132,166 124,195  92,168 74,195', 1,
     '250,178 228,184 188,184  212,164 186,136  220,152 194,116  182,150 154,124  194,138 162,106', -1,
     { order: 'top far, under far, under body, top body, top near, under near' }),
+  // Their own lapel, around their leg and in your hand.
   'Lapel guards': pose(
-    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
-    '246,172 226,181 186,184  206,176 180,172  210,156 190,140  176,146 138,150  166,160 132,142', -1,
-    { order: 'top far, under far, under body, top body, top near, under near', lapel: [-26, 62] }),
+    '172,96 154,109 126,140  182,126 202,142  174,120 196,134  162,158 158,194  108,166 86,194', 1,
+    '250,166 230,177 192,184  214,186 190,178  216,158 198,142  184,144 146,146  172,158 136,140', -1,
+    { order: 'top far, under far, under body, top body, top near, under near', lapel: [-34, 70] }),
+  // Both feet on the hips, and room between you.
   'Open guard': pose(
-    '150,90 136,106 112,138  160,124 186,134  162,114 190,126  138,166 130,195  98,168 80,195', 1,
-    '250,176 228,183 188,182  212,162 188,138  216,156 192,130  166,150 134,148  172,142 130,138', -1),
+    '118,64 110,86 102,126  134,106 158,116  128,100 154,108  120,160 116,195  88,162 78,195', 1,
+    '256,176 234,182 192,180  212,158 178,130  216,152 176,122  162,148 118,132  168,140 116,124', -1,
+    { order: 'top far, under far, under body, top body, top near, under near' }),
+  // Across the chest from the near side: both knees tucked in against the ribs, past two long, free legs.
   'Side control': pose(
-    '214,136 197,150 160,166  214,168 226,192  222,158 244,170  186,192 150,199  140,190 106,199', 1,
-    '240,180 214,185 168,187  192,168 206,154  196,166 212,152  132,152 106,186  142,150 122,186', -1,
+    '224,142 208,155 172,164  228,166 230,184  238,160 257,171  184,188 154,197  212,184 192,197', 1,
+    '268,178 242,184 192,188  222,168 204,158  226,164 208,152  142,184 92,190  144,176 96,184', -1,
     { order: 'under far, under body, under near, top far, top body, top near' }),
+  // One shin across the belly, the other leg posted wide.
+  'Knee on belly': pose(
+    '202,76 194,97 176,137  212,120 208,152  180,122 168,154  222,142 252,196  190,164 150,174', 1,
+    '216,184 193,188 149,189  180,172 192,158  186,170 198,156  120,168 102,195  128,164 112,194', -1,
+    { order: 'under far, under body, under near, top far, top body, top near' }),
+  'North-south': pose(
+    '144,154 168,150 214,150  154,178 130,190  158,176 136,188  226,186 256,196  236,184 266,196', -1,
+    '196,186 172,188 128,189  160,172 172,156  166,170 178,154  100,168 82,195  108,164 92,194', -1),
 }
 
 // The finishes that change the picture. Here the first body is whoever is attacking. Everything else

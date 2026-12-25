@@ -28,12 +28,8 @@ function paper() {
   }
 }
 
-// Where the arrow points: your head, or your hips or knee when they're on top of it.
-function spotOf(me, them) {
-  const under = i => [0, 2, 4].some(j => them[j + 1] < me[i + 1] && Math.abs(them[j] - me[i]) < 18)
-  const i = [0, 4, 14].find(i => !under(i)) ?? 0
-  return [me[i], i ? me[i + 1] - 16 : Math.min(me[1], me[3]) - 18]
-}
+// Whether they're on top of your head, so an arrow over it would land on them.
+const buried = (me, them) => [0, 2, 4].some(i => them[i + 1] < me[1] && Math.abs(them[i] - me[0]) < 19)
 
 function picture({ bodies, order = ORDER, lapel: bend }, mine) {
   const ctx = brush(paper()), you = plainLook(), looks = mine ? [rival(you), you] : [you, rival(you)]
@@ -43,9 +39,10 @@ function picture({ bodies, order = ORDER, lapel: bend }, mine) {
   })
   if (bend) lapel(bodies[0].p, bodies[1].p, looks[0].trim, bend)
   const all = bodies.flatMap(b => b.p), xs = all.filter((_, i) => !(i % 2)), ys = all.filter((_, i) => i % 2)
-  const [x, y] = spotOf(bodies[mine].p, bodies[1 - mine].p)
-  const left = Math.min(...xs) - 12, right = Math.max(...xs) + 16, w = Math.max(right - left, (FLOOR - Math.min(...ys) + 40) * WIDE), a = w / 22
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(w / WIDE)}" viewBox="${n((left + right - w) / 2)} ${n(FLOOR - w / WIDE)} ${n(w)} ${n(w / WIDE)}"><g stroke-linecap="round" stroke-linejoin="round">${ctx}<path d="M${n(x - a)} ${n(y - a * 1.4)}h${n(a * 2)}L${n(x)} ${n(y)}Z" fill="#FFD84D" stroke="${INK}" stroke-width="${n(a / 3)}"/></g></svg>`
+  const left = Math.min(...xs) - 12, right = Math.max(...xs) + 16, w = Math.max(right - left, (FLOOR - Math.min(...ys) + 40) * WIDE), h = w / WIDE, a = w / 22
+  // The arrow comes down on your head, or up from the mat when you're buried.
+  const me = bodies[mine].p, up = buried(me, bodies[1 - mine].p), x = me[0], y = up ? FLOOR : Math.min(me[1], me[3]) - 18
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="${n((left + right - w) / 2)} ${n(FLOOR - h + (up ? a * 2 : 0))} ${n(w)} ${n(h)}"><g stroke-linecap="round" stroke-linejoin="round">${ctx}<path d="M${n(x - a)} ${n(y + (up ? a : -a) * 1.4)}h${n(a * 2)}L${n(x)} ${n(y)}Z" fill="#FFD84D" stroke="${INK}" stroke-width="${n(a / 3)}"/></g></svg>`
 }
 
 // The picture for 'Mount|Bottom', or for 'Mount' from the side that attacks. Nothing for a place with no pose.
