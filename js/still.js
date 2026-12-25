@@ -44,8 +44,8 @@ function picture({ bodies, order = ORDER, lapel: bend }, mine) {
   if (bend) lapel(bodies[0].p, bodies[1].p, looks[0].trim, bend)
   const all = bodies.flatMap(b => b.p), xs = all.filter((_, i) => !(i % 2)), ys = all.filter((_, i) => i % 2)
   const [x, y] = spotOf(bodies[mine].p, bodies[1 - mine].p)
-  const left = Math.min(...xs) - 12, right = Math.max(...xs) + 16, w = Math.max(right - left, (FLOOR - Math.min(...ys) + 40) * WIDE), a = w / 26
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(w / WIDE)}" viewBox="${n((left + right - w) / 2)} ${n(FLOOR - w / WIDE)} ${n(w)} ${n(w / WIDE)}"><g stroke-linecap="round" stroke-linejoin="round">${ctx}<path d="M${n(x - a)} ${n(y - a * 1.4)}h${n(a * 2)}L${n(x)} ${n(y)}Z" fill="#FFD84D" stroke="${INK}" stroke-width="${n(a / 2.6)}"/></g></svg>`
+  const left = Math.min(...xs) - 12, right = Math.max(...xs) + 16, w = Math.max(right - left, (FLOOR - Math.min(...ys) + 40) * WIDE), a = w / 22
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(w / WIDE)}" viewBox="${n((left + right - w) / 2)} ${n(FLOOR - w / WIDE)} ${n(w)} ${n(w / WIDE)}"><g stroke-linecap="round" stroke-linejoin="round">${ctx}<path d="M${n(x - a)} ${n(y - a * 1.4)}h${n(a * 2)}L${n(x)} ${n(y)}Z" fill="#FFD84D" stroke="${INK}" stroke-width="${n(a / 3)}"/></g></svg>`
 }
 
 // The picture for 'Mount|Bottom', or for 'Mount' from the side that attacks. Nothing for a place with no pose.

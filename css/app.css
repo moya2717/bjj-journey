@@ -2163,8 +2163,10 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
 .pm-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .pm-top>:last-child{min-width:0;margin:0}
 .pm-top .flow-tag{display:block;margin:8px 0 4px}
-.pics .pill:has(.still){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 5px 6px;border-radius:var(--r-sm);font-size:.78rem;line-height:1.15;text-align:center}
+.pics .pill{border-radius:var(--r-sm)}
+.pics .pill:has(.still){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 5px 6px;font-size:.78rem;line-height:1.15;text-align:center}
 .pics.sticky-chips .pill:has(.still){width:84px}
-.res-spots,.pm-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.res-spots,.pm-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-items:stretch;gap:8px}
+.res-spots .more{grid-column:1/-1}
 :is(.res-spots,.pm-index) .still{width:96px;height:64px}
 .records button>.still+span{flex:1;min-width:0;font-weight:600}
