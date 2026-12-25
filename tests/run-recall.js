@@ -5,7 +5,10 @@ import { S, load, keepMany, saveMany, saveSettings } from '../js/store.js'
 import { nextQuestion, skipped } from '../js/ask.js'
 import { compare, landingsFor, lastClass, loggedIn, movesAt, movesIn, readWalk, startsFor, withWalks } from '../js/recall.js'
 import { masteryOf, techById } from '../js/model.js'
-import { legal } from '../js/rules.js'
+import { legal, legalFrom } from '../js/rules.js'
+import { bring, ideas } from '../js/bring.js'
+import { studyNext } from '../js/studynext.js'
+import { coaching } from '../js/coach.js'
 import { gamePlan, isPlace } from '../js/gameplan.js'
 import { TABLE } from '../js/sim.js'
 import { daysAgo, today } from '../js/util.js'
@@ -48,7 +51,8 @@ check('stopping before you say where it landed keeps the move', movesIn([WALK.sl
 await start(klass('a', 1))
 const everywhere = Object.keys(TABLE)
 check('every main position is a place to start, and the last one you used comes first', startsFor([['Mount|Top'], []])[0] === 'Mount|Top' && startsFor([[]])[0] === 'Standing|Neutral')
-check('every position has moves to tap, and none is illegal for you', everywhere.every(k => movesAt(k).length > 0 && movesAt(k).every(id => techById(id) && legal(id))))
+check('every position has moves to tap', everywhere.every(k => movesAt(k).length > 0 && movesAt(k).every(techById)))
+check('one that isn’t legal at your belt is there too, after all the others', everywhere.every(k => !movesAt(k).map(id => legal(id)).join().includes('false,true')) && movesAt('Leg entanglement|Bottom').some(id => !legal(id)))
 check('every move has somewhere to land, without repeats', everywhere.every(k => movesAt(k).every(id => { const l = landingsFor(id, k); return l.length > 1 && new Set(l).size === l.length && l.every(x => ['finish', 'stay'].includes(x) || TABLE[x] || isPlace(x)) })))
 check('a takedown lands in a guard first', landingsFor('c:double-leg', 'Standing|Neutral')[0] === 'Half guard|Top' && landingsFor('c:double-leg', 'Standing|Neutral').at(-1) === 'stay')
 check('pulling guard lands you on the bottom', landingsFor('c:guard-pull', 'Standing|Neutral').filter(isPlace).every(k => k.endsWith('Bottom')))
@@ -71,4 +75,13 @@ await saveMany([withWalks(a(), [WALK, ['Mount|Top']])])
 check('saving adds to what was there', a().drilled.join() === 'c:double-leg,c:torreando-pass,c:knee-cut-pass,c:americana' && a().focus.join() === 'Open guard,Standing' && a().notes === 'Mine' && a().reps.length === 1)
 check('the order is kept, without the start you never followed', a().walks.length === 1 && a().walks[0].join() === WALK.join())
 check('it counts as drilled, never as tried or landed', masteryOf(techById('c:americana')).level === 2 && Object.values(gamePlan().nodes).every(x => x.moves.every(m => !m.landed && !m.tried)))
+
+// ---------- A move your class taught that isn't legal at your belt ----------
+const HOOKS = ['Leg entanglement|Bottom', 'Submission', 'c:inside-heel-hook', 'finish'], BAR = ['Closed guard|Bottom', 'Submission', 'c:kneebar', 'finish']
+const banned = [HOOKS, BAR].map(w => w[2])
+check('both are in the library, and neither is legal for you', banned.every(id => techById(id) && !legal(id) && legalFrom(id)))
+await saveMany([withWalks(a(), [HOOKS, BAR])])
+check('it saves on the class like any other', banned.every(id => a().drilled.includes(id)))
+const said = JSON.stringify([ideas(), bring(), studyNext(), coaching(), gamePlan().gaps.flatMap(g => g.suggest || [])])
+check('and nothing suggests it', banned.every(id => !said.includes(id) && !said.toLowerCase().includes(techById(id).name.toLowerCase())))
 done()

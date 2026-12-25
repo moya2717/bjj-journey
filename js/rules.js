@@ -28,5 +28,6 @@ const allowed = (r, belt, nogiAdult) => !r || !!r.from && belt >= BELTS.indexOf(
 export const legalSeq = (seq, nogi) => seq.nodes.every(n => n.who !== 'me' || legal(n.techId, nogi))
 export const isNogi = t => /no.?gi/i.test(t?.division || '')
 
-// For the move's own page: when it's allowed, if that isn't now.
-export const illegalNote = id => legal(id) ? '' : `${ruleFor(techById(id)).says}. It stays here to learn and defend, and nothing in the app will suggest it for you to use.`
+// When it's allowed, if that isn't now: a few words next to its name, and the whole of it on the move's own page.
+export const legalFrom = (id, nogi) => legal(id, nogi) ? '' : ruleFor(techById(id)).says
+export const illegalNote = id => legal(id) ? '' : `${legalFrom(id)}. It stays here to learn and defend, and nothing in the app will suggest it for you to use.`

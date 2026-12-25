@@ -11,6 +11,7 @@ import { bring } from './bring.js'
 import { focusBlock, focusName, isHere } from './focus.js'
 import { OBJECTIVES } from './objectives.js'
 import { cuesFor, cuesForRoll, spotOf } from './classnotes.js'
+import { settled } from './where.js'
 
 export const PER_WEEK = 5
 export const ANSWERS = { got: 'Got it', drill: 'Need to drill', coach: 'Ask coach' }
@@ -68,7 +69,7 @@ export const candidates = () => cached('scenarios', () => {
   })
 
   // A round you didn't place has nothing to ask about.
-  recent.filter(r => r.result !== 'worked' && r.position).forEach(r => {
+  recent.map(settled).filter(r => r.result !== 'worked' && r.position).forEach(r => {
     const move = techById(rollTechId(r)), reason = r.reasons?.[0]
     out.push({ at: r, id: `roll:${r.id}`, tag: `${where(r.position, r.role)} · ${when(r.date)}`,
       prompt: `${where(r.position, r.role)}, ${when(r.date)}: ${move ? `your ${lower(move.name)}` : 'the round'} ${r.result === 'broke' ? 'broke down' : 'only partly worked'}${reason ? ` (cause: ${lower(reason)})` : ''}. What would you do now?`,

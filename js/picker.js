@@ -10,6 +10,7 @@ import { LIBRARY_GROUPS, POSITIONS, TECH_TYPES } from './vocab.js'
 import { $, byDateDesc, esc, fmtDate, today, toast, topKeys } from './util.js'
 import { MOVE_OUTCOMES, allTechs, looseMoves, rollMoves, sparred, stoppedMoves, techById, techUsage } from './model.js'
 import { describe, everyMove, fits, flip, key, landing, spotFor } from './sim.js'
+import { legal, legalFrom } from './rules.js'
 import { homeFor, saveChain } from './views/sim.js'
 
 // ---------- Search: every word a prefix, initials ("rnc"), squashed ("armbar"), or one typo ----------
@@ -70,11 +71,11 @@ const recentMoves = () => cached('recentMoves', () => {
 
 // ---------- The move finder ----------
 
-const opt = (t, note = t.type) => `<button type="button" class="finder-opt" data-pick="${esc(t.id)}"><span>${esc(t.name)}</span><span class="small muted">${esc(note)}</span></button>`
+const opt = (t, note = t.type) => `<button type="button" class="finder-opt" data-pick="${esc(t.id)}"><span>${esc(t.name)}</span><span class="small muted">${esc([note, legalFrom(t.id)].filter(Boolean).join('. '))}</span></button>`
 
 function finderList({ near, empty, value }) {
   const all = allTechs(), starred = all.filter(t => t.starred)
-  const here = near ? suggest(near, []).slice(0, 12).map(techById) : []
+  const here = near ? suggest(near, []).filter(id => legal(id)).slice(0, 12).map(techById) : []
   const section = (title, list, note) => list.length ? `<p class="finder-sub">${esc(title)}</p>${list.map(t => opt(t, note?.(t))).join('')}` : ''
   return (empty && value ? `<button type="button" class="finder-opt clear" data-pick=""><span>${esc(empty)}</span><span class="small muted">Clear</span></button>` : '')
     + section(near ? 'Likely from ' + label(near.pos, near.role) : '', here)
@@ -333,7 +334,7 @@ export function loadChain(box, { pos, role, steps, loose = [], because = {}, bri
 // A sequence picked elsewhere in the form sets where the chain starts, unless moves are already in.
 export function setChainStart(box, pos, role) {
   const state = stateOf(box)
-  if (!state.steps.length) update(box, { ...state, pos, role: pos === 'Standing' ? 'Neutral' : role || 'Top', picking: false })
+  if (!state.steps.length) update(box, { ...state, pos, role: pos === 'Standing' ? 'Neutral' : pos && (role || 'Top'), picking: false })
 }
 
 export function readChain(box) {

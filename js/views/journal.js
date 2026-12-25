@@ -22,6 +22,7 @@ import { forgetGarmin, garminFacts } from '../garmin.js'
 import { lessonsFor } from '../classnotes.js'
 import { lessonLink } from './classnotes.js'
 import { walkFlow } from './recall.js'
+import { taught } from '../recall.js'
 
 // ---------- Calendar ----------
 
@@ -161,7 +162,7 @@ function entryCard(s) {
       <div class="row-actions">
         <button class="btn sm ghost" data-act="new-roll" data-session="${s.id}">Tell me about a round</button>
         <button class="btn sm ghost" data-act="new-round" data-session="${s.id}">Add a positional round</button>
-        ${drilled.length ? '' : `<button class="btn sm ghost" data-act="recall" data-id="${s.id}">Tap what you drilled</button>`}
+        ${drilled.length || !taught(s) ? '' : `<button class="btn sm ghost" data-act="recall" data-id="${s.id}">Tap what you drilled</button>`}
         <button class="btn sm ghost" data-act="edit-session" data-id="${s.id}">Edit</button>
       </div>
     </div></article>`

@@ -6,13 +6,14 @@ import { allTechs, givesTop, masteryOf, rollMoves, seqById, sizeLabel, sparred, 
 import { activeOn } from './body.js'
 import { CHECKLISTS } from './resources.js'
 import { legal } from './rules.js'
+import { settled } from './where.js'
 
 const notWorked = r => r.result !== 'worked'
 
 // Every roll that didn't go your way, and where: by position and role, worst first. `n` of the `of` rolls that
-// started there. A roll that only partly worked counts for half as much.
+// started there. A roll that only partly worked counts for half as much. Where you didn't say, what got you may.
 export function badSpots(from) {
-  const recent = S.roll.filter(r => r.date >= from), bad = recent.filter(notWorked), spot = r => r.position + '|' + (r.role || '')
+  const recent = S.roll.filter(r => r.date >= from).map(settled), bad = recent.filter(notWorked), spot = r => r.position + '|' + (r.role || '')
   const groups = {}, all = {}
   recent.forEach(r => all[spot(r)] = (all[spot(r)] || 0) + 1)
   bad.filter(r => r.position).forEach(r => {
@@ -26,7 +27,8 @@ export function badSpots(from) {
 }
 
 // Said as what it is: a count, whether it's one roll or ten.
-export const spotLine = ({ n, of }) => of === 1 ? 'Your one roll from there in 60 days didn’t go your way' : `${n} of your ${of} rolls from there in 60 days didn’t go your way`
+// When every one from there went wrong, it may only be that the good ones weren't placed.
+export const spotLine = ({ n, of }) => n === of && n > 1 ? `${n} rolls went wrong there in 60 days` : of === 1 ? 'Your one roll from there in 60 days didn’t go your way' : `${n} of your ${of} rolls from there in 60 days didn’t go your way`
 
 export function stepStats(from) {
   const stats = {}
@@ -142,7 +144,7 @@ export function hardestMatchup(rolls) {
 
 export function breakSummary(rolls) {
   const spots = {}, causes = {}
-  const bad = rolls.filter(notWorked)
+  const bad = rolls.filter(notWorked).map(settled)
   bad.forEach(r => {
     if (r.position) { const k = posRole(r.position, r.role); spots[k] = (spots[k] || 0) + 1 }
     ;(r.reasons || []).forEach(x => causes[x] = (causes[x] || 0) + 1)

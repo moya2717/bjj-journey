@@ -43,7 +43,7 @@ import * as recall from './views/recall.js'
 
 const VIEWS = {
   overview: ['Home', overview],
-  recall: ['Your last class', recall],
+  recall: ['What you drilled', recall],
   journal: ['Calendar', journal],
   rolls: ['Rolls', rolls],
   matchups: ['Matchups', matchups],

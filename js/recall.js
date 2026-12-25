@@ -14,13 +14,14 @@ import { partsAt } from './classnotes.js'
 import { verdict } from './fits.js'
 
 const NOT_TAUGHT = ['Open mat', 'Competition']
+export const taught = s => !NOT_TAUGHT.includes(s.type)
 const wroteToday = s => isoDate(new Date(s.updatedAt || 0)) === today()
 
 // The class to bring back: your last one, from the week before today. Not once you've trained today or answered for it,
 // and not on the day you wrote about it.
 export function lastClass() {
   const last = S.session.filter(s => s.date <= today()).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).at(-1)
-  return last && last.date < today() && last.date >= daysAgo(6) && !NOT_TAUGHT.includes(last.type) && last.id !== S.settings.recalled && !wroteToday(last) ? last : null
+  return last && last.date < today() && last.date >= daysAgo(6) && taught(last) && last.id !== S.settings.recalled && !wroteToday(last) ? last : null
 }
 
 // The taps read back: where you are now, the moves so far, and what's still open in the one you're on.
@@ -41,9 +42,10 @@ const PLACES = uniq(PHASES.flatMap(p => p.keys))
 export const startsFor = walks => uniq([...walks.map(w => w[0]).filter(Boolean), ...MAIN])
 export const otherPlaces = shown => PLACES.filter(k => !shown.includes(k))
 
-// The moves to tap from a position: yours first, then your lessons', then the rest. Only what's legal for you.
+// The moves to tap from a position: yours first, then your lessons', then the rest. A class can teach a move that isn't
+// legal at your belt yet, so those are here too, last. Nothing suggests one because you saved it.
 export const movesAt = (k, nogi = false) =>
-  uniq([...knownAt(k), ...partsAt(k).flatMap(p => p.moves).filter(id => verdict(id, k).ok), ...choicesAt(k)]).filter(id => legal(id, nogi))
+  uniq([...knownAt(k), ...partsAt(k).flatMap(p => p.moves).filter(id => verdict(id, k).ok), ...choicesAt(k)]).sort((a, b) => legal(b, nogi) - legal(a, nogi))
 
 // Where a move can leave you: where it usually lands, then the main positions on that side. A move of yours that ends
 // on the bottom ends in a guard, and a pass doesn't end in the guard it passed, but for half guard.

@@ -8,7 +8,7 @@ import { BELTS, REASONS, SIZES, STYLES } from './vocab.js'
 import { fixAt } from './fixes.js'
 import { $, $$, esc, plural, trunc, uniq } from './util.js'
 import { ask, chipsEl, field, selectEl, techSelect } from './sheet.js'
-import { chainBuilder, loadChain, movesIn, readChain, setChainStart } from './picker.js'
+import { chainBuilder, loadChain, movesIn, readChain, setChainStart, usualSpots } from './picker.js'
 import { chainSteps, fillDetails, hear, missChips } from './describe.js'
 import { lessonsIn } from './lessons.js'
 import { boardHtml, causesOf, seatBoard, verdictOf, wireBoards } from './board.js'
@@ -16,6 +16,9 @@ import { nodeDepth, partnerProfile, seqById, sizeLabel, treeOrder } from './mode
 import { partnerPicker, recentPartners } from './partners.js'
 import { cuesForRoll, spotOf } from './classnotes.js'
 import { coachChips } from './views/classnotes.js'
+import { title } from './views/baseline.js'
+import { still } from './still.js'
+import { unclear } from './where.js'
 
 export const TAPS = { worked: 'Worked', partial: 'Partly', broke: 'Broke down' }
 export const resultChips = (name, value = '') => `<div class="chips result-chips">${Object.entries(TAPS).map(([k, label]) =>
@@ -60,7 +63,7 @@ export function tellFields(k, r = {}, { it = '', hint = '', note = '', went = ''
         <button type="button" class="btn sm" data-tell-again>Fill in the moves</button></div></details>
       <div data-describe="${k}" data-heard aria-live="polite"></div>
       ${boardHtml(k)}</div>`),
-    went: ask(k + 'went', `<fieldset><legend>How did it go?</legend>${went}<p class="hint" data-guess="${k}" hidden>That’s my guess from the moves. Tap another to change it.</p></fieldset>`),
+    went: ask(k + 'went', `<fieldset><legend>How did it go?</legend>${went}<p class="hint" data-guess="${k}" hidden>That’s my guess from the moves. Tap another to change it.</p></fieldset><div data-where="${k}"></div>`),
     rest: ask(k + 'rest', '<div class="tell-rest"><h3 class="tell-title">Anything else?</h3><p class="hint">Only if you want to. You can save any time.</p></div>'),
     who: ask(k + 'who', fold('who', r, `${partnerPicker(k, r.partner, { label: 'Name', note })}
       <div class="grid2">${field('Their belt', selectEl(k + 'level', BELTS, r.level || 'Unknown'))}${field('Their size', selectEl(k + 'size', [{ value: '', label: 'Not noted' }, ...SIZES], r.size || ''))}</div>`)),
@@ -134,10 +137,19 @@ function listen(form, k, replace = false) {
     ${yours && found ? again('Use the moves from these words') : ''}${missChips(got)}`
 }
 
+// When the moves don't say where it happened, one tap does. The question stays, with your answer on it, until you move on.
+function askWhere(form, k, now) {
+  const at = spotOf(now), mine = !now.chain.length && at && at === boxOf(form, k).dataset.placed
+  const q = unclear({ ...now, ...(mine ? { position: '', role: '' } : {}), result: form.elements[k + 'result'].value }, usualSpots())
+  $(`[data-where="${k}"]`, form).innerHTML = q ? `<fieldset class="ask-where"><legend>${esc(q.text)} <span class="hint">Skip it if you like</span></legend>
+    <div class="chips pics res-spots">${q.spots.map(x => `<button type="button" class="pill" data-spot="${esc(x)}" aria-pressed="${mine && x === at}">${still(x)}<span>${esc(title(x))}</span></button>`).join('')}</div></fieldset>` : ''
+}
+
 // Every fold's line, the ideas for next time, and my guess at how it went, after anything changes.
 function sumUp(form, k) {
   const now = answersNow(form, k)
   guess(form, k, now.moves)
+  askWhere(form, k, now)
   ASKED.forEach(q => { const d = $('details', partOf(form, k, q)), line = answers[q](now); $('summary', d).textContent = line || QUESTIONS[q]; d.toggleAttribute('data-empty', !line) })
   $('[data-cues]', partOf(form, k, 'next')).innerHTML = cues({ ...now, result: form.elements[k + 'result']?.value })
 }
@@ -205,8 +217,13 @@ export function wireTell(form) {
     sumUp(form, k)
   })
   form.addEventListener('click', e => {
-    const cue = e.target.closest('[data-cue]'), redo = e.target.closest('[data-tell-again]'), row = e.target.closest('[data-with-row]')
+    const cue = e.target.closest('[data-cue]'), redo = e.target.closest('[data-tell-again]'), spot = e.target.closest('[data-spot]'), row = e.target.closest('[data-with-row]')
     if (cue) { const box = $('textarea', cue.closest('.ask-part')); box.value = cue.dataset.cue; box.dispatchEvent(new Event('change', { bubbles: true })) }
+    if (spot) {
+      const { where: k } = spot.closest('[data-where]').dataset, to = spot.getAttribute('aria-pressed') === 'true' ? '' : spot.dataset.spot
+      boxOf(form, k).dataset.placed = to
+      setChainStart(chainOf(form, k), ...(to ? to.split('|') : ['', '']))
+    }
     if (redo) { const k = redo.closest('[data-told]').dataset.told; listen(form, k, true); delete boxOf(form, k).dataset.heardAt }
     if (row && e.target.closest('[data-with]')) { const { with: name } = e.target.closest('[data-with]').dataset, k = row.dataset.withRow; setPartner(form, k, form.elements[k + 'partner'].value === name ? '' : name) }
     if (row && e.target.closest('[data-with-new]')) { const input = $('[data-with-name]', row); input.hidden = false; input.focus() }

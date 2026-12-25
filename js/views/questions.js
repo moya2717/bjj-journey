@@ -57,7 +57,7 @@ function whatGoesWrong() {
   return `${nowhere}<ul class="spots">${top.map(g => {
       const why = topKeys(g.reasons, 2)
       return `<li>
-        <div class="spot-head"><span class="spot-name">${posRole(g.position, g.role)}</span><span class="count">${g.n} of ${plural(g.of, 'roll')}</span></div>
+        <div class="spot-head"><span class="spot-name">${posRole(g.position, g.role)}</span><span class="count">${g.n === g.of ? plural(g.n, 'roll') : `${g.n} of ${plural(g.of, 'roll')}`}</span></div>
         <div class="meter"><span style="width:${Math.max(8, g.weight / max * 100)}%"></span></div>
         ${why.length ? `<p class="small">Mostly ${why.map(x => esc(x.toLowerCase())).join(' and ')}</p>` : ''}
         ${g.last.what ? `<p class="quote">“${esc(trunc(g.last.what, 110))}”</p>` : ''}

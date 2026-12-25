@@ -2162,6 +2162,9 @@ html:has(#recap[open]){overflow:hidden} /* a swipe stays on the recap, not the p
 .known-kind legend{padding:0;margin-bottom:8px;font-weight:650}
 .known-kind .pill{min-height:44px;text-align:left}
 .known-kind .show-more{margin-top:8px}
+/* Where a round happened, when its moves don't say */
+.ask-where{margin-top:16px}
+.ask-where .pill[aria-pressed=true]{font-weight:650}
 /* Bringing back your last class, one tap at a time */
 .recall-moves .pill{min-height:48px;padding-inline:16px;text-align:left}
 .recall .res-spots{margin-top:0}

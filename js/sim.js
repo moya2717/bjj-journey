@@ -378,14 +378,17 @@ const bump = (o, k, id, n) => { if (k && techById(id)) (o[k] ||= {})[id] = (o[k]
 
 // Every position a move starts from, for whoever does it.
 const starts = (() => { const by = {}; Object.entries(TABLE).forEach(([k, menu]) => menu.forEach(m => (by[m.id] ||= []).push(k))); return by })()
-export const startsOf = id => starts[id] || []
+// One the table doesn't have, but the library files under Standing, starts there.
+export const startsOf = id => starts[id] || (techById(id)?.position === 'Standing' ? ['Standing|Neutral'] : [])
 const otherSide = k => { const [pos, role] = k.split('|'); return key(pos, flip(role)) }
 const byThem = m => m.outcome === 'caughtBy' || m.outcome === 'stopped'
+// The places a logged move can have happened, from your side.
+export const spotsOf = m => startsOf(m.techId).map(k => byThem(m) ? otherSide(k) : k)
 
 // Where a move happened that you logged without its place in the order, from your side: the roll's own position
 // when the move is done from there, else the one place it can start, else nobody knows.
 export function spotFor(roll, m) {
-  const at = spotKey(roll.position, roll.role), spots = startsOf(m.techId).map(k => byThem(m) ? otherSide(k) : k)
+  const at = spotKey(roll.position, roll.role), spots = spotsOf(m)
   if (at && (!roll.chain || !roll.moves?.length || spots.includes(at))) return at
   return spots.length === 1 ? spots[0] : null
 }

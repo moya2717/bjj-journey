@@ -166,11 +166,21 @@ Above them is one thing to work on at a time, on arrows, each with its counts:
 
 Below those numbers it only shows the counts. They're what you logged, so they depend on who you roll with and what you remember. The rules live in `js/coach.js`.
 
+## Where it happened
+
+Logging a round is only moves and how it went, so where it happened is often blank. The app works it out when it can, and asks once when it can't:
+
+- **What got you says it**, when it only starts from one place: a rear naked choke puts that round on your back being taken. Your entry stays as you logged it.
+- **One question, one tap**, under "How did it go?", when it doesn't. In a round you lost: where a move that starts from several places got you, where it turned when there were a few, or where it went wrong when you named none. In a round that worked: where you landed a move that starts from more than one place.
+- **Not asked** when you've said where it was, when the moves already say it, or before you say how it went. Skip it and nothing changes.
+
+The answer places every move of that round that starts from there, so your trouble spots, your game plan and Study next can use quick rounds too. The rules live in `js/where.js`.
+
 ## Bring back your last class
 
 A day or more after a class, Home asks what you drilled in it, before you see what you logged. Trying to remember first is what makes it stick. You tap through it: where it started, the kind of move, the move, where you landed, then what came next.
 
-- **What you can tap** is only what starts from there and is legal at your belt: your own moves first, then the ones in your lessons, then the rest. Search finds anything else, and a move the app doesn't know from there still counts.
+- **What you can tap** is only what starts from there: your own moves first, then the ones in your lessons, then the rest. Moves that aren't legal at your belt yet come last and say so, since a class can teach one; saving it never makes the app suggest it. Search finds anything else, and a move the app doesn't know from there still counts.
 - **Back** takes the last tap off, and you can stop after any step, start on something else from that class, or say you don't remember.
 - **Then you see what you logged** next to what you tapped, what you wrote that day, and the lessons to go over.
 - **Nothing is saved unless you say so.** If you do, the moves and the order go on that class as what you drilled, next to what was there. They never count as tried or landed.

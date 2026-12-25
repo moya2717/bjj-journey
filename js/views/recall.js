@@ -4,7 +4,7 @@ import { S, saveMany, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { esc, fmtDateLong, plural, toast } from '../util.js'
 import { techById } from '../model.js'
-import { isNogi } from '../rules.js'
+import { isNogi, legalFrom } from '../rules.js'
 import { at, isPlace } from '../gameplan.js'
 import { compare, landingsFor, loggedIn, movesAt, movesIn, otherPlaces, readWalk, startsFor, withWalks } from '../recall.js'
 import { verdict } from '../fits.js'
@@ -15,6 +15,8 @@ import { lessonLink } from './classnotes.js'
 import { KIND, title } from './baseline.js'
 import { moreButton } from './hub.js'
 
+// From your feet, moving on is mostly pulling guard.
+const kindName = (type, k) => type === 'Transition' && k === 'Standing|Neutral' ? 'Guard pulls and drags' : KIND[type]
 const current = () => S.session.find(s => s.id === UI.recall?.id)
 const walk = () => UI.recall.walks.at(-1)
 const name = id => esc(techById(id)?.name || 'A move')
@@ -28,7 +30,7 @@ export const walkFlow = taps => {
 export function view() {
   const s = current()
   if (!s) return '<p class="muted">That class isn’t in your journal any more.</p>'
-  return `<div class="page-head"><div><h1>Your last class</h1><p class="lede">${fmtDateLong(s.date)}, ${esc(s.type)}</p></div></div>${UI.recall.shown ? answer(s) : question(s)}`
+  return `<div class="page-head"><div><h1>What you drilled</h1><p class="lede">${fmtDateLong(s.date)}, ${esc(s.type)}</p></div></div>${UI.recall.shown ? answer(s) : question(s)}`
 }
 
 const tap = (v, label, cls = 'pill') => `<button class="${cls}" data-act="recall-tap" data-v="${esc(v)}">${label}</button>`
@@ -46,15 +48,16 @@ function question(s) {
     return card(techById(w.open.id)?.type === 'Submission' ? 'How did it end?' : 'Where did you land?', isPlace(list[0]) ? pictures + words : words + pictures)
   }
   const other = '<button class="link small" data-act="recall-other">Search for the move</button>'
-  const moves = w.k ? movesAt(w.k, isNogi({ division: s.type })) : []
+  const nogi = isNogi({ division: s.type }), moves = w.k ? movesAt(w.k, nogi) : []
+  const choice = id => tap(id, name(id) + (legalFrom(id, nogi) ? ` <span class="small muted">${esc(legalFrom(id, nogi))}</span>` : ''))
   if (w.open) {
     const list = moves.filter(id => techById(id).type === w.open.kind), key = `recall:${w.k}:${w.open.kind}`
-    return card('Which one?', `<div class="chips recall-moves">${list.slice(0, UI.more[key] || 8).map(id => tap(id, name(id))).join('')}</div>${moreButton(key, list.length, 8)}${other}`)
+    return card('Which one?', `<div class="chips recall-moves">${list.slice(0, UI.more[key] || 8).map(choice).join('')}</div>${moreButton(key, list.length, 8)}${other}`)
   }
   const again = w.steps.length ? '<button class="btn ghost" data-act="recall-again">Something else from that class</button>' : ''
   if (!w.k) return card('Anything else from that class?', again)
   const kinds = Object.keys(KIND).filter(type => moves.some(id => techById(id).type === type))
-  return card(w.steps.length ? 'What came next?' : 'What kind of move?', `<div class="chips recall-moves">${kinds.map(type => tap(type, KIND[type])).join('')}</div>${other}${again}`)
+  return card(w.steps.length ? 'What came next?' : 'What kind of move?', `<div class="chips recall-moves">${kinds.map(type => tap(type, kindName(type, w.k))).join('')}</div>${other}${again}`)
 }
 
 // What you brought back next to what you logged.
@@ -74,10 +77,10 @@ function answer(s) {
 }
 
 const add = v => { walk().push(v); UI.more = {}; scrollTo(0, 0) }
-const leave = () => { UI.recall = null; UI.more = {}; UI.view = 'overview'; scrollTo(0, 0) }
+const leave = () => { UI.view = UI.recall.from; UI.recall = null; UI.more = {}; scrollTo(0, 0) }
 
 export const actions = {
-  'recall': ({ dataset: { id } }) => { UI.recall = { id, walks: [[]], shown: false }; UI.more = {}; UI.view = 'recall'; scrollTo(0, 0) },
+  'recall': ({ dataset: { id } }) => { UI.recall = { id, from: UI.view, walks: [[]], shown: false }; UI.more = {}; UI.view = 'recall'; scrollTo(0, 0) },
   'recall-tap': ({ dataset: { v } }) => add(v),
   'recall-again': () => { UI.recall.walks.push([]); UI.more = {} },
   'recall-show': () => { UI.recall.shown = true; scrollTo(0, 0) },
