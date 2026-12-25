@@ -1,12 +1,13 @@
 // node tests/run-bring.js [-v]: what Home says to bring to class, how it went, and what the answer changes. All made up.
 import { check, done, newPhone, pause } from './phone.js'
-import { S, load, save, saveMany } from '../js/store.js'
+import { S, load, save, saveMany, upgrade } from '../js/store.js'
 import { nextQuestion } from '../js/ask.js'
-import { bring, broughtTo, noteShown, resting, wentOptions } from '../js/bring.js'
-import { todaysFocus } from '../js/loop.js'
+import { bring, broughtTo, ideas, letGo, noteShown, picks, resting, wentOptions, workOn } from '../js/bring.js'
 import { focusGoal, rated } from '../js/focus.js'
 import { masteryOf, techById } from '../js/model.js'
 import { nextBlade } from '../js/samurai.js'
+import { candidates } from '../js/scenarios.js'
+import { studyNext } from '../js/studynext.js'
 import { exampleRecords } from '../js/examples.js'
 import { daysAgo, parseD, today } from '../js/util.js'
 
@@ -21,7 +22,7 @@ const after = async (...went) => { await fresh([...LOG, ...went.map((w, i) => cl
 
 await fresh(LOG)
 const FIX = bring().text
-check('Home starts from the log', /^Stop the triangle/.test(FIX) && bring().text === todaysFocus()[0].text)
+check('Home starts from the log', /^Stop the triangle/.test(FIX) && bring().text === ideas()[0].text)
 
 // ---------- What was on Home before the class ----------
 noteShown(); await pause()
@@ -38,7 +39,7 @@ await fresh(); check('a new journal has nothing to bring or ask', !bring() && br
 // ---------- What the answer changes ----------
 let b = await after('worked'); check('worked once: it stays, and says so', b.text === FIX && /worked last time/.test(b.why))
 b = await after('worked', 'worked'); check('worked twice in a row: the next idea leads and says why', b.text !== FIX && /“Stop the triangle choke” worked twice in a row/.test(b.why) && !!resting(FIX))
-check('and it’s still in the list', todaysFocus().some(f => f.text === FIX) || todaysFocus().length === 3)
+check('and it’s still in the list', ideas().some(f => f.text === FIX) || ideas().length === 3)
 b = await after('not'); check('one bad class doesn’t throw it out', b.text === FIX && /try it again/.test(b.why))
 b = await after('not', 'not'); check('nor do two', b.text === FIX && /ask your coach/.test(b.why))
 b = await after('not', 'not', 'not'); check('three in a row gives it a rest', b.text !== FIX && /didn’t come off 3 times in a row/.test(b.why))
@@ -56,10 +57,34 @@ await fresh([], focus); const goal = bring()
 check('an objective is answered by how much resistance', goal.goalId && Object.values(wentOptions(goal)).join() === 'Not yet,With light resistance,Against a resisting partner,Didn’t get to try it')
 await saveMany([cls(1, { text: goal.text, goalId: goal.goalId, k: HALF, went: 'worked' }), { ...S.settings, ...rated(HALF, goal.goalId, 3) }])
 check('against a resisting partner, the next one follows and says why', bring().text !== goal.text && bring().goalId === focusGoal().id && /resisting partner, so this is next/.test(bring().why))
-await fresh(LOG, { nextPlan: { text: 'My own plan', techId: '' } }); check('your own plan goes first', bring().text === 'My own plan')
-await fresh([], { nextPlan: { text: 'Drill heel hook', techId: 'c:inside-heel-hook' } }); check('but never a move that’s illegal for you', !techById('c:inside-heel-hook') || !bring())
+await fresh(LOG); await save({ ...S.settings, ...workOn({ text: 'My own pick' }) }); check('what you pick goes first', bring().text === 'My own pick' && /You picked/.test(bring().why))
+await save({ ...S.settings, ...workOn({ text: 'Another' }) }); check('the newest leads and the one before waits', bring().text === 'Another' && picks().map(p => p.text).join() === 'Another,My own pick')
+await save({ ...S.settings, ...workOn({ text: 'My own pick' }) }); check('picking it again doesn’t double it', picks().map(p => p.text).join() === 'My own pick,Another')
+const now = () => ({ createdAt: Date.now() + 5 })
+await saveMany([{ ...cls(1, { text: 'My own pick', went: 'worked' }), ...now() }, { ...cls(0, { text: 'My own pick', went: 'worked' }), ...now() }]); check('worked twice, it’s done and the next one leads', bring().text === 'Another')
+await save({ ...S.settings, ...letGo('Another') }); check('or you let it go', bring().text === FIX)
+await fresh([{ ...cls(1, { text: 'Again', went: 'worked' }), createdAt: 5 }, { ...cls(0, { text: 'Again', went: 'worked' }), createdAt: 6 }]); await save({ ...S.settings, ...workOn({ text: 'Again' }) }); check('answers from before you picked it don’t finish it', bring().text === 'Again')
+const HEEL = 'c:inside-heel-hook'
+await fresh(); await save({ ...S.settings, ...workOn({ text: 'Drill heel hook', techId: HEEL }) }); check('but never a move that’s illegal for you', !!techById(HEEL) && !bring())
+await fresh(LOG, focus); check('a position leads, and the move that beats you is one tap away', bring().goalId && ideas()[1].text === FIX)
+await save({ ...S.settings, ...workOn(ideas()[1]) }); check('picked, it leads and keeps what it’s about', bring().text === FIX && bring().caught === TRIANGLE && bring().k === 'Closed guard|Top')
+
+// ---------- Every screen follows it ----------
+const spotted = roll(9, 'c:hip-bump-sweep', 'caughtBy', ['Closed guard', 'Top']); await save(spotted)
+check('Study next opens on it', studyNext()[0].k === 'Closed guard|Top' && /what you’re working on, “Stop the triangle/.test(studyNext()[0].why))
+check('so does Study', candidates()[0].id.startsWith('focus:Closed guard|Top') || candidates()[0].at?.position === 'Closed guard')
+
+// ---------- What was set in the four old places ----------
+const old = { kind: 'settings', id: 'settings_main', updatedAt: Date.now(), focus: focus.focus, nextPlan: { text: 'Plan', techId: '' }, weekFocus: { text: 'Week', set: daysAgo(2) }, gameFocus: { text: 'Gap', techId: KNEE, set: daysAgo(4) } }
+await fresh([], old); check('all of it carries over, in the order Home used it', picks().map(p => p.text).join() === 'Plan,Week,Gap' && S.settings.focus.k === HALF && !('nextPlan' in S.settings) && bring().text === 'Plan')
+await fresh([], { ...old, weekFocus: { text: 'Old week', set: daysAgo(30) }, nextPlan: null }); check('one that had run out is kept with your earlier focuses', picks().map(p => p.text).join() === 'Gap' && S.settings.focusLog[0].text === 'Old week')
+check('settings that never had them stay as they are', JSON.stringify(upgrade({ kind: 'settings', a: 1 })) === '{"kind":"settings","a":1}' && upgrade({ kind: 'roll', focus: 2 }).focus === 2)
+
 const comp = async () => { await fresh(exampleRecords().filter(r => r.kind === 'seq'), { samurai: { id: 't' } }); await save({ ...S.profile, tournaments: [{ id: 't', name: 'Made-up Open', date: daysAgo(-30) }] }) }
 await comp(); const blade = bring(); check('close to a competition your A-game leads', blade.seqId === nextBlade().seqId)
+await save({ ...S.settings, ...focus }); check('before the position you’re staying with, which waits', bring().blade && ideas().some(f => f.goalId))
+await save({ ...S.settings, focus: { ...focus.focus, picks: [{ text: 'Picked before', at: +parseD(daysAgo(20)) }] } }); check('and before something you picked earlier', bring().blade)
+await save({ ...S.settings, ...workOn({ text: 'Picked now' }) }); check('but what you pick during those weeks leads', bring().text === 'Picked now'); await save({ ...S.settings, focus: null })
 await save(cls(1, { ...blade, went: 'not' })); check('one miss keeps that piece', bring().seqId === blade.seqId && /try it again/.test(bring().why))
 await save(cls(0, { ...blade, went: 'worked' })); check('working it brings the other piece', bring().seqId !== blade.seqId && /had its turn/.test(bring().why))
 

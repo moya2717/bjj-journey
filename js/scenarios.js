@@ -7,7 +7,8 @@ import { byDateDesc, daysAgo, fmtDate, isoDate, lower, parseD, today, topKeys, u
 import { givesTop, masteryOf, rollTechId, seqById, techById } from './model.js'
 import { weakestStep } from './analysis.js'
 import { defensesFor, menuFor, placed } from './sim.js'
-import { focusBlock, isHere } from './focus.js'
+import { bring } from './bring.js'
+import { focusBlock, focusName, isHere } from './focus.js'
 import { OBJECTIVES } from './objectives.js'
 import { cuesFor, cuesForRoll, spotOf } from './classnotes.js'
 
@@ -85,13 +86,14 @@ export const candidates = () => cached('scenarios', () => {
       coachQ: `I want to test “${r.tryNext}”${inSpot(r)}. Any details I should know?` })
   })
 
-  // Your focus position goes first: your own rolls from there, then the mistakes people make there.
-  const b = focusBlock(), here = b && isHere(b.k)
-  if (b) {
-    const o = OBJECTIVES[b.k], common = o.mistakes.map(([text, cause], i) => ({ id: `focus:${b.k}#${i}`, tag: `${b.name} · your focus`,
-      prompt: `${b.name}: “${text}.” How do you catch it early, and what do you do instead?`,
-      fix: fixFor(cause, { position: b.k.split('|')[0], role: b.k.split('|')[1] }), coach: cuesFor({ at: [b.k], why: [cause] }).filter(c => c.why.includes(cause)), next: { from: 'What to work on there', lines: o.goals.slice(0, 3).map(([, goal]) => goal) },
-      focus: { text: `${b.name}: avoid ${lower(text)}`, techId: '', seqId: '' }, coachQ: `In ${lower(b.name)}, how do I stop ${lower(text)}?` }))
+  // Where what you're working on happens goes first: your own rolls from there and, while you're staying with a position,
+  // the mistakes people make there.
+  const k = OBJECTIVES[bring()?.k] ? bring().k : focusBlock()?.k, here = k && isHere(k), name = k && focusName(k)
+  if (k) {
+    const o = OBJECTIVES[k], common = !focusBlock() ? [] : o.mistakes.map(([text, cause], i) => ({ id: `focus:${k}#${i}`, tag: `${name} · what you’re working on`,
+      prompt: `${name}: “${text}.” How do you catch it early, and what do you do instead?`,
+      fix: fixFor(cause, { position: k.split('|')[0], role: k.split('|')[1] }), coach: cuesFor({ at: [k], why: [cause] }).filter(c => c.why.includes(cause)), next: { from: 'What to work on there', lines: o.goals.slice(0, 3).map(([, goal]) => goal) },
+      focus: { text: `${name}: avoid ${lower(text)}`, k }, coachQ: `In ${lower(name)}, how do I stop ${lower(text)}?` }))
     out.splice(0, out.length, ...out.filter(s => here(s.at)), ...common, ...out.filter(s => !here(s.at)))
   }
 

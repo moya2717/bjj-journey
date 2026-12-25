@@ -1,10 +1,10 @@
-// Three questions about your game, each a sub-screen of Stats, and the coaching review you can copy for Claude.
+// Two questions about your game, each a sub-screen of Stats, and the coaching review you can copy for Claude.
 import { S } from '../store.js'
 import { POSITIONS, RESULTS } from '../vocab.js'
 import { byDateDesc, daysAgo, esc, fmtDate, hrs, plural, pct, posRole, rate, span, sum, toast, today, topKeys, trunc } from '../util.js'
 import { whyLine } from '../why.js'
-import { MOVE_OUTCOMES, allTechs, currentRank, nodePath, rankName, rollTechId, roundResults, seqById, techById } from '../model.js'
-import { areaCounts, badSpots, hardestMatchup, monthlySeries, problemTrends, techStats, unpromoted, weakestStep } from '../analysis.js'
+import { MOVE_OUTCOMES, currentRank, nodePath, rankName, rollTechId, roundResults, seqById, techById } from '../model.js'
+import { areaCounts, badSpots, hardestMatchup, monthlySeries, problemTrends, weakestStep } from '../analysis.js'
 import { lineChart, sparkBars } from '../charts.js'
 import { tile } from './hub.js'
 import { goalStatus } from '../goals.js'
@@ -19,15 +19,13 @@ import { wentOptions } from '../bring.js'
 const screen = (key, body, link) => `<article class="q q-${key}">${body}${link}</article>`
 export const QUESTIONS = {
   wrong: ['What keeps going wrong?', () => screen('wrong', whatGoesWrong(), '<button class="card-link" data-act="tab" data-view="rolls">All your rolls</button>')],
-  next: ['What should I work on next?', () => screen('next', whatNext(), '<button class="card-link" data-act="tab" data-view="sequences">Your sequences</button>')],
   improve: ['Is my game actually improving?', () => screen('improve', isImproving(), '')],
 }
 
 export function gameTiles() {
-  const { bad, groups } = badSpots(daysAgo(59)), n = nextLists(), todo = n.experiments.length + n.proven.length + n.unanswered.length + n.coachQs.length
+  const { bad, groups } = badSpots(daysAgo(59))
   const v = verdictOf(), cur = rate(S.roll.filter(r => r.date >= daysAgo(29)))
   return tile('wrong', 'Going wrong', bad.length, groups[0] ? posRole(groups[0].position, groups[0].role) : bad.length === 1 ? 'roll' : 'rolls')
-    + tile('next', 'Work on next', todo, todo ? 'to test or answer' : 'nothing open')
     + tile('improve', 'Improving?', pct(cur), esc(v[1]), { spark: sparkBars(monthlySeries(6).map(s => ({ label: s.label, v: s.rate, text: s.rate == null ? 'no rolls' : pct(s.rate) }))) })
 }
 
@@ -73,42 +71,6 @@ function whatGoesWrong() {
 
 // Your own words from recent logs, for a journal that doesn't track rolls in detail.
 const noteList = (key, title) => `<p class="sub">${title}</p><ul class="list">${recentNotes(key, 59).slice(0, 3).map(s => `<li><p>${esc(s[key])}</p><p class="small muted">${fmtDate(s.date)}</p></li>`).join('')}</ul>`
-
-function nextLists() {
-  const { groups } = badSpots(daysAgo(59))
-  const frequency = Object.fromEntries(groups.map(g => [g.position + '|' + (g.role || ''), g.n]))
-  const spotOf = r => frequency[r.position + '|' + (r.role || '')] || 0
-  return {
-    experiments: S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open').sort((a, b) => spotOf(b) - spotOf(a) || a.date.localeCompare(b.date)),
-    proven: unpromoted(),
-    unanswered: S.seq.flatMap(s => s.nodes.filter(n => n.who === 'them' && !s.nodes.some(c => c.parentId === n.id)).map(node => ({ seq: s, node }))),
-    coachQs: S.session.filter(s => s.coachQ && !s.coachAsked).sort(byDateDesc),
-  }
-}
-
-function whatNext() {
-  const { experiments, proven, unanswered, coachQs } = nextLists()
-  const behind = S.goal.map(g => ({ g, ...goalStatus(g) })).filter(x => x.state === 'behind')
-  const struggling = allTechs().map(t => ({ t, ...techStats(t.id) })).filter(x => x.n >= 3 && x.rate < 0.4).sort((a, b) => a.rate - b.rate).slice(0, 2)
-  if (![experiments, proven, unanswered, coachQs, behind, struggling].some(l => l.length))
-    return recentNotes('worked', 59).length ? noteList('worked', 'What’s working, keep doing it')
-      : '<p class="empty">Write down something that worked after each class. Your wins collect here, and as you add more detail your to-do list grows too.</p>'
-
-  let html = ''
-  const section = (title, items, render, more = '') => { if (items.length) html += `<p class="sub">${title}</p><ul class="list">${items.map(render).join('')}</ul>${more}` }
-  section('Worked on the mat, not in a sequence yet', proven.slice(0, 3), r => `<li><p>${esc(r.tryNext)}</p><p class="small muted">${posRole(r.position, r.role)}, from ${fmtDate(r.date)}</p>
-    <div class="row-actions"><button class="btn sm" data-act="promote" data-id="${r.id}">Add to sequence</button><button class="btn sm ghost" data-act="promote-skip" data-id="${r.id}">Don’t add</button></div></li>`)
-  section('Things to test in your next rolls', experiments.slice(0, 4), r => `<li><p>${esc(r.tryNext)}</p><p class="small muted">${posRole(r.position, r.role)}, from ${fmtDate(r.date)}</p>
-    <div class="row-actions"><button class="btn sm ghost" data-act="exp" data-id="${r.id}" data-status="worked">Tried it, worked</button><button class="btn sm ghost" data-act="exp" data-id="${r.id}" data-status="failed">Tried it, didn’t work</button></div></li>`,
-    experiments.length > 4 ? `<p class="small muted">${experiments.length - 4} more under Journal → Rolls</p>` : '')
-  section('Reactions you have no answer for', unanswered.slice(0, 3), o => `<li><p>${esc(o.node.label)}</p><p class="small muted">${esc(o.seq.name)}</p>
-    <div class="row-actions"><button class="btn sm ghost" data-act="add-node" data-seq="${o.seq.id}" data-parent="${o.node.id}" data-who="me">Add your answer</button></div></li>`)
-  section('Ask your coach', coachQs.slice(0, 3), s => `<li><p>${esc(s.coachQ)}</p><p class="small muted">From ${fmtDate(s.date)}</p>
-    <div class="row-actions"><button class="btn sm ghost" data-act="coach-asked" data-id="${s.id}">Asked it</button></div></li>`)
-  section('Challenges behind pace', behind, x => `<li><p>${esc(x.g.title)}</p><p class="small muted">${x.value} of ${x.g.target}</p></li>`, '<button class="card-link" data-act="goto" data-view="athlete" data-anchor="goals">Your challenges</button>')
-  section('Moves that aren’t landing', struggling, x => `<li><p>${esc(x.t.name)}</p><p class="small muted">Landed ${x.landed || 'none'} of ${x.n} tries</p></li>`)
-  return html
-}
 
 // The headline answer: comparing the last 30 days of rolls with the 30 before.
 function verdictOf() {

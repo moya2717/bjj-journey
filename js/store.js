@@ -1,6 +1,8 @@
 // Everything is kept on this device in IndexedDB: one store of records, one of photos.
 // The whole journal is loaded into memory at launch; every change writes through.
 
+import { addDays, daysAgo, parseD } from './util.js'
+
 const DB_NAME = 'bjj-journey'
 export const KINDS = ['session', 'roll', 'round', 'tech', 'seq', 'goal', 'link', 'activity', 'study', 'injury', 'partner', 'thought', 'lesson']
 
@@ -58,8 +60,21 @@ export function allRecords() {
 // restore, so they stop being saved and don't go into new backups.
 const RETIRED = ['game', 'reviewedWeeks']
 
+// What you were working on used to be kept in four places: your position, the pick from your weekly review, a gap from My
+// game, and a plan for the next class. Now it's one, settings.focus. What was still on carries over in the order Home used
+// it, and picks that had run out join your earlier focuses.
+export function upgrade({ weekFocus, gameFocus, nextPlan, ...rec }) {
+  const old = [nextPlan, weekFocus, gameFocus].filter(p => p?.text)
+  if (rec.kind !== 'settings' || !old.length) return rec
+  const at = p => p.set ? +parseD(p.set) + 432e5 : rec.updatedAt || Date.now(), on = p => !p.set || p.set >= daysAgo(13), have = rec.focus?.picks || []
+  return {
+    ...rec, focus: { ...rec.focus, picks: [...have, ...old.filter(p => on(p) && !have.some(h => h.text === p.text)).map(({ set, ...p }) => ({ ...p, at: at({ set }) }))] },
+    focusLog: [...old.filter(p => !on(p)).map(p => ({ text: p.text, from: p.set, to: addDays(p.set, 13) })), ...(rec.focusLog || [])],
+  }
+}
+
 function apply(rec) {
-  if (rec.kind === 'settings') { RETIRED.forEach(k => delete rec[k]); S.settings = { ...S.settings, ...rec } }
+  if (rec.kind === 'settings') { RETIRED.forEach(k => delete rec[k]); S.settings = { ...S.settings, ...upgrade(rec) } }
   else if (rec.kind === 'profile') S.profile = { ...emptyProfile(), ...rec }
   else if (KINDS.includes(rec.kind)) {
     const list = S[rec.kind], i = list.findIndex(x => x.id === rec.id)

@@ -10,7 +10,7 @@ import { FLOW } from '../js/flow.js'
 import { gamePlan } from '../js/gameplan.js'
 import { lessonsIn } from '../js/lessons.js'
 import { buildQuiz } from '../js/quiz.js'
-import { focusIdeas } from '../js/loop.js'
+import { goalIdeas, logIdeas } from '../js/ideas.js'
 import { yours } from '../js/lines.js'
 import { GAME_MAPS } from '../js/maps.js'
 import { suggest } from '../js/picker.js'
@@ -37,13 +37,13 @@ const roll = (ago, at, result, chain = [], more = {}) => {
 const times = (k, f) => Array.from({ length: k }, (_, i) => f(i + 1))
 const fresh = async (recs, settings = {}) => { newPhone(); await load(); if (recs.length) await saveMany(recs); await save({ ...S.settings, ...settings }) }
 const screen = sub => { UI.view = 'stats'; UI.sub = { stats: sub }; return stats.view().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }
-const ideas = () => focusIdeas().map(f => f.text + '. ' + f.why).join('\n')
+const all = () => [...goalIdeas(), ...logIdeas()], ideas = () => all().map(f => f.text + '. ' + f.why).join('\n')
 
 // ---------- Counts ----------
 await fresh(times(3, i => roll(i, 'Half guard|Top', 'broke', [[KNEE, 'landed']])))
-check('a move that landed every time has landed every time, whatever became of the roll', techStats(KNEE).rate === 1 && !/aren’t landing/.test(screen('next')) && coaching().some(c => c.kind === 'build' && c.id === KNEE))
+check('a move that landed every time has landed every time, whatever became of the roll', techStats(KNEE).rate === 1 && !coaching().some(c => c.kind === 'sharpen') && coaching().some(c => c.kind === 'build' && c.id === KNEE))
 await fresh(times(3, i => roll(i, 'Half guard|Top', 'worked', [[KNEE, 'tried']])))
-check('and one that never landed hasn’t, even in rolls that went well', techStats(KNEE).rate === 0 && /Landed none of 3 tries/.test(screen('next')))
+check('and one that never landed hasn’t, even in rolls that went well', techStats(KNEE).rate === 0 && !coaching().some(c => c.kind === 'build'))
 await fresh([roll(1, 'Half guard|Top', 'partial')])
 check('one roll is one roll, not a top problem', /one roll from there/.test(ideas()) && !/top problem|breakdown/.test(ideas()))
 check('nor does it keep happening', !candidates().some(s => /keep/.test(s.coachQ)))
@@ -60,7 +60,7 @@ await fresh(times(3, i => ({ ...roll(i, '', 'broke'), moves: [{ techId: 'c:rear-
 check('counted moves have a place when there’s only one', /^Back bottom/.test(caught().tag) && !candidates().some(s => /guard pull/i.test(s.prompt)))
 const node = (id, who, techId, parentId = '') => ({ id, parentId, who, label: techId === KNEE ? 'Knee cut' : 'They shoot the triangle', techId, note: '' })
 await fresh([{ id: 'seq', kind: 'seq', name: 'Half', position: 'Half guard', role: 'Top', notes: '', nodes: [node('a', 'me', KNEE), node('b', 'them', 'c:triangle-choke', 'a')] }, ...times(2, i => roll(i, 'Half guard|Top', 'broke', [], { seqId: 'seq', nodeId: 'b' }))])
-const weak = focusIdeas().find(f => f.seqId === 'seq')
+const weak = all().find(f => f.seqId === 'seq')
 check('their move is something to answer, never yours to drill', /^Find an answer to/.test(weak.text) && !weak.techId && weak.caught === 'c:triangle-choke')
 await fresh([roll(1, 'Side control|Top', 'worked', [[AMERICANA, 'landed']])], { focus: { k: 'Side control|Bottom', from: daysAgo(3), weeks: 3 } })
 check('with a focus on the bottom, nothing from the top', !/Americana/.test(ideas()))

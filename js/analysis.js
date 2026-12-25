@@ -1,6 +1,6 @@
 import { S, cached } from './store.js'
 import { BELTS, ENERGY, REASONS, SIZES, SLEEP, STYLES } from './vocab.js'
-import { byDateDesc, daysAgo, isoDate, parseD, posRole, rate, score, sum, topKeys, weekStart, ym } from './util.js'
+import { daysAgo, isoDate, parseD, posRole, rate, score, sum, topKeys, weekStart, ym } from './util.js'
 import { MOVE_GROUPS, groupOf } from './catalog.js'
 import { allTechs, givesTop, masteryOf, rollMoves, seqById, sizeLabel, sparred, techById } from './model.js'
 import { activeOn } from './body.js'
@@ -187,9 +187,6 @@ export function areaCounts(field, from) {
   S.session.filter(s => !from || s.date >= from).forEach(s => (s[field] || []).forEach(a => counts[a] = (counts[a] || 0) + 1))
   return Object.entries(counts).sort((a, b) => b[1] - a[1])
 }
-
-// "Try next" ideas that worked but aren't in a sequence yet.
-export const unpromoted = () => S.roll.filter(r => r.tryNext && r.tryStatus === 'worked' && !r.promoted && !r.promoteSkip).sort(byDateDesc)
 
 // ---------- Energy, sleep and injuries vs how rolls go ----------
 // Each tag splits sessions into groups, and each group is compared with the other tagged sessions.

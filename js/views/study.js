@@ -14,6 +14,7 @@ import { masteryButton } from './library.js'
 import { figure, fold, more } from './hub.js'
 import { cuesOn } from '../classnotes.js'
 import { coachCues } from './classnotes.js'
+import { workOn } from '../bring.js'
 
 export function view() {
   return `<div class="page-head"><div><h1>Study</h1><p class="lede">Think through the rounds that went wrong, keep notes from what you watch, and fix what keeps going wrong.</p></div>
@@ -65,7 +66,7 @@ function scenarioCard() {
           ${masteryButton(move)}</div>` : ''}
       </div>
       <p class="small muted" style="margin-top:14px">How did your answer hold up?</p>
-      <div class="grade-row three">${Object.entries(ANSWERS).map(([k, label]) => `<button class="grade ${k}" data-act="scenario-answer" data-answer="${k}"><span>${label}</span><span class="small">${{ got: 'I had it', drill: 'Plan it next class', coach: 'Add a coach question' }[k]}</span></button>`).join('')}</div>`}`
+      <div class="grade-row three">${Object.entries(ANSWERS).map(([k, label]) => `<button class="grade ${k}" data-act="scenario-answer" data-answer="${k}"><span>${label}</span><span class="small">${{ got: 'I had it', drill: 'Work on it next', coach: 'Add a coach question' }[k]}</span></button>`).join('')}</div>`}`
 }
 
 // ---------- Video study ----------
@@ -168,22 +169,21 @@ export const actions = {
   'scenario-start': () => { UI.scenario = { queue: thisWeek().left, i: 0, shown: false }; scrollTo(0, 0) },
   'scenario-show': () => { UI.scenario.shown = true },
   'scenario-stop': () => { UI.scenario = null },
-  // Need to drill plans it for your next session; Ask coach adds the question to your latest session.
+  // Need to drill makes it what you work on; Ask coach adds the question to your latest session.
   'scenario-answer': el => {
     const r = UI.scenario, sc = r.queue[r.i], answer = el.dataset.answer
-    const settings = { ...S.settings, scenarioLog: [...scenarioLog(), { date: today(), id: sc.id, answer }].slice(-2000) }
+    const settings = { ...S.settings, ...(answer === 'drill' ? workOn(sc.focus) : {}), scenarioLog: [...scenarioLog(), { date: today(), id: sc.id, answer }].slice(-2000) }
     const updates = [settings]
-    if (answer === 'drill') settings.nextPlan = sc.focus
     if (answer === 'coach') {
       const last = [...S.session].sort(byDateDesc)[0]
       if (last) updates.push({ ...last, coachQ: last.coachQ && !last.coachAnswered ? `${last.coachQ} · ${sc.coachQ}` : sc.coachQ, coachAsked: false, coachAnswered: false })
-      else settings.nextPlan = { text: `Ask coach: ${sc.coachQ}`, techId: '', seqId: '' }
+      else Object.assign(settings, workOn({ text: `Ask coach: ${sc.coachQ}` }))
     }
     r.i++
     r.shown = false
     if (r.i >= r.queue.length) UI.scenario = null
     saveMany(updates)
-    toast(answer === 'drill' ? 'Planned for your next session' : answer === 'coach' ? 'Added to your coach questions' : UI.scenario ? 'Nice. Next one.' : 'Scenarios done for now')
+    toast(answer === 'drill' ? 'It’s what you’re working on now' : answer === 'coach' ? 'Added to your coach questions' : UI.scenario ? 'Nice. Next one.' : 'Scenarios done for now')
   },
   'new-study': () => studyForm(),
   'edit-study': el => studyForm(el.dataset.id),

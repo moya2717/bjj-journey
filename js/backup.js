@@ -1,4 +1,4 @@
-import { allPhotos, allRecords, keepMany, KINDS, putPhotos, saveSettings } from './store.js'
+import { allPhotos, allRecords, keepMany, KINDS, putPhotos, saveSettings, upgrade } from './store.js'
 import { tidyGarmin } from './garmin.js'
 import { today } from './util.js'
 import { isZip, makeZip, readZip } from './zip.js'
@@ -81,7 +81,7 @@ export function newest(mine, theirs) {
 
 export async function importBackup(file) {
   const { data, photos } = await readBackup(file)
-  const records = (Array.isArray(data) ? data : data.records || []).filter(r => r?.id && RESTORED.includes(r.kind))
+  const records = (Array.isArray(data) ? data : data.records || []).filter(r => r?.id && RESTORED.includes(r.kind)).map(upgrade)
   if (photos.length) await putPhotos(photos)
   const mine = new Map(allRecords().map(r => [r.id, r])), now = Date.now()
   const kept = records.map(r => newest(mine.get(r.id), r)).filter(r => r !== mine.get(r.id))

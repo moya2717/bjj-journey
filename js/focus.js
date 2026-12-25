@@ -1,6 +1,6 @@
-// One focus: a position you stay with for a few weeks. Today's focus, the drills, what you study and
-// the question after class all follow it. Only the pick is saved, in settings.focus: { k, from, weeks },
-// and past ones in settings.focusLog: [{ k, from, to }]. Everything else is read from OBJECTIVES and your log.
+// A position you stay with for a few weeks: its next objective is the one thing you work on, until you can do it. Only the
+// pick is saved, in settings.focus: { k, from, weeks, at }, next to single things you picked (js/bring.js), and past ones
+// in settings.focusLog: [{ k, from, to }]. Everything else is read from OBJECTIVES and your log.
 import { S, cached } from './store.js'
 import { cap, daysAgo, daysBetween, plural, rate, sum, today } from './util.js'
 import { badSpots } from './analysis.js'
@@ -26,13 +26,9 @@ export const RATINGS = { 1: 'Not yet', 2: 'With light resistance', 3: 'Against a
 export const ratingsOf = (k, id) => S.settings.objRate?.[k + '#' + id] || []
 export const rated = (k, id, v, date = today()) => ({ objRate: { ...S.settings.objRate, [k + '#' + id]: [...ratingsOf(k, id).filter(([d]) => d !== date), ...(v ? [[date, +v]] : [])].sort((a, b) => a[0].localeCompare(b[0])) } })
 
-// The objective to work on now: the one you picked in your weekly review, else the first you can't yet
-// do against a resisting partner. They're written in order, so the first gap is the one that matters.
-export function focusGoal(b = focusBlock()) {
-  if (!b) return null
-  const f = S.settings.weekFocus
-  return b.goals.find(g => g.rating < 3 && f?.set >= daysAgo(13) && g.id === f.goalId) || b.goals.find(g => g.rating < 3) || b.goals[0]
-}
+// The objective to work on now: the first you can't yet do against a resisting partner. They're written in order, so the
+// first gap is the one that matters.
+export const focusGoal = (b = focusBlock()) => b && (b.goals.find(g => g.rating < 3) || b.goals[0])
 
 // Where to start: the spots that go wrong most in your rolls, then the gaps in your game plan.
 export const focusChoices = () => cached('focusChoices', () => {

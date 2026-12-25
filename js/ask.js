@@ -38,7 +38,7 @@ function* questions(hour) {
   if (morning && logged() && !trained(daysAgo(1))) yield didYouTrain(daysAgo(1))
   if (!trained(today())) yield didYouTrain(today())
   if (backupDue()) yield askBackup()
-  if (reviewDue()) yield { key: 'review', text: 'Ready to look back at your week?', skip: 'Not today', answers: [{ label: 'Look back and pick a focus', act: 'tab', view: 'review' }] }
+  if (reviewDue()) yield { key: 'review', text: 'Ready to look back at your week?', skip: 'Not today', answers: [{ label: 'Look back at your week', act: 'tab', view: 'review' }] }
   const since = date => S.session.some(s => s.date > date)
   const idea = S.roll.filter(r => r.tryNext && (r.tryStatus || 'open') === 'open' && since(r.date)).sort(byDateDesc)[0]
   if (idea) yield { key: 'try ' + idea.id, text: 'Did you get to try this?', quote: trunc(idea.tryNext, 120), skip: 'Not yet', answers: [{ label: 'It worked', act: 'exp', id: idea.id, status: 'worked' }, { label: 'It didn’t work', act: 'exp', id: idea.id, status: 'failed' }] }

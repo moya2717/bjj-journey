@@ -9,7 +9,7 @@ import { yours } from '../js/lines.js'
 import { find } from '../js/find.js'
 import { UI } from '../js/ui.js'
 import { candidates } from '../js/scenarios.js'
-import { todaysFocus } from '../js/loop.js'
+import { ideas } from '../js/bring.js'
 import { today } from '../js/util.js'
 
 // The screens only need somewhere to listen.
@@ -86,7 +86,7 @@ check('equally good cues take turns', new Set(days).size === 3)
 await save(roll({ reasons: ['Frames'] }))
 check('in Study, next to the fix', candidates().find(s => s.id === 'roll:r1').coach[0].text === 'Frame one')
 await save({ ...S.settings, focus: { k: 'Half guard|Bottom', from: today(), weeks: 3 } })
-check('on what to bring to class', !!cueToday(todaysFocus()[0]))
+check('on what to bring to class', !!cueToday(ideas()[0]))
 const html = coachCues(cuesForRoll(S.roll[0])) + coachChips(cuesForRoll(S.roll[0])) + moveLessons('c:knee-shield') + spotLessons('Half guard|Bottom') + lessonsHub('Test lessons')
 check('each with a link to its lesson', html.split(`href="${site}half"`).length > 4 && html.includes('Your instructor') && html.includes('data-cue="Frame one"'))
 await bring(file([{ title: '<img src=x onerror=alert(1)>', url: site + 'x', parts: [part('<b>', ['Mount|Top'], ['<script>'], {})] }]))

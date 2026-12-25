@@ -166,9 +166,27 @@ Above them is one thing to work on at a time, on arrows, each with its counts:
 
 Below those numbers it only shows the counts. They're what you logged, so they depend on who you roll with and what you remember. The rules live in `js/coach.js`.
 
-## One focus
+## One thing to work on
 
-**Learn → Focus** is one position you stay with for a few weeks. While it's on, everything follows it: what Home tells you to bring to class, the objectives and drills, the situations under Study, where Live roll starts, the ideas in your weekly review, and the question after class, where one tap rates the objective you're on. When you can do one against a resisting partner, the next takes its place. When the weeks are up, it shows how it went and suggests what's next.
+There's one thing you're working on, and every screen that gives advice follows it:
+
+| Screen | What it does with it |
+|---|---|
+| **Home** | Says to bring it to your next class |
+| **Learn → Focus** | Shows it with what could take its place, one tap away |
+| **Journal → Rolls** | The counts behind it come first, then what else your moves say |
+| **Library → Resources** | Study next opens on how to learn it |
+| **Learn → My game** | Gaps that could come next, each with **Work on this** |
+| **Week in review** | Where you keep it or change it |
+
+What leads, in order:
+
+1. What you picked last, on any of those screens or in your own words. It stays until it worked twice in a row, didn't three times, or you let it go. Then the pick before it leads.
+2. In the six weeks before a competition, a piece of your A-game. It goes before the position you're staying with, because those weeks are for the match; your position waits and is back the day after. A pick you make during those weeks still goes first.
+3. The next objective of the position you're staying with, if you chose one in **Learn → Focus**. You stay for a few weeks: the drills, the situations under Study and where Live roll starts follow it, and when you can do an objective against a resisting partner, the next takes its place. The move that keeps beating you is offered right behind it.
+4. What your log says: the move that beats you most, then your weakest spots.
+
+This took the place of four separate settings (a position, a weekly pick, a gap and a plan) and a list in Stats. What you had set in them carries over the first time the app opens, and from older backups too (`upgrade` in `js/store.js`). The order lives in `js/bring.js`, the ideas from your log in `js/ideas.js`, and `node tests/run-bring.js` checks both.
 
 **Simple or Detailed.** The whole form comes in two sizes. New to jiu-jitsu? Simple asks for the basics, a note about class, and one thing that worked and one to fix. Everything else (energy and sleep, drills, reflection, where a roll happened) waits behind **Add more detail**. Detailed shows it all. Switch at the top of the log form or in **You → Fighter**, under Settings.
 
@@ -177,7 +195,7 @@ Below those numbers it only shows the counts. They're what you logged, so they d
 **Learn → Library → Resources** is everything to learn from, on one screen:
 
 - **Search** goes through lessons and their tips, moves, positions, game maps, videos, the glossary and your links at once.
-- **Study next** takes your focus, then the positions where your rounds went wrong most in the last 60 days, up to three, on arrows. Each says how many rounds it goes by, and opens your instructor's lesson on it, the fix for the usual cause, a game map and a video. A lesson you haven't gone through goes before one you have. Before you've logged a round that went wrong, it shows the next moves on your belt checklist and says why.
+- **Study next** takes what you're working on, then your position, then the positions where your rounds went wrong most in the last 60 days, up to three, on arrows. Each says how many rounds it goes by, and opens your instructor's lesson on it, the fix for the usual cause, a game map and a video. A lesson you haven't gone through goes before one you have. Before you've logged a round that went wrong, it shows the next moves on your belt checklist and says why.
 - **Your instructor**, and each other list you brought in, has the next lesson and all the rest.
 - **By position** puts the lessons, maps, belt moves and videos for one position together, with how your rounds there went.
 - Below that is everything to look up, watch and visit.
@@ -260,7 +278,7 @@ The **+** button records running, strength training, yoga, mobility, recovery an
 
 Past 130% it tells you to rest. What Home says about class follows the range. It never says to go hard while an injury isn't marked healed, or after more than six training days in a row without a rest day (`js/today.js`, checked by `node tests/run-today.js`). These are common coaching rules of thumb, not medical advice: no formula predicts an injury. They live in `js/loadplan.js`.
 
-**Challenges** (You → Fighter → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log, and challenges behind pace show up in Stats under "What should I work on next?".
+**Challenges** (You → Fighter → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log.
 
 ## Daily thoughts
 
@@ -291,7 +309,7 @@ The file is read on your phone and goes nowhere else.
 
 ## Study
 
-- **Scenario review:** up to 5 situations a week from your own rolls: rounds that broke down, experiments you planned, your weakest sequence step and moves you keep getting caught by. Picture your answer, then reveal your notes, the matching fix and what comes next. Answer Got it, Need to drill (plans it for your next session) or Ask coach (adds a coach question).
+- **Scenario review:** up to 5 situations a week from your own rolls: rounds that broke down, experiments you planned, your weakest sequence step and moves you keep getting caught by. Picture your answer, then reveal your notes, the matching fix and what comes next. Answer Got it, Need to drill (makes it what you work on) or Ask coach (adds a coach question).
 - **Mastery levels:** each move climbs from *seen it* → *drilled it* → *hit it in sparring* → *hit it on a higher belt*. Your logs fill these in (drilling, reps, rolls that worked, submission wins in competition); tap the level on any move to raise it yourself.
 - **Video study:** log instructionals and match study with timestamped notes. YouTube timestamps link to that moment, and notes tied to a move are copied into its Library notes.
 - **Mistakes and fixes:** every roll cause (grips, base, frames…) has the usual errors behind it, cues to fix it and a drill. Tap a cause on any roll note to open it.
@@ -377,10 +395,11 @@ js/store.js           IndexedDB storage; the whole journal is loaded into memory
 js/model.js           lookups: moves, sequences, partners, rank
 js/analysis.js        the numbers behind Overview, Matchups and Stats
 js/ask.js             the question on Home
-js/bring.js           what Home says to bring to class, how it went, and what your answer changes
+js/bring.js           the one thing you're working on, how it went, and what your answer changes
 js/today.js           how hard to take class today, and your races
 js/samurai.js         Ashigaru Mode, and Shogun, Hex or Titan Mode for the six weeks before a competition
-js/focus.js           the position you're focusing on
+js/focus.js           the position you're staying with
+js/ideas.js           what your log says to work on
 js/goals.js           challenges you set yourself and how their progress is counted
 js/load.js            training load and run stats
 js/power.js           your power level, its forms and your achievements

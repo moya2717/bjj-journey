@@ -1,4 +1,4 @@
-// Weekly review: the week filled in from your log, open coach questions, and one focus for next week.
+// Weekly review: the week filled in from your log, open coach questions, and what to work on next week.
 import { S, save, saveSettings } from '../store.js'
 import { loadPlan } from '../loadplan.js'
 import { nextRange } from './loadplan.js'
@@ -9,19 +9,18 @@ import { logMode } from '../model.js'
 import { figure, fold } from './hub.js'
 import { garminButton, wireGarmin } from './garmin.js'
 import { focusBlock, weekLine } from '../focus.js'
-import { spotOf } from '../classnotes.js'
-import { wentOptions } from '../bring.js'
-import { focusIdeas, openCoachQs, reviewWeek, todaysFocus, weekFocus, weekReview } from '../loop.js'
+import { bring, ideas, wentOptions, workOn } from '../bring.js'
+import { openCoachQs, reviewWeek, weekReview } from '../loop.js'
 
 const moveList = list => list.length ? `<ul class="list">${list.map(m => `<li class="move-line"><span>${esc(m.tech.name)}</span><span class="muted">× ${m.n}</span></li>`).join('')}</ul>` : '<p class="small muted">None logged this week.</p>'
 
-// The week at a glance and the one job (pick next week's focus) up top; the detail folds away.
+// The week at a glance and the one job (keep what you work on, or change it) up top; the detail folds away.
 export function view() {
   // A simple log has no rolls, moves or plans to count, so those panels give way to your notes.
   const w = weekReview(), done = S.settings.reviewedWeek === w.from, detailed = logMode() === 'detailed'
   const part = (key, title, peek, body) => body ? fold('week-' + key, `<b>${title}</b><span class="small muted">${peek}</span>`, body) : ''
   const notes = notesPanel(w, detailed), qs = openCoachQs().length
-  return `<div class="page-head"><div><h1>Week in review</h1><p class="lede">${fmtDate(w.from)} – ${fmtDate(w.to)}${w.back ? '' : ', so far'}. Filled in from your log; finish by picking one focus for next week.</p></div><div class="head-actions">${garminButton()}</div></div>
+  return `<div class="page-head"><div><h1>Week in review</h1><p class="lede">${fmtDate(w.from)} – ${fmtDate(w.to)}${w.back ? '' : ', so far'}. Filled in from your log; finish by keeping what you work on, or changing it.</p></div><div class="head-actions">${garminButton()}</div></div>
   <div class="stat-grid">
     <section class="panel"><h2>Training</h2><div class="figures tight">
       ${figure(`${w.sessions}<small>/${w.target}</small>`, 'sessions vs target')}
@@ -64,17 +63,15 @@ function coachPanel() {
     : '<p class="small muted">No open questions. Add one under “Think it through” when you log a session' + (logMode() === 'simple' ? ' (tap “Add more detail”)' : '') + '.</p>'}</section>`
 }
 
-let ideas = []
+let options = []
 function focusPanel(done) {
-  const current = weekFocus()
   const block = focusBlock()
-  ideas = focusIdeas().filter(f => f.text !== current?.text).slice(0, 4)
-  return `<section class="panel wide" id="week-focus"><h2>Focus for next week</h2>
-    <button class="dojo-row" data-act="tab" data-view="focus"><span><b>${block ? esc(block.name) : 'Pick one position to focus on'}</b><span class="small muted">${block ? `${weekLine(block)}. Pick what to work on there next week` : 'Your drills and study follow it for a few weeks'}</span></span><span aria-hidden="true">›</span></button>
-    ${current ? `<p class="small muted" style="margin-top:-6px">Current focus: <strong>${esc(current.text)}</strong>${done ? ' (set in this review)' : ''}</p>` : ''}
-    ${ideas.length ? `<div class="focus-pick">${ideas.map((f, i) => `<label class="focus-opt"><input type="radio" name="wf" value="${i}" ${i === 0 && !done ? 'checked' : ''}><span><b>${esc(f.text)}</b><small>${esc(f.why)}</small></span></label>`).join('')}</div>` : ''}
-    <label class="field" style="margin-top:10px"><span class="field-label">${ideas.length ? 'Or in your own words' : 'One thing to work on'}</span><input type="text" id="wf-own" placeholder="Win the grip fight before engaging"></label>
-    <div class="row-actions"><button class="btn" data-act="set-week-focus">${done ? 'Change focus' : 'Save focus and finish review'}</button></div>
+  options = ideas().slice(0, 5)
+  return `<section class="panel wide" id="week-focus"><h2>Keep it or change it</h2>
+    <button class="dojo-row" data-act="tab" data-view="focus"><span><b>${block ? esc(block.name) : 'Pick one position to stay with'}</b><span class="small muted">${block ? weekLine(block) : 'What you work on follows it for a few weeks'}</span></span><span aria-hidden="true">›</span></button>
+    ${options.length ? `<div class="focus-pick">${options.map((f, i) => `<label class="focus-opt"><input type="radio" name="wf" value="${i}" ${i === 0 ? 'checked' : ''}><span><b>${esc(f.text)}</b><small>${i ? esc(f.why) : `What you’re working on now. ${esc(bring().why)}`}</small></span></label>`).join('')}</div>` : ''}
+    <label class="field" style="margin-top:10px"><span class="field-label">${options.length ? 'Or in your own words' : 'One thing to work on'}</span><input type="text" id="wf-own" placeholder="Win the grip fight before engaging"></label>
+    <div class="row-actions"><button class="btn" data-act="set-week-focus">${done ? 'Save' : 'Save and finish review'}</button></div>
     ${done && S.settings.lastBackup !== today() ? `<div class="callout"><p><strong>Review done.</strong> Back up while you’re here, so a lost phone costs you a week at most.</p><div class="row-actions"><button class="btn sm" data-act="export">Back up now</button></div></div>` : ''}
   </section>`
 }
@@ -87,20 +84,12 @@ export function mount(root) {
 
 export const actions = {
   'set-week-focus': () => {
-    const own = $('#wf-own').value.trim(), pick = ideas[+document.querySelector('[name=wf]:checked')?.value]
-    const f = own ? { text: own, techId: '', seqId: '' } : pick
-    if (!f) { toast('Pick a focus or write your own.'); return false }
-    saveSettings({ weekFocus: { text: f.text, goalId: f.goalId || '', techId: f.techId || '', seqId: f.seqId || '', set: today() }, reviewedWeek: reviewWeek().from })
-    toast('Focus saved. Home shows it all week.')
+    const own = $('#wf-own').value.trim(), i = +(document.querySelector('[name=wf]:checked')?.value ?? -1), f = own ? { text: own } : options[i]
+    if (!f) { toast('Pick one or write your own.'); return false }
+    // Keeping what leads changes nothing, so it still moves on by itself when it's done.
+    saveSettings({ ...(own || i ? workOn(f) : {}), reviewedWeek: reviewWeek().from })
+    toast(own || i ? 'Saved. Every screen follows it.' : 'Kept. Every screen follows it.')
   },
-  // Pick something from Today's focus as the plan for your next session log.
-  'plan-focus': el => {
-    const f = todaysFocus()[+el.dataset.i]
-    if (!f) return
-    saveSettings({ nextPlan: { text: f.text, techId: f.techId || '', seqId: f.seqId || '', k: f.k || spotOf(f.at), cause: f.cause || '' } })
-    toast('Planned. It’s filled in when you log your next session.')
-  },
-  'clear-plan': () => { saveSettings({ nextPlan: null }) },
   'coach-answer': el => {
     const s = S.session.find(x => x.id === el.dataset.id)
     if (!s) return

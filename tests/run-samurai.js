@@ -4,7 +4,7 @@ import { S, load, save, saveMany } from '../js/store.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
 import { MODES, PHASES, aGame, ashigaru, modeName, nextBlade, pickMode, pickTheme, runUp, samurai, startOf, wears } from '../js/samurai.js'
 import { exampleRecords } from '../js/examples.js'
-import { todaysFocus } from '../js/loop.js'
+import { ideas } from '../js/bring.js'
 import { loadPlan } from '../js/loadplan.js'
 import { pick } from '../js/today.js'
 import { PALETTES, paletteOf } from '../js/vocab.js'
@@ -63,7 +63,7 @@ await save({ ...S.settings, samurai: null }); await compete(event(20)); check('n
 await saveMany(exampleRecords().filter(r => r.kind === 'seq'))
 const other = S.seq[1]; await compete(event(20, { plan: { top: other.id } }))
 check('the one you picked beats the suggestion', aGame(samurai().t).find(g => g.slot === 'top').seq.id === other.id)
-check('it comes first in what to bring', todaysFocus()[0].seqId === nextBlade().seqId && /land it live$/.test(todaysFocus()[0].text))
+check('it comes first in what to bring', ideas()[0].seqId === nextBlade().seqId && /land it live$/.test(ideas()[0].text))
 const first = nextBlade(), games = new Set(aGame(samurai().t).map(g => g.seq?.id).filter(Boolean))
 await save({ id: 's1', kind: 'session', date: today(), type: 'Gi', minutes: 60, drilled: [first.techId] })
 check('once you’ve worked on it, the next takes its turn', games.size < 2 || nextBlade().seqId !== first.seqId)

@@ -7,7 +7,7 @@ import { DAYS, coaching, listOf, moveTally } from '../js/coach.js'
 import { usualMoves, verdictOf } from '../js/board.js'
 import { fromRolls } from '../js/flow.js'
 import { gamePlan } from '../js/gameplan.js'
-import { todaysFocus } from '../js/loop.js'
+import { ideas } from '../js/bring.js'
 import { landedIds, looseMoves, rollMoves, stoppedMoves, techById } from '../js/model.js'
 import { suggest, usualSpots } from '../js/picker.js'
 import { opponents, scout, storyOf } from '../js/rivals.js'
@@ -95,7 +95,7 @@ check('a reason that repeats', by.pattern.cause === 'Grips' && /all 5 reasons/.t
 check('one that isn’t landing', by.sharpen.id === TRI && by.sharpen.tips.some(t => t.by === 'Ask in class'))
 check('one that is', by.build.id === SCISSOR && /all 4 times/.test(by.build.why) && /Good timing” 4 times/.test(by.build.why))
 check('one to try yourself', by.steal.id === KNEE)
-check('Home brings the fix to class', todaysFocus()[0].text === 'Stop the knee cut pass')
+check('Home brings the fix to class', ideas()[0].text === 'Stop the knee cut pass')
 check('Study next opens where it comes from', studyNext()[0].k === by.fix.at && /Knee cut pass: it beat you/.test(studyNext()[0].why))
 await fresh(...[50, 48, 46, 44, 42].map(d => roll(d, moves(['c', KNEE]))), ...[10, 9, 8, 7, 6].map(d => roll(d, moves(['s', KNEE]))))
 check('less often than before, said with both counts', coaching().some(c => c.kind === 'cheer' && /beat you 5 times in 5 rounds the month before, and not once in 5 rounds since/.test(c.why)))

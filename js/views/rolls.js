@@ -151,7 +151,7 @@ function rollForm(id, preset = {}) {
       }
       // A round number only means something in the class it came from.
       if (sessionId !== r.sessionId) delete rec.round
-      if (id && r.tryNext !== t.tryNext) { delete rec.promoted; delete rec.promoteSkip }
+      if (id && r.tryNext !== t.tryNext) delete rec.promoted
       saveMany([rec, ...partners.recs()])
       toast(id ? 'Roll saved' : 'Roll logged')
     },
@@ -197,5 +197,4 @@ export const actions = {
     else toast(status === 'open' ? 'Marked untested' : 'Experiment updated')
   },
   'promote': el => promoteForm(el.dataset.id),
-  'promote-skip': el => { const r = S.roll.find(x => x.id === el.dataset.id); if (r) { save({ ...r, promoteSkip: true }); toast('Kept out of your sequences') } },
 }

@@ -15,7 +15,7 @@ export function bjjCard(head = '') {
     ${idea ? `<div data-bring><h2 id="today-h">${esc(idea.text)}</h2><p class="small muted">${esc(idea.why)}</p></div>${coachTip(idea)}` : '<h2 id="today-h">One thing to fix</h2><p class="small muted">Answer the questions after class, and what you want to fix waits for you here.</p>'}
     <p class="today-try ${s.kind}"><b>${esc(s.title)}.</b> ${esc(s.why)}</p>
     ${hurtLine()}
-    <button class="card-link" data-act="tab" data-view="focus">Your focus and other ideas</button>
+    <button class="card-link" data-act="tab" data-view="focus">Work on something else</button>
   </section>`
 }
 

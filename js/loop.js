@@ -1,81 +1,14 @@
-// The learning loop: plan before class, review after the week, and know when to push or go light.
-// Everything here is read from the journal you already keep; only your picks are saved, in settings.
+// The learning loop: review after the week, and know when to push or go light.
+// Everything here is read from the journal you already keep.
 import { S, cached } from './store.js'
-import { byDateDesc, daysAgo, fmtDate, isoDate, sum, today, topKeys, trunc, weekStart } from './util.js'
-import { masteryOf, myTechs, rollMoves, roundResults, seqById, techById } from './model.js'
-import { badSpots, spotLine, weakestStep } from './analysis.js'
+import { byDateDesc, daysAgo, isoDate, sum, today, topKeys, weekStart } from './util.js'
+import { rollMoves, roundResults, techById } from './model.js'
 import { activeInjuries, soreSpot } from './body.js'
 import { distIn, loadOf, loadWeeks, runs, runStats } from './load.js'
 import { loadPlan } from './loadplan.js'
-import { suggestedGame } from './rounds.js'
-import { focusBlock, isHere, weekLine } from './focus.js'
-import { startsOf } from './sim.js'
-import { nextBlade } from './samurai.js'
-import { problemMove } from './coach.js'
-import { legal, legalSeq } from './rules.js'
-import { resting } from './bring.js'
-
-// ---------- Today's focus ----------
-
-const LIVE_NOTE = /^From live roll on (\d{4}-\d\d-\d\d)/
-const NEXT_STEP = ['Drill', 'Drill', 'Land', 'Land'], NEXT_WHERE = ['', '', ' in a live roll', ' in a live roll', ' on a higher belt']
-const firstMove = seq => seq.nodes.find(n => n.who === 'me' && n.techId)?.techId || ''
-
-// Sequences saved from Live roll carry a note with the date, on the sequence or on the steps added.
-export const liveRollSeqs = () => S.seq.map(s => {
-  const date = [s.notes, ...s.nodes.map(n => n.note)].map(x => LIVE_NOTE.exec(x || '')?.[1]).filter(Boolean).sort().pop()
-  return date && { seq: s, date }
-}).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))
-
-// What to work on. With a focus position, its next objectives come first and only ideas from that
-// position (or your own words) follow. Without one, what your log suggests, most specific first.
-export const focusIdeas = () => cached('focusIdeas', () => {
-  const b = focusBlock(), here = b && isHere(b.k)
-  const goals = b ? b.goals.filter(g => g.rating < 3).slice(0, 3).map(g => ({ text: g.text, goalId: g.id, k: b.k, techId: '', seqId: '', why: `${b.name}, ${weekLine(b).toLowerCase()}` })) : []
-  // A gap you picked on My game, for two weeks.
-  const gap = S.settings.gameFocus, picked = gap?.text && gap.set >= daysAgo(13) && legal(gap.techId) ? [{ text: gap.text, techId: gap.techId || '', seqId: '', why: 'A gap in your game' }] : []
-  return [...picked, ...goals, ...logIdeas(b?.k).filter(f => !b || !f.at || here(f.at))]
-})
-
-function logIdeas(k) {
-  const list = []
-  // The move that's been beating you, with an answer to it: what your logged moves say comes first.
-  const fix = problemMove()
-  if (fix) { const [pos, role] = fix.at.split('|'); list.push({ at: { position: pos, role }, text: fix.title, caught: fix.id, techId: fix.answer, seqId: '', cause: fix.cause, why: fix.why }) }
-  const live = liveRollSeqs().find(x => legalSeq(x.seq))
-  if (live) list.push({ at: live.seq, text: `Drill ${live.seq.name}`, techId: firstMove(live.seq), seqId: live.seq.id, why: 'Saved from Live roll' })
-  // A positional round for your weakest spot: the cleanest way to get reps where you lose.
-  const game = suggestedGame()
-  if (game) list.push({ at: game, text: game.text, techId: '', seqId: '', why: game.why, game })
-  const weak = weakestStep(daysAgo(59))
-  if (weak) list.push({ at: seqById(weak.seqId), text: `${weak.theirs ? 'Find an answer to' : 'Fix'} “${weak.label}” (${weak.seq})`, techId: weak.theirs ? '' : weak.techId, caught: weak.theirs ? weak.techId : '', seqId: weak.seqId, why: `Went wrong in ${weak.broke + weak.partial} of ${weak.n} rolls` })
-  const spot = badSpots(daysAgo(59)).groups[0]
-  if (spot) {
-    const where = spot.position + (spot.role && spot.role !== 'Neutral' ? ', ' + spot.role.toLowerCase() : ''), cause = topKeys(spot.reasons, 1)[0]
-    list.push({ at: spot, text: `Work on ${where}${cause ? `: ${cause.toLowerCase()}` : ''}`, cause, techId: '', seqId: '', why: spotLine(spot) })
-  }
-  // A move you use that's one step from its next mastery level, the most used first. Solo drills don't count.
-  const move = myTechs().filter(t => t.type !== 'Movement' && legal(t.id) && (!k || (startsOf(t.id).length ? startsOf(t.id).includes(k) : t.position === k.split('|')[0]))).map(t => ({ t, level: masteryOf(t).level })).find(x => x.level >= 1 && x.level < 4)
-  if (move) list.push({ text: `${NEXT_STEP[move.level]} ${move.t.name}${NEXT_WHERE[move.level + 1]}`, techId: move.t.id, seqId: '', why: `Next mastery level for a move you use` })
-  // The newest "Something to fix" from the last two weeks, so even a simple log gets a focus.
-  const note = recentNotes('struggled', 13)[0]
-  if (note) list.push({ text: `Work on: ${trunc(note.struggled, 70)}`, techId: '', seqId: '', why: `Something to fix, from ${fmtDate(note.date)}` })
-  return list
-}
 
 // Sessions with a short "Something that worked" or "Something to fix" note, newest first.
 export const recentNotes = (key, days) => S.session.filter(s => s.date >= daysAgo(days) && s[key] && s[key].length <= 140).sort(byDateDesc)
-
-// Up to 3 things worth taking into your next class: your A-game close to a competition, then this week's
-// focus, then the ideas above. What you've got for now, or keep missing, lets the others go first (js/bring.js).
-export const todaysFocus = () => cached('todaysFocus', () => {
-  const wf = weekFocus(), blade = nextBlade(), seen = new Set()
-  const list = [...(wf ? [{ ...wf, k: wf.goalId ? focusBlock()?.k : '', why: 'Your focus this week' }] : []), ...focusIdeas()]
-  return [...(blade ? [blade] : []), ...list.filter(f => !resting(f.text)), ...list.filter(f => resting(f.text))].filter(f => !seen.has(f.text.toLowerCase()) && seen.add(f.text.toLowerCase())).slice(0, 3)
-})
-
-// The plan waiting for your next session log, if you picked one.
-export const nextPlan = () => { const p = S.settings.nextPlan; return p?.text && legal(p.techId) ? p : null }
 
 // ---------- Weekly review ----------
 
@@ -89,9 +22,6 @@ export function reviewWeek() {
 
 // Sunday and Monday, until that week's review is done.
 export const reviewDue = () => [0, 1].includes(new Date().getDay()) && S.settings.reviewedWeek !== reviewWeek().from && (S.session.length + S.roll.length + S.round.length + S.activity.length > 0)
-
-// The focus you picked in your last review, for two weeks after you picked it.
-export const weekFocus = () => { const f = S.settings.weekFocus; return f?.text && f.set >= daysAgo(13) && !(f.goalId && focusBlock()?.goals.some(g => g.id === f.goalId && g.rating === 3)) ? f : null }
 
 export const weekReview = () => cached('weekReview', () => {
   const { from, to, back } = reviewWeek(), inWeek = x => x.date >= from && x.date <= to

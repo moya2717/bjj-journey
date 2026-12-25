@@ -5,7 +5,9 @@ import { $, $$, cap, esc, newId, plural, posRole, toast, today, uniq } from '../
 import { currentRank, masteryOf, masteryPips, sizeLabel, techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
 import { BELT_LOOK } from '../vocab.js'
+import { bring } from '../bring.js'
 import { focusName } from '../focus.js'
+import { OBJECTIVES } from '../objectives.js'
 import { LADDER, PRACTICE, isOpen, nextUp } from '../ladder.js'
 import { knownOf, sparring, sparringId, sparringWith } from '../sparring.js'
 import { allLines, pickLine } from '../lines.js'
@@ -125,10 +127,10 @@ function face(p, on) {
     <canvas width="112" height="112" data-face="${esc(p.id)}" aria-hidden="true"></canvas><span>${open ? esc(p.name.replace('The ', '')) : 'Locked'}</span>${won ? '<i class="won" aria-label="Beaten">✓</i>' : ''}</button>`
 }
 
-const startName = k => k === 'theirs' ? `Where your rolls with ${foeOf(UI.simSetup.partner).name} start` : k === 'new' ? 'Somewhere new each time' : k === 'match' ? 'Your A-game' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (k === S.settings.focus?.k ? focusName(k) : posRole(...k.split('|')))
+const startName = k => k === 'theirs' ? `Where your rolls with ${foeOf(UI.simSetup.partner).name} start` : k === 'new' ? 'Somewhere new each time' : k === 'match' ? 'Your A-game' : k === 'open' ? 'Anywhere, with no sequence' : STARTS[k]?.label || (OBJECTIVES[k] ? focusName(k) : posRole(...k.split('|')))
 
 function setup(c) {
-  const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = S.settings.focus?.k
+  const my = myGame(), last = lastRoll(), logged = Object.keys(my.mine).length > 0, caught = Object.keys(my.caught).length > 0, focus = OBJECTIVES[bring()?.k] ? bring().k : S.settings.focus?.k
   const pick = (act, k, label, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${label}</button>`
   const p = foeOf(c.partner), starts = uniq([...(startsWith(p) ? ['theirs'] : []), ...(samurai() ? ['match'] : []), 'new', ...(focus ? [focus] : []), ...my.starts, ...(last ? ['last'] : []), ...Object.keys(STARTS), 'open'])
   const flagged = flags().map(f => ({ ...f, line: allLines().find(l => l.id === f.id) })).filter(f => f.line)

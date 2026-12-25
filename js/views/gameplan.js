@@ -1,8 +1,8 @@
 // Game plan: your whole game as one outline, by phase, with the gaps first. Each gap gets one-tap
-// ways to close it: a focus for your next class, a sequence to map, or a video to watch.
+// ways to close it: making it what you work on, a sequence to map, or a video to watch.
 import { S, save, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
-import { cap, esc, fmtDate, newId, plural, toast, today } from '../util.js'
+import { cap, esc, fmtDate, newId, plural, toast } from '../util.js'
 import { techById } from '../model.js'
 import { videoSearch } from '../catalog.js'
 import { field, openSheet, selectEl } from '../sheet.js'
@@ -11,10 +11,12 @@ import { fold, more, subHead, subOf, tile } from './hub.js'
 import { knownCard, actions as knownActions } from './known.js'
 import { knownTile, knownView, actions as baselineActions } from './baseline.js'
 import { skillTree } from '../skills.js'
+import { bring, workOn } from '../bring.js'
 import { PHASES, at, gamePlan, isPlace, phaseOf, place, tier } from '../gameplan.js'
 
 const TIER = { proven: 'Landed in a roll', drilled: 'Drilled', seen: 'Seen' }
 const OUT = { landed: 'landed', tried: 'tried', caughtBy: 'caught you', planned: 'planned' }
+const gapIdea = (g, t) => ({ text: `Drill ${t.name} (${place(g.k)})`, techId: t.id, k: g.k })
 const pickOf = g => UI.gpPick?.[g.id] && g.suggest.includes(UI.gpPick[g.id]) ? UI.gpPick[g.id] : g.suggest[0]
 
 export function view() {
@@ -29,7 +31,7 @@ export function view() {
       ${tile('', 'Sequences', S.seq.length, S.seq.length ? 'and the quiz' : 'map your first', { view: 'sequences' })}
       ${tile('', 'Skill tree', skillTree().lit, `of ${skillTree().nodes.length} moves lit`, { view: 'skills' })}
     </div>
-    <section aria-labelledby="gp-gaps-h"><div class="history-head"><h2 id="gp-gaps-h">Gaps to close</h2></div>
+    <section aria-labelledby="gp-gaps-h"><div class="history-head"><h2 id="gp-gaps-h">Gaps that could come next</h2></div>
       ${plan.moves ? '' : '<p class="small muted">Nothing logged yet, so every spot is open. Tick the moves you know, log rolls with their moves or map a sequence, and this fills in.</p>'}
       ${plan.gaps.length ? `<ul class="list gp-gaps">${more('gp-gaps', plan.gaps, 3, gapCard)}</ul>
         <p class="small muted gp-more">More videos and courses in <button class="link small" data-act="resources">Library → Resources</button></p>`
@@ -54,7 +56,7 @@ function gapCard(g) {
   return `<li class="gp-gap ${g.level}"><div class="gp-gap-head"><b>${esc(g.title)}</b>${g.why.length ? `<span class="small muted">${esc(cap(g.why.join(' · ')))}</span>` : ''}</div>
     ${g.suggest.length ? `<div class="chips gp-try" role="group" aria-label="${g.level === 'untested' ? 'Drill' : 'Try'}"><span class="small muted">${g.level === 'untested' ? 'Drill' : 'Try'}</span>${g.suggest.map(id =>
       `<button class="pill" data-act="gp-pick" data-g="${esc(g.id)}" data-id="${esc(id)}" aria-pressed="${id === pick}">${esc(techById(id)?.name || '')}</button>`).join('')}</div>` : ''}
-    ${t ? `<div class="gp-acts"><button class="btn sm" data-act="gp-focus" data-g="${esc(g.id)}">Add to your focus</button><button class="btn sm ghost" data-act="gp-seq" data-g="${esc(g.id)}">Make a sequence</button>
+    ${t ? `<div class="gp-acts">${bring()?.text === gapIdea(g, t).text ? '<span class="tag pos">You’re working on this</span>' : `<button class="btn sm" data-act="gp-focus" data-g="${esc(g.id)}">Work on this</button>`}<button class="btn sm ghost" data-act="gp-seq" data-g="${esc(g.id)}">Make a sequence</button>
       <a class="btn sm ghost" href="${videoSearch(t.name)}" target="_blank" rel="noopener">Find an instructional ↗</a></div>` : ''}</li>`
 }
 
@@ -131,8 +133,8 @@ export const actions = {
   'gp-focus': el => {
     const g = gapOf(el), t = g && techById(pickOf(g))
     if (!t) return false
-    saveSettings({ gameFocus: { text: `Drill ${t.name} (${place(g.k)})`, techId: t.id, set: today() } })
-    toast('Added for your next class')
+    saveSettings(workOn(gapIdea(g, t)))
+    toast('It’s what you’re working on now')
   },
   // A new sequence from that spot, starting with the move, ready for their reactions.
   'gp-seq': el => {

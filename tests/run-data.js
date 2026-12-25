@@ -11,7 +11,8 @@ import { makeZip } from '../js/zip.js'
 import { forgetGarmin, importGarmin, isGarmin, once, planGarmin, readGarmin, tidyGarmin, undoGarmin } from '../js/garmin.js'
 import { loadOf, output } from '../js/load.js'
 import { focusBlock, focusGoal, rated } from '../js/focus.js'
-import { todaysFocus, weekReview } from '../js/loop.js'
+import { ideas } from '../js/bring.js'
+import { weekReview } from '../js/loop.js'
 import { roundResults } from '../js/model.js'
 import { hardestMatchup, monthlySeries, problemTrends } from '../js/analysis.js'
 import { usualSpots } from '../js/picker.js'
@@ -229,10 +230,10 @@ const table = pdf.slice(pdf.indexOf('\nxref\n') + 1).split('\n').slice(3, 9).map
 check('the PDF’s index points at its parts', table.every((o, i) => pdf.slice(o).startsWith(`${i + 1} 0 obj`)) && +pdf.match(/startxref\n(\d+)/)[1] === pdf.lastIndexOf('xref\n0'))
 // ---------- One focus ----------
 await fresh(); await saveMany([cls('c1', daysAgo(20)), { id: 'r1', kind: 'roll', date: daysAgo(3), position: 'Mount', role: 'Bottom', result: 'broke', reasons: ['Frames'], what: '', level: 'Blue' }])
-check('no focus: today’s focus comes from the log', todaysFocus()[0].text.includes('Mount') || todaysFocus()[0].text.includes('mount'))
+check('no focus: today’s focus comes from the log', ideas()[0].text.includes('Mount') || ideas()[0].text.includes('mount'))
 await save({ ...S.settings, focus: { k: 'Half guard|Bottom', from: daysAgo(8), weeks: 3 } })
 check('a focus knows its week', focusBlock().week === 2 && !focusBlock().over && focusBlock().name === 'Half guard bottom')
-check('today’s focus follows it, and nothing else', todaysFocus().every(f => f.goalId) && todaysFocus()[0].goalId === 'side')
+check('today’s focus follows it, and nothing else', ideas().every(f => f.goalId) && ideas()[0].goalId === 'side')
 check('so do the situations to study', thisWeek().left[0].id.startsWith('focus:Half guard|Bottom'))
 await save({ ...S.settings, ...rated('Half guard|Bottom', 'side', 3) })
 check('an objective you can do makes way for the next', focusGoal().id === 'underhook')

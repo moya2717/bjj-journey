@@ -15,7 +15,7 @@ import { newRound, readRound, roundMini, roundProblem, roundRow, wireRounds } fr
 import { activeInjuries, activeOn, injuriesOf, injuryName } from '../body.js'
 import { liftForm, liftLines } from './lifts.js'
 import { distUnit, fmtClock, isLift, isRun, paceOf, rpeIntensity } from '../load.js'
-import { latestTags, nextPlan } from '../loop.js'
+import { latestTags } from '../loop.js'
 import { RATED, broughtTo, quote, wentOptions } from '../bring.js'
 import { RATINGS, focusBlock, focusGoal, rated } from '../focus.js'
 import { forgetGarmin, garminFacts } from '../garmin.js'
@@ -29,7 +29,7 @@ export function view() {
 </div>
     <div class="filters"><label class="field search"><span class="field-label">Search your notes</span><input type="search" id="journal-search" value="${esc(UI.journalQ)}" placeholder="Try “underhook” or “mount”"></label></div>
     <div id="journal-body">${UI.journalQ.trim() ? searchResults() : calendar() + dayPanel()}</div>
-    <button class="dojo-row" data-act="tab" data-view="review"><span><b>Week in review</b><span class="small muted">Your week from your log, and next week’s focus</span></span><span aria-hidden="true">›</span></button>`
+    <button class="dojo-row" data-act="tab" data-view="review"><span><b>Week in review</b><span class="small muted">Your week from your log, and what to work on next</span></span><span aria-hidden="true">›</span></button>`
 }
 
 export function mount(root) {
@@ -306,7 +306,7 @@ const oneByOne = () => S.settings.askOneByOne !== false
 function sessionForm(id, date, asking = !id && oneByOne()) {
   const last = [...S.session].sort(byDateDesc)[0] || { type: 'Gi', minutes: 90, rounds: 5 }
   // A new log picks up today's check-in when it's for today.
-  const plan = nextPlan(), check = latestTags()
+  const check = latestTags()
   const s = id ? S.session.find(x => x.id === id) : {
     date: date || today(), time: last.time || '', type: last.type, minutes: last.minutes, rounds: last.rounds, focus: [], drilled: [], reps: [], photos: [],
     ...((date || today()) === today() && check.from === 'check-in' ? { sleep: check.sleep, energy: check.energy } : {}),
@@ -477,11 +477,9 @@ function sessionForm(id, date, asking = !id && oneByOne()) {
       })
       UI.calDay = date
       UI.calMonth = date.slice(0, 7)
-      // Your plan is used up by the class it was for, unless you didn't get it to work there.
       // Your first log also keeps the mode you used, so adding detail once doesn't switch you to Detailed.
-      const usedPlan = !id && plan && brought?.text === plan.text && ['', 'worked'].includes(howWent)
       const rating = fd.get('focusRate') ? rated(about.k, about.goal.id, fd.get('focusRate'), date) : brought?.goalId && howWent !== brought.went ? rated(brought.k, brought.goalId, RATED[howWent], date) : {}
-      const settings = { ...rating, ...(usedPlan ? { nextPlan: null } : {}), ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
+      const settings = { ...rating, ...(S.settings.logMode ? {} : { logMode: $('[data-log-form]', form).dataset.mode }) }
       saveMany([session, ...rolls, ...changed, ...rounds, ...partners.recs(), ...(Object.keys(settings).length ? [{ ...S.settings, ...settings }] : [])])
       const extras = [rolls.length && plural(rolls.length, 'roll'), rounds.length && plural(rounds.length, 'positional round')].filter(Boolean)
       toast(extras.length ? `Training and ${extras.join(' and ')} saved` : 'Training saved')

@@ -1,4 +1,4 @@
-// What to study next, for the top of Resources: your focus first, then where the move that beats you most comes from,
+// What to study next, for the top of Resources: how to learn what you're working on, then your position, then where the move that beats you most comes from,
 // then the positions where your rounds went wrong most in the last 60 days. Each comes with what you have on it: a lesson, a map, a video and the usual fix.
 // It says how many rounds it goes by, and with none at all it falls back on your belt checklist and says so.
 import { S, cached } from './store.js'
@@ -14,6 +14,7 @@ import { placed } from './sim.js'
 import { OBJECTIVES } from './objectives.js'
 import { CHECKLISTS } from './resources.js'
 import { VIDEOS } from './videos.js'
+import { bring, quote } from './bring.js'
 import { problemMove } from './coach.js'
 import { legal } from './rules.js'
 
@@ -38,9 +39,9 @@ export function recordLine({ n, bad, cause, times }) {
 }
 
 export const studyNext = () => cached('studyNext', () => {
-  const b = focusBlock(), focus = b && !b.over ? b.k : '', fix = problemMove(), trouble = [fix?.at, ...badSpots(daysAgo(DAYS - 1)).groups.map(spotOf)].filter(k => OBJECTIVES[k])
-  const spots = uniq([focus, ...trouble]).filter(Boolean).slice(0, 3)
-  return spots.map(k => ({ k, title: focusName(k), why: (k === focus ? `Your focus, ${weekLine(b).toLowerCase()}. ` : '') + (k === fix?.at ? `${fix.t.name}: ${fix.why[0].toLowerCase()}${fix.why.slice(1)}` : recordLine(spotRecord(k))), ...studyFor(k, k === fix?.at ? fix : null) }))
+  const now = bring(), b = focusBlock(), focus = b && !b.over ? b.k : '', fix = problemMove(), trouble = [fix?.at, ...badSpots(daysAgo(DAYS - 1)).groups.map(spotOf)].filter(k => OBJECTIVES[k])
+  const spots = uniq([OBJECTIVES[now?.k] && now.k, focus, ...trouble]).filter(Boolean).slice(0, 3)
+  return spots.map(k => ({ k, title: focusName(k), why: (k === now?.k ? `For what you’re working on, ${quote(now)}. ` : k === focus ? `Your focus, ${weekLine(b).toLowerCase()}. ` : '') + (k === fix?.at ? `${fix.t.name}: ${fix.why[0].toLowerCase()}${fix.why.slice(1)}` : recordLine(spotRecord(k))), ...studyFor(k, k === fix?.at ? fix : null) }))
 })
 
 // A lesson you haven't gone through goes before one you have. A video has to teach a move from right here, or one

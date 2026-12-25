@@ -31,7 +31,7 @@ check('and it says so, with a way to bring in lessons', /Once you log a round/.t
 await saveMany([roll('Half guard', 'Bottom', 'broke', { reasons: ['Frames'] }), roll('Half guard', 'Bottom', 'partial', { reasons: ['Frames', 'Grips'] }), roll('Half guard', 'Bottom', 'worked'),
   roll('Mount', 'Bottom', 'broke'), roll('Back', 'Top', 'worked'), roll('Turtle', 'Top', 'broke', { date: daysAgo(90) })])
 check('the spot that goes wrong most leads, and one that works stays out', studyNext().map(s => s.k).join() === 'Half guard|Bottom,Mount|Bottom')
-check('it says what it goes by', studyNext()[0].why === '2 of your 3 rounds from here in the last 60 days didn’t go your way. Frames was the reason 2 times.')
+check('it says what it’s for and what it goes by', /^For what you’re working on, “/.test(studyNext()[0].why) && studyNext()[0].why.endsWith('2 of your 3 rounds from here in the last 60 days didn’t go your way. Frames was the reason 2 times.'))
 check('and when that’s too little', /^Your one round .* didn’t go your way\. That’s too few/.test(studyNext()[1].why))
 check('a good record reads as one', /^Your one round .* went your way/.test(recordLine(spotRecord('Back|Top'))) && /^No rounds/.test(recordLine(spotRecord('Turtle|Top'))))
 check('without lessons there’s still a fix and a map', !studyNext()[0].cue && studyNext()[0].cause === 'Frames' && studyNext()[0].map.id === 'half-guard-bottom')
@@ -43,7 +43,7 @@ check('then the one you haven’t gone through', studyNext()[0].cue.lesson.title
 await save(roll('Half guard', 'Bottom', 'broke', { moves: [{ techId: 'c:triangle-choke', outcome: 'caughtBy' }] }))
 check('a video on the move that caught you isn’t the answer to it', !studyNext()[0].video?.techIds.includes('c:triangle-choke'))
 await save({ ...S.settings, focus: { k: 'Mount|Bottom', from: today(), weeks: 3 } })
-check('your focus goes first, once', studyNext().map(s => s.k).join() === 'Mount|Bottom,Half guard|Bottom' && studyNext()[0].why.startsWith('Your focus, week 1 of 3.'))
+check('your position goes first, once', studyNext().map(s => s.k).join() === 'Mount|Bottom,Half guard|Bottom' && /^For what you’re working on, “/.test(studyNext()[0].why))
 actions['study-step']({ dataset: { d: '1' } })
 check('the arrow moves to the next one', /2 of 2/.test(at('')) && at('').includes('Half guard two'))
 actions['study-step']({ dataset: { d: '-1' } })
