@@ -13,6 +13,7 @@ import { gamePlan } from '../gameplan.js'
 import { skillTree } from '../skills.js'
 import { badSpots } from '../analysis.js'
 import { opponents } from '../rivals.js'
+import { still } from '../still.js'
 import { fold } from './hub.js'
 import { chips, howHere, posChip } from './library.js'
 import { videosSection } from './videos.js'
@@ -28,8 +29,8 @@ const ticked = () => S.settings.objDone?.date === today() ? S.settings.objDone.i
 export function posMap(k) {
   const [pos, role] = k.split('|'), o = OBJECTIVES[k], ids = movesFrom(k)
   const group = (label, i) => ids.some(id => kindFrom(id, k) === i) ? `<p class="flow-sub">${label}</p>${chips(ids.filter(id => kindFrom(id, k) === i), 99)}` : ''
-  return `<p class="hint">${esc(describe({ pos, role }))}.</p>
-    ${pos !== 'Standing' ? `<div class="flow-chips"><span class="flow-tag">Their side</span>${posChip(pos + '|' + flip(role))}</div>` : ''}
+  return `<div class="pm-top">${still(k, 'large')}<div><p class="hint">${esc(describe({ pos, role }))}.</p>
+    ${pos !== 'Standing' ? `<span class="flow-tag">Their side</span>${posChip(pos + '|' + flip(role))}` : ''}</div></div>
     ${o ? goalsCard(k, o) : '<p class="hint">No objectives written for this spot yet.</p>'}
     ${spotLessons(k)}
     ${o ? fold('pm-how', '<b>Key details and mistakes</b>', `<ul class="small fix-list">${o.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>

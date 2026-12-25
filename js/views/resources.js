@@ -19,6 +19,7 @@ import { PHASES, place } from '../gameplan.js'
 import { posLabel } from '../flow.js'
 import { FIXES } from '../fixes.js'
 import { find } from '../find.js'
+import { still } from '../still.js'
 import { beltMoves, learned, nextBeltMoves, recordLine, spotRecord, studyNext } from '../studynext.js'
 
 const isAdded = map => S.seq.some(s => s.fromMap === map.id)
@@ -61,7 +62,7 @@ const linkCard = (item, own) => `<div class="res-item">
 
 // A line that opens something: a sub-screen, a page of the app, or a site (those show ↗).
 const row = ({ title, sub = '', n = '', url = '', act = '', data = {}, tag = '' }) => {
-  const inside = `<span class="res-row-text">${tag ? `<span class="res-tag">${esc(tag)}</span>` : ''}<b>${esc(title)}</b>${sub ? `<span class="small muted">${esc(sub)}</span>` : ''}</span>${n === '' ? '' : `<span class="res-n">${n}</span>`}<span aria-hidden="true">${url ? '↗' : '›'}</span>`
+  const inside = `${act === 'pm-open' ? still(data.k) : ''}<span class="res-row-text">${tag ? `<span class="res-tag">${esc(tag)}</span>` : ''}<b>${esc(title)}</b>${sub ? `<span class="small muted">${esc(sub)}</span>` : ''}</span>${n === '' ? '' : `<span class="res-n">${n}</span>`}<span aria-hidden="true">${url ? '↗' : '›'}</span>`
   return url ? `<a class="res-row" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inside}</a>`
     : `<button class="res-row" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${inside}</button>`
 }
@@ -119,7 +120,7 @@ function firstSteps() {
 // The eight most rounds go through come first; the rest are a tap away.
 const MAIN = ['Standing', 'Closed guard', 'Half guard', 'Open guard', 'Side control', 'Mount', 'Back', 'Turtle']
 const byPosition = () => `<h2 class="section-title">By position</h2><p class="small muted">Lessons, maps, moves and videos for one position, together.</p>
-  <div class="chips res-spots">${[...MAIN, ...(UI.more.spots ? POSITIONS.filter(p => !MAIN.includes(p)) : [])].map(p => `<button class="pill" data-act="open-sub" data-sub="at:${esc(p)}">${esc(p)}</button>`).join('')}
+  <div class="chips pics res-spots">${[...MAIN, ...(UI.more.spots ? POSITIONS.filter(p => !MAIN.includes(p)) : [])].map(p => `<button class="pill" data-act="open-sub" data-sub="at:${esc(p)}">${still(p)}${esc(p)}</button>`).join('')}
     ${UI.more.spots ? '' : `<button class="pill more" data-act="show-more" data-k="spots" data-n="${POSITIONS.length}">${POSITIONS.length - MAIN.length} more</button>`}</div>`
 
 function positionHub(pos) {
@@ -163,7 +164,7 @@ const SCREENS = {
   map: id => { const m = GAME_MAPS.find(m => m.id === id); return ['Game map', m ? mapCard(m, 'one-map') : ''] },
   lessons: section => ['Instructor’s lessons', lessonsHub(section)],
   positions: () => ['Position pages', `<p class="small muted" style="margin-bottom:10px;max-width:70ch">Every position as a map: what to work on there, how it goes for you, the chains out of it and videos.</p>
-      ${PHASES.filter(p => p.id !== 'subs').map(p => `<h3 class="map-group">${p.label}</h3><div class="chips pm-index">${p.keys.filter(k => OBJECTIVES[k] && !OBJECTIVES[k].shared).map(k => `<button class="pill" data-act="pm-open" data-k="${esc(k)}" data-from="resources">${esc(k.startsWith('Leg') ? posLabel(k) : cap(place(k)))}</button>`).join('')}</div>`).join('')}`],
+      ${PHASES.filter(p => p.id !== 'subs').map(p => `<h3 class="map-group">${p.label}</h3><div class="chips pics pm-index">${p.keys.filter(k => OBJECTIVES[k] && !OBJECTIVES[k].shared).map(k => `<button class="pill" data-act="pm-open" data-k="${esc(k)}" data-from="resources">${still(k)}${esc(k.startsWith('Leg') ? posLabel(k) : cap(place(k)))}</button>`).join('')}</div>`).join('')}`],
   videos: () => ['Video library', libraryHub()],
   instructors: () => ['Instructors on bjj.tips', instructorsHub()],
   maps: () => ['Game maps', `

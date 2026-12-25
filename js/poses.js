@@ -9,6 +9,9 @@ const pose = (top, topSide, under, underSide, extra) => ({ bodies: [body(top, to
 
 const DLR_TOP = '148,72 137,91 120,130  160,106 181,124  156,98 176,112  146,157 138,194  104,162 88,194'
 
+// Who is drawn over whom, back to front, unless a pose says otherwise.
+export const ORDER = 'under far, top far, under body, top body, under near, top near'
+
 export const POSES = {
   'Standing': pose(
     '142,78 133,98 112,136  150,116 172,108  154,102 178,92  130,164 118,195  96,166 78,195', 1,
@@ -37,7 +40,7 @@ export const POSES = {
     '256,180 234,186 191,185  214,164 184,140  218,160 188,132  176,150 156,116  172,144 162,104', -1),
   'Lapel guards': pose(DLR_TOP, 1,
     '250,174 229,182 187,187  208,170 178,170  212,164 190,140  164,164 131,172  170,158 140,146', -1,
-    { order: 'under far, top far, under body, top body, top near, under near', lapel: true }),
+    { order: 'under far, top far, under body, top body, top near, under near', lapel: [24, 26] }),
   'Open guard': pose(
     '142,76 131,95 110,133  154,112 178,128  156,102 180,118  134,163 124,195  96,166 80,195', 1,
     '248,174 228,183 186,187  208,162 184,146  212,158 188,140  168,158 134,146  172,150 138,134', -1),
@@ -65,6 +68,40 @@ export const POSES = {
   'Turtle': pose(
     '198,120 180,134 140,144  200,154 188,176  204,148 194,170  132,177 100,195  122,174 92,195', 1,
     '218,180 201,168 159,162  206,190 226,196  210,190 232,197  176,190 142,195  182,190 148,196', 1),
+}
+
+// Some positions only read as a small picture from closer in, or from another angle: which leg is hooked, who is
+// lying across whom. Those have a pose of their own here. The rest stand still as they are above.
+export const STILLS = {
+  ...POSES,
+  'Half guard': { ...POSES['Half guard'], order: 'top far, under far, under body, top body, top leg, under near, top arm' },
+  'De La Riva': pose(
+    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
+    '246,172 226,181 186,184  204,190 170,190  210,156 190,140  180,146 140,168  166,160 132,142', -1,
+    { order: 'top far, under far, under body, top body, top near, under near' }),
+  'Reverse De La Riva': pose(
+    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
+    '246,172 226,181 186,184  204,190 166,190  210,156 190,140  190,146 160,136  164,174 132,154', -1,
+    { order: 'top far, under far, under body, top body, top near, under near' }),
+  'X-guard': pose(
+    '186,84 171,100 158,136  194,118 214,130  186,112 206,120  200,158 216,195  122,160 98,194', 1,
+    '248,178 228,184 188,184  228,162 206,170  218,170 210,184  166,146 114,166  146,182 130,136', -1,
+    { order: 'top far, under far, under body, top body, under leg, top near, under arm' }),
+  'Spider / lasso': pose(
+    '138,88 127,105 104,139  156,120 184,130  162,104 192,112  132,166 124,195  92,168 74,195', 1,
+    '250,178 228,184 188,184  212,164 186,136  220,152 194,116  182,150 154,124  194,138 162,106', -1,
+    { order: 'top far, under far, under body, top body, top near, under near' }),
+  'Lapel guards': pose(
+    '168,92 151,106 124,138  176,122 196,138  170,116 192,130  160,156 156,194  108,166 88,194', 1,
+    '246,172 226,181 186,184  206,176 180,172  210,156 190,140  176,146 138,150  166,160 132,142', -1,
+    { order: 'top far, under far, under body, top body, top near, under near', lapel: [-26, 62] }),
+  'Open guard': pose(
+    '150,90 136,106 112,138  160,124 186,134  162,114 190,126  138,166 130,195  98,168 80,195', 1,
+    '250,176 228,183 188,182  212,162 188,138  216,156 192,130  166,150 134,148  172,142 130,138', -1),
+  'Side control': pose(
+    '214,136 197,150 160,166  214,168 226,192  222,158 244,170  186,192 150,199  140,190 106,199', 1,
+    '240,180 214,185 168,187  192,168 206,154  196,166 212,152  132,152 106,186  142,150 122,186', -1,
+    { order: 'under far, under body, under near, top far, top body, top near' }),
 }
 
 // The finishes that change the picture. Here the first body is whoever is attacking. Everything else

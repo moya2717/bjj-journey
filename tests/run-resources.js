@@ -71,4 +71,13 @@ check('a map opens on its own, unfolded', /<details class="map-card"[^>]* open>/
 check('one section of the lessons', at('lessons:Start').includes('Hello') && !at('lessons:Start').includes('Half guard one'))
 check('an old address goes back to the start', at('nope').includes('id="res-search"'))
 
+// ---------- Pictures of the positions ----------
+const { still } = await import('../js/still.js'), { OBJECTIVES } = await import('../js/objectives.js'), { POSITIONS } = await import('../js/vocab.js')
+const svg = k => decodeURIComponent(still(k).match(/svg\+xml,([^"]+)/)[1])
+check('every position and position page has a picture, whole', [...POSITIONS, ...Object.keys(OBJECTIVES)].every(k => /^<svg .*<\/svg>$/.test(svg(k)) && !/NaN|undefined/.test(svg(k))))
+check('you on top and you underneath are different pictures', Object.keys(OBJECTIVES).filter(k => k.endsWith('Top')).every(k => svg(k) !== svg(k.replace('Top', 'Bottom'))))
+check('without a side, it’s the side that attacks', svg('Closed guard') === svg('Closed guard|Bottom') && svg('Mount') === svg('Mount|Top'))
+check('a place with no pose has none', still('Solo drills') === '')
+check('they’re where you pick a position', at('').includes('class="still') && at('positions').includes('class="still') && at('at:Mount').includes('class="still'))
+
 done()

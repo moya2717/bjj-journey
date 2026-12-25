@@ -188,6 +188,15 @@ export function near(p, look, side, only) {
   if (only !== 'leg') part.arm(p, look, 3, 1)
 }
 
+// Their lapel, pulled around their leg and into the hand of whoever is underneath. `bend` is how far past the knee
+// it reaches, across and down.
+export function lapel(top, under, color, [across, down]) {
+  const way = Math.sign(under[2] - top[2]) || 1, path = () => { ctx.beginPath(); ctx.moveTo(top[4] + 6 * way, top[5] - 6); ctx.quadraticCurveTo(top[14] + across * way, top[15] + down, under[8], under[9]); ctx.stroke() }
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; path()
+  ctx.strokeStyle = color; ctx.lineWidth = 5; path()
+}
+
 // Your fighter's own poses on the profile. The game's are in poses.js.
 export const POSE = Object.fromEntries(Object.entries({
   stand: '181,54 180,78 178,122  196,98 200,121  164,99 168,122  190,158 188,194  166,158 160,194',

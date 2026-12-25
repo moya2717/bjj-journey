@@ -12,6 +12,7 @@ import { techStats } from '../analysis.js'
 import { moreButton } from './hub.js'
 import { videosSection } from './videos.js'
 import { posMap } from './posmap.js'
+import { still } from '../still.js'
 import { moveLessons } from './classnotes.js'
 import { OBJECTIVES } from '../objectives.js'
 import { illegalNote } from '../rules.js'
@@ -32,9 +33,9 @@ export function view() {
         <button data-act="lib-scope" data-scope="all" aria-pressed="${scope === 'all'}">All moves</button>
       </div>
     </div>
-    <div class="pos-filter sticky-chips" role="group" aria-label="Filter by position">
+    <div class="pos-filter pics sticky-chips" role="group" aria-label="Filter by position">
       <button class="pill" data-act="lib-group" data-group="" aria-pressed="${!UI.libGroup}">All positions</button>
-      ${LIBRARY_GROUPS.map(g => `<button class="pill" data-act="lib-group" data-group="${esc(g)}" aria-pressed="${UI.libGroup === g}">${esc(g)}</button>`).join('')}
+      ${LIBRARY_GROUPS.map(g => `<button class="pill" data-act="lib-group" data-group="${esc(g)}" aria-pressed="${UI.libGroup === g}">${still(g)}${esc(g)}</button>`).join('')}
     </div>
     <div id="lib-list">${list(scope)}</div>`
 }
@@ -154,7 +155,7 @@ function movePage(t) {
     <div class="mv-meta">${masteryButton(t)}<span class="tech-stats"><span>Landed <b>${n('landed')}</b></span><span>Tried <b>${n('tried')}</b></span><span>Caught you <b>${n('caughtBy')}</b></span>${stopped ? `<span>You stopped it <b>${stopped}</b></span>` : ''}</span></div>
     ${illegalNote(t.id) ? `<p class="hint">${illegalNote(t.id)}</p>` : ''}
     ${t.type === 'Movement' ? '<p class="hint">A solo drill: it isn’t done from a position.</p>' : `
-    ${at ? `<p class="flow-line mv-pos"><span class="flow-tag">Position</span>${posChip(at)}<span class="small muted">objectives and map ›</span></p>` : ''}
+    ${at ? `<p class="flow-line mv-pos">${still(at)}<span class="flow-tag">Position</span>${posChip(at)}<span class="small muted">objectives and map ›</span></p>` : ''}
     <section class="flow-card"><h2>Comes from</h2>
       ${froms.length ? `<div class="flow-chips">${froms.map(posChip).join('')}</div>`
         : t.flow ? `<div class="flow-chips">${posChip(t.flow.from)}</div><p class="hint">Your map, from your rolls.</p>`

@@ -2,8 +2,8 @@
 // It knows nothing about the rules. The Live roll view tells it who is where and what just happened, and it
 // draws that. Under "reduce motion" nothing drifts, shakes or flies: poses change in one step.
 
-import { INK, brush, far, body, near } from './fighter.js'
-import { FINISHES, POSES, REST } from './poses.js'
+import { INK, brush, far, body, lapel, near } from './fighter.js'
+import { FINISHES, ORDER, POSES, REST } from './poses.js'
 import * as aura from './aura.js'
 
 const W = 360, H = 230, TOP = 46, FLOOR = 200 // TOP: room for the score
@@ -74,26 +74,20 @@ function bodiesAt(t) {
 
 // ---------- Drawing ----------
 
-const ORDERS = 'under far, top far, under body, top body, under near, top near'
 function drawPair(bodies, s, mood = {}) {
   const [you, them] = bodies, slot = s.first ? { top: 0, under: 1 } : { top: 1, under: 0 }
   bodies.forEach(b => { // a shadow keeps them on the mat
     const xs = b.p.filter((_, i) => i % 2 === 0), lo = Math.min(...xs), hi = Math.max(...xs)
     ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse((lo + hi) / 2, FLOOR + 2, (hi - lo) / 2 + 8, 7, 0, 0, 7); ctx.fill()
   })
-  ;(s.order || ORDERS).split(', ').forEach(step => {
+  ;(s.order || ORDER).split(', ').forEach(step => {
     const [who, what] = step.split(' '), i = slot[who], { p, side } = [you, them][i], look = cast[i]
     if (!look) return
     if (what === 'far') far(p, look)
     else if (what === 'body') body(p, look, side, mood[i ? 'them' : 'you'])
     else near(p, look, side, what)
   })
-  if (s.lapel) { // the lapel that wraps the leg
-    const top = [you, them][slot.top].p, under = [you, them][slot.under].p, look = cast[slot.top], way = Math.sign(under[2] - top[2]) || 1
-    ctx.beginPath(); ctx.moveTo(top[4] + 6 * way, top[5] - 6)
-    ctx.quadraticCurveTo(top[14] + 24 * way, top[15] + 26, under[8], under[9])
-    ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = look.trim; ctx.lineWidth = 5; ctx.stroke()
-  }
+  if (s.lapel) lapel([you, them][slot.top].p, [you, them][slot.under].p, cast[slot.top].trim, s.lapel)
 }
 
 // The mat itself, in tatami panels.

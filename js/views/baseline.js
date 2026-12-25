@@ -10,6 +10,7 @@ import { MAIN, PHASES, at, place } from '../gameplan.js'
 import { isDone } from '../known.js'
 import { choicesAt, finish, knownAt, left, shownAt, tick, totals, untick } from '../baseline.js'
 import { verdict } from '../fits.js'
+import { still } from '../still.js'
 import { fold, moreButton, subHead, tile } from './hub.js'
 
 const KIND = { Takedown: 'Takedowns', Pass: 'Passes', Sweep: 'Sweeps', Submission: 'Submissions', Escape: 'Escapes and defenses', Transition: 'Moving on', Retention: 'Keeping your guard', Control: 'Holds and grips', Movement: 'Drills' }
@@ -29,7 +30,7 @@ export const knownView = sub => sub === 'known' ? listView() : positionView(sub.
 
 function listView() {
   const { moves, landed, done, all } = totals(), next = left()[0]
-  const row = k => { const n = knownAt(k).length; return `<li><button data-act="open-sub" data-sub="${esc(page(k))}"><span>${esc(title(k))}</span><span class="muted">${[n ? plural(n, 'move') : isDone(k) && 'None yet', isDone(k) && '✓'].filter(Boolean).join(' ')}</span><span aria-hidden="true">›</span></button></li>` }
+  const row = k => { const n = knownAt(k).length; return `<li><button data-act="open-sub" data-sub="${esc(page(k))}">${still(k)}<span>${esc(title(k))}</span><span class="muted">${[n ? plural(n, 'move') : isDone(k) && 'None yet', isDone(k) && '✓'].filter(Boolean).join(' ')}</span><span aria-hidden="true">›</span></button></li>` }
   const rows = keys => `<ul>${keys.map(row).join('')}</ul>`
   return `${subHead('Moves you know', 'My game')}
     <section class="ask"><h2>${moves ? plural(moves, 'move') : 'What do you know already?'}${landed ? `, ${landed} landed in a roll` : ''}</h2>
@@ -50,7 +51,7 @@ function positionView(k) {
     return ids.length ? `<fieldset class="known-kind"><legend>${KIND[type]}</legend><div class="chips">${ids.slice(0, Math.max(n, UI.more[key] || 0)).map(pill).join('')}</div>${moreButton(key, ids.length, n)}</fieldset>` : ''
   }
   return `${subHead(title(k), 'All positions', 'known')}
-    <p class="lede">Tick every move you’d know how to do from here, landed or not.</p>
+    <div class="pm-top">${still(k, 'large')}<p class="lede">Tick every move you’d know how to do from here, landed or not.</p></div>
     <div class="known-kinds">${Object.keys(KIND).map(group).join('')}</div>
     <button class="btn ghost known-add" data-act="known-add" data-k="${esc(k)}">+ Add another move</button>
     <button class="btn known-next" data-act="known-next" data-k="${esc(k)}" data-next="${esc(next)}">${known.length ? 'Done' : 'None yet'}${next ? `, next: ${esc(title(next))}` : ''}</button>`

@@ -11,6 +11,7 @@ import { openSheet, radioChips } from '../sheet.js'
 import { bibs, closest, comps, earned, gear } from '../gear.js'
 import { suggestion } from '../today.js'
 import { POSE, between, fighter } from '../fighter.js'
+import { CUTS, GIS, HAIRS, KITS, SKINS, STARTER, features } from '../look.js'
 import { wearing } from '../samurai.js'
 import { power } from '../power.js'
 import * as aura from '../aura.js'
@@ -29,10 +30,6 @@ const titleOf = L => (L.black ? BLACK_TITLES : TITLES).filter(([l]) => L.level >
 
 // ---------- Your look: free to change, and nothing to do with what you've earned ----------
 
-export const SKINS = ['#F3D3B3', '#E8B48A', '#C68E5E', '#A9714B', '#7A4A2E', '#4E2F1F'], HAIRS = ['#17100C', '#2A1D15', '#6B4226', '#C9A24B', '#B5532A', '#C9CCD3'], GIS = ['#F4F3EE', '#2F5FC4', '#33343D']
-const CUTS = { Short: {}, Strip: { stripe: true }, Bun: { bun: true }, Shaved: { hair: '' } }
-const KITS = ['Match my theme', 'Just my look']
-const STARTER = { skin: SKINS[2], hair: HAIRS[1], gi: GIS[0], cut: 'Short', beard: 'No beard', kit: KITS[0] }
 
 // What each fighter theme adds to the look you picked. `room` is for standing around in: it comes off to roll.
 const KIT = {
@@ -56,9 +53,6 @@ export function themed(token) {
   probe.remove()
   return '#' + rgb.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('')
 }
-
-// The part of a look you pick that shows on the body.
-export const features = f => ({ skin: f.skin, hair: f.hair, ...CUTS[f.cut], beard: f.beard === 'Beard' ? f.hair : '' })
 
 // `on` is for a fight card: the belt you had that day, and gi or no-gi as the event was.
 export function myLook(pick = S.settings.fighter, inRoom = false, on = {}) {
