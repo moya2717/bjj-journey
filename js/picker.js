@@ -71,7 +71,9 @@ const recentMoves = () => cached('recentMoves', () => {
 
 // ---------- The move finder ----------
 
-const opt = (t, note = t.type) => `<button type="button" class="finder-opt" data-pick="${esc(t.id)}"><span>${esc(t.name)}</span><span class="small muted">${esc([note, legalFrom(t.id)].filter(Boolean).join('. '))}</span></button>`
+// Under the name of a move that isn't legal at your belt yet.
+export const legalLine = (id, nogi) => { const from = legalFrom(id, nogi); return from && `<small class="muted legal-from">${esc(from)}</small>` }
+const opt = (t, note = t.type) => `<button type="button" class="finder-opt" data-pick="${esc(t.id)}"><span>${esc(t.name)}${legalLine(t.id)}</span><span class="small muted">${esc(note)}</span></button>`
 
 function finderList({ near, empty, value }) {
   const all = allTechs(), starred = all.filter(t => t.starred)

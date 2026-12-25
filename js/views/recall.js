@@ -4,11 +4,11 @@ import { S, saveMany, saveSettings } from '../store.js'
 import { UI } from '../ui.js'
 import { esc, fmtDateLong, plural, toast } from '../util.js'
 import { techById } from '../model.js'
-import { isNogi, legalFrom } from '../rules.js'
+import { isNogi } from '../rules.js'
 import { at, isPlace } from '../gameplan.js'
 import { compare, landingsFor, loggedIn, movesAt, movesIn, otherPlaces, readWalk, startsFor, withWalks } from '../recall.js'
 import { verdict } from '../fits.js'
-import { findMove } from '../picker.js'
+import { findMove, legalLine } from '../picker.js'
 import { still } from '../still.js'
 import { lessonsFor } from '../classnotes.js'
 import { lessonLink } from './classnotes.js'
@@ -49,7 +49,7 @@ function question(s) {
   }
   const other = '<button class="link small" data-act="recall-other">Search for the move</button>'
   const nogi = isNogi({ division: s.type }), moves = w.k ? movesAt(w.k, nogi) : []
-  const choice = id => tap(id, name(id) + (legalFrom(id, nogi) ? ` <span class="small muted">${esc(legalFrom(id, nogi))}</span>` : ''))
+  const choice = id => tap(id, name(id) + legalLine(id, nogi))
   if (w.open) {
     const list = moves.filter(id => techById(id).type === w.open.kind), key = `recall:${w.k}:${w.open.kind}`
     return card('Which one?', `<div class="chips recall-moves">${list.slice(0, UI.more[key] || 8).map(choice).join('')}</div>${moreButton(key, list.length, 8)}${other}`)
