@@ -20,7 +20,10 @@ const page = k => 'known:' + k
 const open = sub => { UI.view = 'gameplan'; UI.sub.gameplan = sub; scrollTo(0, 0) }
 export const openKnown = () => open('known')
 
-export const knownTile = () => { const { moves, done, all } = totals(); return tile('known', 'Moves you know', moves, done ? `${done} of ${all} main positions` : 'tick them by position', { cls: 'wide' }) }
+export function knownTile() {
+  const { moves, done, all } = totals()
+  return tile('known', 'Moves you know', moves, done ? `${done} of ${all} main positions done` : 'tick them by position', { cls: 'wide' })
+}
 
 export const knownView = sub => sub === 'known' ? listView() : positionView(sub.slice(6))
 
@@ -62,11 +65,13 @@ function add(k, id) {
     tick(k, as || id)
     return toast(as ? `Saved as ${techById(as).name}.` : `${name} saved.${leads(id, k)}`)
   }
-  const home = starts.find(s => s.startsWith(pos + '|')) || starts.find(s => s.endsWith('|' + role)) || starts[0]
+  const home = starts.find(s => s.startsWith(pos + '|')) || starts.find(s => s.endsWith('|' + role)) || starts[0], there = home && knownAt(home).includes(id)
   const button = (label, to, cls = '') => `<button type="button" class="btn ${cls}" data-act="known-save" data-k="${esc(to)}" data-id="${esc(id)}" data-close>${label}</button>`
   openSheet(why ? 'Not saved' : 'I don’t know this one from here', `
-    <p><b>${esc(name)}</b> from ${esc(place(k))}: ${why ? esc(why) : `that isn’t in my list, which doesn’t make it wrong.${home ? ` I have it from ${esc(place(home))}.` : ''}`}</p>
-    <div class="ask-answers">${why ? '' : button('My coach showed me this', k)}${home ? button(`Add it under ${esc(title(home))}`, home, why ? '' : 'ghost') : ''}</div>`)
+    <p><b>${esc(name)}</b> from ${esc(place(k))}</p>
+    <p>${why ? esc(why) : `That isn’t in my list, which doesn’t make it wrong.${home ? ` I have it from ${esc(place(home))}.` : ''}`}</p>
+    ${there ? `<p class="hint">It’s already ticked under “${esc(title(home))}”.</p>` : ''}
+    <div class="ask-answers">${why ? '' : button('My coach showed me this', k)}${home && !there ? button(`Add it under “${esc(title(home))}”`, home, why ? '' : 'ghost') : ''}</div>`)
 }
 
 export const actions = {
@@ -77,6 +82,6 @@ export const actions = {
     knownAt(k).includes(id) ? untick(k, id) : tick(k, id)
   },
   'known-add': ({ dataset: { k } }) => { findMove({ title: 'A move you know', near: at(k), onPick: id => add(k, id) }); return false },
-  'known-save': ({ dataset: { k, id } }) => { tick(k, id); toast(`Saved under ${title(k)}`) },
+  'known-save': ({ dataset: { k, id } }) => { tick(k, id); toast(`Saved under “${title(k)}”`) },
   'known-next': ({ dataset: { k, next } }) => { finish(k); open(next ? page(next) : 'known') },
 }

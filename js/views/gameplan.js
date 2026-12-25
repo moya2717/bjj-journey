@@ -23,9 +23,9 @@ export function view() {
   if (sub.startsWith('known')) return knownView(sub)
   const byPhase = id => plan.gaps.filter(g => g.phase === id).length
   return `<div class="page-head"><div><h1>My game</h1><p class="lede">Your whole game from your rolls, sequences and moves: every position, your answers from it and where they lead.</p></div></div>
+    <div class="dojo-tiles game-tiles">${knownTile()}</div>
     ${knownCard()}
     <div class="dojo-tiles game-tiles">
-      ${knownTile()}
       ${tile('', 'Sequences', S.seq.length, S.seq.length ? 'and the quiz' : 'map your first', { view: 'sequences' })}
       ${tile('', 'Skill tree', skillTree().lit, `of ${skillTree().nodes.length} moves lit`, { view: 'skills' })}
     </div>
