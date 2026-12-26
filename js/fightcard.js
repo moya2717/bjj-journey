@@ -2,7 +2,6 @@
 // logged fill it in, wins and losses in the same size and the same ink. It's worked out from the tournament each
 // time, so nothing new is stored. The wall behind you is the arena from Live roll (arenas.js), in your theme.
 import { ARENAS } from './arenas.js'
-import { wrap } from './booklet.js'
 import { POSE, fighter } from './fighter.js'
 import { currentRank, nogi, recordOf, techById } from './model.js'
 import { RANKS } from './vocab.js'
@@ -67,6 +66,21 @@ function stamp(name, color, x, y, w, h, tile = 0) {
   o.globalCompositeOperation = img ? 'source-in' : 'source-over'
   o.fillStyle = color; o.fillRect(0, 0, c.width, c.height)
   ctx.drawImage(c, x, y, w, h)
+}
+
+// Breaks text into lines that fit. A word longer than a line is cut where it must be.
+export function wrap(text, width, measure) {
+  return String(text).split('\n').flatMap(paragraph => {
+    const lines = []
+    let line = ''
+    paragraph.split(/\s+/).filter(Boolean).forEach(word => {
+      if (measure(line ? line + ' ' + word : word) <= width) { line = line ? line + ' ' + word : word; return }
+      if (line) lines.push(line)
+      line = ''
+      for (const c of word) { if (line && measure(line + c) > width) { lines.push(line); line = '' } line += c }
+    })
+    return [...lines, line]
+  })
 }
 
 // The biggest size at which the words fit in this space without cutting one.

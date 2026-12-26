@@ -620,8 +620,7 @@ function logSheet(date = UI.view === 'journal' ? UI.calDay : '') {
     ${item('new-roll', 'Round', 'Tap the moves you each tried, or just say it')}
     ${item('new-run', 'Run', 'Distance, time and effort')}
     ${item('new-lift', 'Lift', 'Sets, reps and weight')}
-    ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}
-    ${item('new-thought', 'Thought', 'Your own journal, about anything')}</div>
+    ${item('new-activity', 'Ski day', 'Time on snow and how it went', 'data-type="Skiing"')}</div>
     <div class="row-actions log-more"><button type="button" class="link small" data-act="new-round">Positional round</button><button type="button" class="link small" data-act="new-activity" data-date="${date}">Another activity</button></div>`)
 }
 

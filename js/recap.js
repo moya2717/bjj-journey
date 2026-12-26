@@ -1,6 +1,6 @@
 // Year in the dojo: a year of training as a few big moments. It's worked out from your log each time, so this
 // year's keeps counting until December 31 and every later year gets its own. It may be shown to someone, so
-// injuries, how you felt, your thoughts and your partners' names stay out of it. It never compares two stretches
+// injuries, how you felt and your partners' names stay out of it. It never compares two stretches
 // of time: a quiet month may only be a month you didn't log.
 import { S, cached } from './store.js'
 import { byDateAsc, isoDate, parseD, plural, sum, today, uniq, weekStart } from './util.js'

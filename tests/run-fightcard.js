@@ -1,7 +1,7 @@
 // node tests/run-fightcard.js [-v]: what a fight card says before and after a tournament. All entries are made up.
 import { check, done, newPhone } from './phone.js'
 import { S, load, save } from '../js/store.js'
-import { bill } from '../js/fightcard.js'
+import { bill, wrap } from '../js/fightcard.js'
 import { allTechs, currentRank } from '../js/model.js'
 
 newPhone(); await load()
@@ -37,4 +37,6 @@ check('before your first entry it’s that first one', currentRank('2020-01-01')
 check('gi or no-gi follows the division', !bill(event()).nogi && ['Adult Blue No-gi', 'Blue nogi', 'No Gi absolute'].every(division => bill(event({ division })).nogi))
 await save({ id: 's', kind: 'session', date: '2025-06-01', type: 'No-gi', minutes: 60 })
 check('and what you train most when it doesn’t say', bill(event({ division: '' })).nogi && !bill(event()).nogi)
+const width = t => [...t].length * 5
+check('lines fit, long words are cut, blank lines stay', wrap('one two three\n\n' + 'x'.repeat(30), 50, width).every(l => width(l) <= 50) && wrap('a\n\nb', 50, width).join('|') === 'a||b')
 done()

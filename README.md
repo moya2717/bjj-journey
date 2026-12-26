@@ -33,12 +33,12 @@ Send them the same address and these install steps. Everyone's journal is separa
 
 ## Finding your way around
 
-The bar at the bottom has four sections around one **+** button, which logs anything: a class, round, run, lift, ski day or thought. A section has at most three tabs, and the other screens open from inside them:
+The bar at the bottom has four sections around one **+** button, which logs anything: a class, round, run, lift or ski day. A section has at most three tabs, and the other screens open from inside them:
 
 | Section | Tabs | Opens from inside |
 |---|---|---|
 | **Home** | | One question, your week, and what to bring to your next class |
-| **Journal** | Calendar · Rolls · Thoughts | Week in review (Calendar) · Opponents and Matchups (Rolls) |
+| **Journal** | Calendar · Rolls | Week in review (Calendar) · Opponents and Matchups (Rolls) |
 | **Learn** | Focus · My game · Library | Live roll, Study and the quiz (Focus) · Sequences and Skill tree (My game) · Resources (Library) |
 | **You** | Fighter · Stats | Power level and achievements, Everything you can earn, Skill tree, Belt history, Compete, Challenges, Injuries, About you and Settings (Fighter) · Training load, Running and races, and More stats (Stats) |
 
@@ -130,7 +130,7 @@ Power isn't your BJJ level. The level says how much jiu-jitsu you know, and live
 
 Your year as a few full pages you tap through: time on the mat, the moves you landed most, miles, your biggest week, and the competitions, races and belts. The last page is a picture you can save, and it shows exactly what you'd be sharing, with no names on it. The card is on **Home** from December 15 to January 15, and the recap is under **You → Fighter → Records** all year. This year's keeps counting until December 31, and every year in your log has its own.
 
-It counts each session once and says so when your log, or your classes or runs, start partway through the year. Months before that are blank, not zero, and it never compares one stretch of time with another. Injuries, how you felt, your thoughts and your partners are left out. The rules live in `js/recap.js`, and `node tests/run-recap.js` checks them.
+It counts each session once and says so when your log, or your classes or runs, start partway through the year. Months before that are blank, not zero, and it never compares one stretch of time with another. Injuries, how you felt and your partners are left out. The rules live in `js/recap.js`, and `node tests/run-recap.js` checks them.
 
 ## Logging
 
@@ -301,11 +301,9 @@ Past 130% it tells you to rest. What Home says about class follows the range. It
 
 **Challenges** (You → Fighter → Challenges) are targets you set yourself, like 500 shrimps this month or 10 knee cuts that worked live. Progress fills in from what you log.
 
-## Daily thoughts
+## Old thoughts
 
-**Journal → Thoughts** is a personal journal, separate from training. Write as often as you like, search it, and tap an entry to edit it. Entries live on your phone and in your backups. They aren't on the calendar and are never part of **Copy for Claude**.
-
-**Make a booklet** turns a month or a year into a PDF with a cover, half-letter pages and every entry in order. Save it to Files or print it. For a folded booklet, print it from a computer and pick Booklet in the print options. It's made on the phone; nothing is uploaded.
+The app once had a personal journal under **Journal → Thoughts**. The page is gone, and anything written there is still on the phone and in every backup. Phones that have some show **Save old thoughts as text** in **You → Fighter → Settings**, which makes one text file with every entry in order. It deletes nothing (`js/thoughts.js`).
 
 ## Garmin
 

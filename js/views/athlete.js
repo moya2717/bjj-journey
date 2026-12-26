@@ -13,6 +13,7 @@ import { bjjLevel, skillTree } from '../skills.js'
 import { fighterCard, mountFighter } from './fighter.js'
 import { gearList, lastGrowth, mapPanel, nextUp } from './growth.js'
 import { exportBackup, importBackup } from '../backup.js'
+import { hasThoughts, saveThoughts } from '../thoughts.js'
 import { exampleRecords } from '../examples.js'
 import { previewImport } from './importing.js'
 import { garminButton, undoButton, wireGarmin } from './garmin.js'
@@ -323,6 +324,7 @@ function dataPanel() {
       ${garminButton()}
       ${undoButton()}
       <label class="btn ghost sm file-btn">Import from another app<input type="file" id="other-app-file" multiple accept=".csv,.tsv,.txt,.json,.zip,text/csv,application/json,application/zip"></label>
+      ${hasThoughts() ? '<button class="btn ghost sm" data-act="save-thoughts">Save old thoughts as text</button>' : ''}
       ${hasExamples ? '<button class="btn ghost sm" data-act="remove-examples">Remove example entries</button>' : '<button class="btn ghost sm" data-act="load-examples">Load example entries</button>'}
       <button class="btn danger sm" data-act="clear-all">Delete everything</button>
     </div>
@@ -335,6 +337,7 @@ export const actions = {
   'new-promo': () => promotionForm(),
   'edit-promo': el => promotionForm(el.dataset.id),
   'export': async () => { try { if (await exportBackup()) toast('Backup ready') } catch { toast('Couldn’t make the backup. Try again.') } },
+  'save-thoughts': async () => { try { await saveThoughts() } catch { toast('Couldn’t open sharing. Try again.') } },
   'load-examples': async () => { await saveMany(exampleRecords()); toast('Example entries added. Remove them here when you’re ready.') },
   // Returning false keeps the button on screen so the second tap can confirm.
   'remove-examples': async el => {

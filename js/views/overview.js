@@ -23,7 +23,7 @@ export function view() {
 // One question at a time. An answer opens the right log or saves with that tap, and the next one takes its place.
 function askCard() {
   const q = nextQuestion()
-  if (!q) return '<section class="ask done"><h2>You’re all caught up</h2><p class="small muted">Tap + to log something else, or <button class="link small" data-act="new-thought">write a thought</button>.</p></section>'
+  if (!q) return '<section class="ask done"><h2>You’re all caught up</h2><p class="small muted">Tap + to log something else.</p></section>'
   const button = ({ label, act, ...data }) => `<button class="btn ghost" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(label)}</button>`
   return `<section class="ask" aria-labelledby="ask-h"><h2 id="ask-h">${esc(q.text)}</h2>${q.quote ? `<p class="quote">“${esc(q.quote)}”</p>` : ''}
     <div class="ask-answers">${q.answers.map(button).join('')}</div>

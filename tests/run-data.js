@@ -26,7 +26,7 @@ import { LADDER, isOpen, nextUp } from '../js/ladder.js'
 import { knownOf, sparring, sparringId, sparringWith } from '../js/sparring.js'
 import { FINISHES, POSES } from '../js/poses.js'
 import { daysAgo, isoDate, parseD, today, weekStart } from '../js/util.js'
-import { inPeriod, layOut, makePDF, wrap } from '../js/booklet.js'
+import { hasThoughts, saveThoughts, thoughtsText } from '../js/thoughts.js'
 
 const HEAD = 'Activity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR,Max HR,Avg Pace,Total Ascent,Total Descent,Moving Time,Elapsed Time'
 const row = (type, date, title, { dist = '0.00', time = '01:28:40', hr = 138, max = 179, moving = '--' } = {}) => `${type},${date},false,"${title}","${dist}","690","${time}","${hr}","${max}","--","1,210","14,002","${moving}","${time}"`
@@ -210,24 +210,20 @@ if (spawnSync('zip', ['-v']).status === 0) {
 await fresh(); let from = Date.now(); await bringZip(await zipOf(...Array.from({ length: 6 }, (_, i) => listFile(years.slice(i * 1000, (i + 1) * 1000), i * 1000)))); plan = await bringZip(await zipOf(listFile(years)))
 check('years of history go in once, quickly', S.activity.length === 2000 && S.session.length === 2000 && plan.known === 4000 && Date.now() - from < 5000)
 
-// ---------- Daily thoughts ----------
+// ---------- Old thoughts: the page is gone, the entries stay ----------
 const thought = (id, date, text, time = '21:00') => ({ id, kind: 'thought', date, time, text })
 await fresh(); await saveMany([thought('t1', '2026-12-20', 'First'), thought('t2', '2026-12-21', 'Morning', '07:00'), thought('t3', '2026-12-21', 'Evening')]); await exportBackup(); const WORDS = shared.file
 await pause(); await save({ ...S.thought.find(t => t.id === 't1'), text: 'First, and more' }); await save(thought('t4', '2027-01-02', 'New year'))
 await importBackup(WORDS); await importBackup(WORDS); await reload()
 check('a backup never replaces newer thoughts or doubles a day', S.thought.length === 4 && S.thought.find(t => t.id === 't1').text === 'First, and more')
 await fresh(); await importBackup(WORDS); await bring(GARMIN); await importBackup(BACKUP); await reload(); check('thoughts come back on a new phone, beside everything else', S.thought.length === 3)
-check('a booklet takes one month or year, in order', inPeriod([...S.thought, thought('x', '2027-01-01', 'x')].reverse(), '2026').map(t => t.id).join() === 't1,t2,t3' && !inPeriod(S.thought, '2026-11').length)
-const width = t => [...t].length * 5
-check('lines fit, long words are cut, blank lines stay', wrap('one two three\n\n' + 'x'.repeat(30), 50, width).every(l => width(l) <= 50) && wrap('a\n\nb', 50, width).join('|') === 'a||b')
-const LONG = Array.from({ length: 31 }, (_, i) => thought('d' + i, `2026-12-${String(i + 1).padStart(2, '0')}`, Array.from({ length: 180 }, (_, n) => `d${i}w${n}`).join(' ') + ' \u{1F600}'))
-const pages = layOut(LONG, '2026-12', width), drawn = pages.flat().filter(i => i.kind === 'text')
-check('every word of a long month is in the booklet, once', drawn.map(i => i.text).join(' ').split(' ').filter(w => /^d\d+w\d+$/.test(w)).join() === LONG.flatMap(t => t.text.split(' ').slice(0, 180)).join())
-check('nothing runs off a page', pages.length > 10 && drawn.every(i => i.y <= 612 - 54 + 1 && i.y > 50))
-check('no day’s name is left alone at the foot of a page', pages.every(p => !['rule', 'cover'].includes(p.at(-1).kind) || p.at(-1).kind === 'cover'))
-const pdf = Buffer.from(await (await makePDF([{ blob: new Blob(['x']), width: 1, height: 1 }], 'Año 2026')).arrayBuffer()).toString('latin1')
-const table = pdf.slice(pdf.indexOf('\nxref\n') + 1).split('\n').slice(3, 9).map(l => +l.slice(0, 10))
-check('the PDF’s index points at its parts', table.every((o, i) => pdf.slice(o).startsWith(`${i + 1} 0 obj`)) && +pdf.match(/startxref\n(\d+)/)[1] === pdf.lastIndexOf('xref\n0'))
+const wrote = JSON.stringify(S.thought); await saveThoughts(); await reload(); const words = await shared.file.text()
+check('they go out as one text file, oldest first, and stay where they are', shared.file.name.endsWith('.txt') && /First[^]*Morning[^]*Evening/.test(words) && words.match(/2026/g).length === 3 && JSON.stringify(S.thought) === wrote && hasThoughts())
+globalThis.localStorage = { getItem: k => k === 'bjj-thought-draft' ? 'Half a thought, ñ' : null }
+check('something never saved goes out too', thoughtsText().endsWith('Not saved yet\n\nHalf a thought, ñ\n'))
+await fresh(); check('and shows even with no entries', hasThoughts())
+delete globalThis.localStorage; check('a journal without any never mentions them', !hasThoughts())
+
 // ---------- One focus ----------
 await fresh(); await saveMany([cls('c1', daysAgo(20)), { id: 'r1', kind: 'roll', date: daysAgo(3), position: 'Mount', role: 'Bottom', result: 'broke', reasons: ['Frames'], what: '', level: 'Blue' }])
 check('no focus: today’s focus comes from the log', ideas()[0].text.includes('Mount') || ideas()[0].text.includes('mount'))

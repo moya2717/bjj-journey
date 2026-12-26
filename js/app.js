@@ -24,7 +24,6 @@ import * as athlete from './views/athlete.js'
 import * as review from './views/review.js'
 import * as goals from './views/goals.js'
 import * as garmin from './views/garmin.js'
-import * as thoughts from './views/thoughts.js'
 import * as rounds from './views/rounds.js'
 import * as hub from './views/hub.js'
 import * as questions from './views/questions.js'
@@ -48,7 +47,6 @@ const VIEWS = {
   rolls: ['Rolls', rolls],
   matchups: ['Matchups', matchups],
   review: ['Week in review', review],
-  thoughts: ['Thoughts', thoughts],
   sequences: ['Sequences', sequences],
   focus: ['Focus', focus],
   gameplan: ['My game', gameplan],
@@ -68,7 +66,7 @@ const VIEWS = {
 // Icons are simple 24px line drawings, so they follow the theme's text color.
 const SECTIONS = {
   home: { label: 'Home', tabs: { overview: ['recall'] }, icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
-  journal: { label: 'Journal', tabs: { journal: ['review'], rolls: ['matchups'], thoughts: [] }, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
+  journal: { label: 'Journal', tabs: { journal: ['review'], rolls: ['matchups'] }, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
   // What to work on now, the game you've built, and everything there is to look up.
   learn: { label: 'Learn', tabs: { focus: ['sim', 'study'], gameplan: ['sequences', 'skills'], library: ['resources'] }, icon: '<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M9 7h7"/>' },
   you: { label: 'You', tabs: { athlete: ['injuries', 'compete'], stats: [] }, icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
